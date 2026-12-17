@@ -1,0 +1,66 @@
+@Tags(['golden'])
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/pump_app.dart';
+
+/// One look of the app the tester checks by eye.
+class _Look {
+  const _Look(this.name, this.size, {this.dark = false, this.textScale = 1.0});
+  final String name;
+  final Size size;
+  final bool dark;
+  final double textScale;
+}
+
+const _looks = [
+  _Look('phone_light', Size(412, 915)),
+  _Look('phone_dark', Size(412, 915), dark: true),
+  _Look('small_bigtext', Size(360, 800), textScale: 2),
+  _Look('tablet', Size(768, 1024)),
+];
+
+/// Each screen: how to reach it from a fresh start.
+final _screens = <String, Future<void> Function(WidgetTester)>{
+  'chat_welcome': (_) async {},
+  'chat_answer': (t) => ask(t, 'ما هي عقوبة الفرار من الجيش؟'),
+  'laws': (t) => _tap(t, 'nav.laws'),
+  'article': (t) async {
+    await _tap(t, 'nav.laws');
+    await _tap(t, 'laws.article.1');
+  },
+  'bookmarks': (t) => _tap(t, 'nav.bookmarks'),
+  'about': (t) => _tap(t, 'nav.about'),
+};
+
+Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  for (final look in _looks) {
+    for (final MapEntry(key: screen, value: open) in _screens.entries) {
+      testWidgets('$screen ${look.name}', (tester) async {
+        await pumpApp(
+          tester,
+          size: look.size,
+          textScale: look.textScale,
+          themeMode: look.dark ? ThemeMode.dark : ThemeMode.light,
+          prefs: const {
+            'bookmarks': ['1', '12'],
+          },
+        );
+        await open(tester);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/${screen}_${look.name}.png'),
+        );
+      });
+    }
+  }
+}

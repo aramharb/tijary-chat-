@@ -1,0 +1,124 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test integration_test test_driver
+      - name: Analyze
+        run: flutter analyze
+      - name: Unit and widget tests
+        run: flutter test --exclude-tags golden
+      - name: Screenshot tests
+        # Fonts render slightly differently on each machine, so this only reports.
+        continue-on-error: true
+        run: flutter test --tags golden
+      - name: Keep failed screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: app/test/golden/failures
+          if-no-files-found: ignore
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - name: Server tests (fake model, fake embeddings, no key)
+        env:
+          FAKE_LLM: '1'
+          FAKE_EMBED: '1'
+        run: pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter build web --release --dart-define=API_MODE=mock
+      - name: No secret in the web build
+        run: '! grep -rlE "sk-or-|OPENROUTER|Bearer " build/web'
+      - name: Web screenshots
+        run: tool/web_screens.sh google-chrome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-screenshots
+          path: app/tool/out/web
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter build apk --release --split-per-abi --dart-define=API_MODE=mock
+      - name: APK size limit (25 MB) and no secret inside
+        run: |
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          size=$(stat -c %s "$apk")
+          echo "arm64 APK: $((size / 1024 / 1024)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$size" -le $((25 * 1024 * 1024))
+          mkdir -p /tmp/apk && unzip -q "$apk" -d /tmp/apk
+          ! grep -rlaE "sk-or-|OPENROUTER" /tmp/apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/app/outputs/flutter-apk/*.apk
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - name: iOS build without signing
+        run: flutter build ios --release --no-codesign --dart-define=API_MODE=mock

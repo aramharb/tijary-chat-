@@ -1,0 +1,96 @@
+{
+  "@@locale": "ar",
+  "appTitle": "المساعد القانوني العسكري",
+  "navChat": "المحادثة",
+  "navLaws": "النصوص",
+  "navBookmarks": "المحفوظات",
+  "navAbout": "حول",
+  "chatTitle": "اسأل عن القانون العسكري",
+  "chatWelcomeTitle": "مرحبا بك",
+  "chatWelcomeBody": "اطرح سؤالك حول مجلة المرافعات والعقوبات العسكرية التونسية، وسأجيبك مع ذكر الفصول التي اعتمدت عليها.",
+  "chatSuggestionsTitle": "أسئلة مقترحة",
+  "suggestion1": "ما هي عقوبة الفرار من الجيش؟",
+  "suggestion2": "ما هي المحاكم العسكرية وما هو مرجع نظرها؟",
+  "suggestion3": "كيف يتم الطعن في أحكام المحكمة العسكرية؟",
+  "suggestion4": "من هم أعوان الضابطة العدلية العسكرية؟",
+  "chatInputHint": "اكتب سؤالك هنا…",
+  "chatSend": "إرسال",
+  "chatClear": "مسح المحادثة",
+  "chatClearConfirmTitle": "مسح المحادثة؟",
+  "chatClearConfirmBody": "سيتم حذف كل الرسائل من هذا الجهاز.",
+  "cancel": "إلغاء",
+  "confirmClear": "مسح",
+  "chatThinking": "جارٍ البحث في النصوص…",
+  "chatSources": "المصادر",
+  "chatDisclaimer": "هذه الإجابة للإعلام فقط ولا تعوّض استشارة محامٍ أو مستشار قانوني عسكري مختص.",
+  "chatCopy": "نسخ الإجابة",
+  "chatCopied": "تم نسخ الإجابة",
+  "chatRetry": "إعادة المحاولة",
+  "errorOffline": "لا يوجد اتصال بالإنترنت. يمكنك تصفح النصوص والمحفوظات دون اتصال.",
+  "errorServer": "تعذّر الحصول على إجابة من الخادم. حاول مرة أخرى بعد قليل.",
+  "errorRateLimited": "أرسلت أسئلة كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.",
+  "errorTooLong": "السؤال طويل جدا. اختصره إلى {max} حرف على الأكثر.",
+  "@errorTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "lawsTitle": "مجلة المرافعات والعقوبات العسكرية",
+  "lawsSearchHint": "ابحث في الفصول…",
+  "lawsAllChapters": "كل الأبواب",
+  "lawsCount": "{count, plural, =0{لا توجد فصول} =1{فصل واحد} =2{فصلان} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}",
+  "@lawsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lawsEmpty": "لا توجد نتائج لهذا البحث.",
+  "lawsLoadError": "تعذّر تحميل النصوص.",
+  "articleChapter": "الباب",
+  "articleSection": "القسم",
+  "articleText": "النص القانوني",
+  "articleChapterExplanation": "شرح الباب",
+  "articleSectionExplanation": "شرح القسم",
+  "articleBookmark": "حفظ الفصل",
+  "articleUnbookmark": "إزالة من المحفوظات",
+  "articleAsk": "اسأل عن هذا الفصل",
+  "articleAskQuestion": "اشرح لي {article} من {chapter}.",
+  "@articleAskQuestion": {
+    "placeholders": {
+      "article": {
+        "type": "String"
+      },
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "articleNotFound": "هذا الفصل غير موجود.",
+  "articleNoChapter": "أحكام تمهيدية",
+  "bookmarksTitle": "الفصول المحفوظة",
+  "bookmarksEmpty": "لم تحفظ أي فصل بعد. افتح فصلا واضغط على زر الحفظ.",
+  "aboutTitle": "حول التطبيق",
+  "aboutBody": "يجيب هذا التطبيق عن الأسئلة المتعلقة بمجلة المرافعات والعقوبات العسكرية التونسية. يبحث الخادم عن أقرب الفصول إلى سؤالك ثم يصوغ إجابة بالعربية تذكر تلك الفصول.",
+  "aboutScopeTitle": "ما يغطيه التطبيق",
+  "aboutScopeBody": "يغطي التطبيق 140 فصلا من مجلة المرافعات والعقوبات العسكرية فقط، ولا يشمل القانون المدني أو الجزائي العام أو قانون الشغل أو الأحوال الشخصية.",
+  "aboutDisclaimerTitle": "تنبيه",
+  "aboutPrivacyTitle": "الخصوصية",
+  "aboutPrivacyBody": "تُرسَل أسئلتك إلى خادم التطبيق للإجابة عنها فقط، مع معرّف عشوائي للجهاز. لا تكتب في أسئلتك أسماء أو أرقام هواتف أو معطيات شخصية. تبقى المحادثة والمحفوظات على هذا الجهاز.",
+  "aboutServerTitle": "حالة الخادم",
+  "aboutServerOk": "الخادم متاح",
+  "aboutServerDown": "الخادم غير متاح حاليا",
+  "aboutServerChecking": "جارٍ التحقق…",
+  "aboutDemoMode": "وضع تجريبي: الإجابات نموذجية ولا تأتي من الخادم.",
+  "aboutVersion": "الإصدار {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
+}

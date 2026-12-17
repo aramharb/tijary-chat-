@@ -1,0 +1,497 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المساعد القانوني العسكري'**
+  String get appTitle;
+
+  /// No description provided for @navChat.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحادثة'**
+  String get navChat;
+
+  /// No description provided for @navLaws.
+  ///
+  /// In ar, this message translates to:
+  /// **'النصوص'**
+  String get navLaws;
+
+  /// No description provided for @navBookmarks.
+  ///
+  /// In ar, this message translates to:
+  /// **'المحفوظات'**
+  String get navBookmarks;
+
+  /// No description provided for @navAbout.
+  ///
+  /// In ar, this message translates to:
+  /// **'حول'**
+  String get navAbout;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل عن القانون العسكري'**
+  String get chatTitle;
+
+  /// No description provided for @chatWelcomeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرحبا بك'**
+  String get chatWelcomeTitle;
+
+  /// No description provided for @chatWelcomeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطرح سؤالك حول مجلة المرافعات والعقوبات العسكرية التونسية، وسأجيبك مع ذكر الفصول التي اعتمدت عليها.'**
+  String get chatWelcomeBody;
+
+  /// No description provided for @chatSuggestionsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة مقترحة'**
+  String get chatSuggestionsTitle;
+
+  /// No description provided for @suggestion1.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما هي عقوبة الفرار من الجيش؟'**
+  String get suggestion1;
+
+  /// No description provided for @suggestion2.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما هي المحاكم العسكرية وما هو مرجع نظرها؟'**
+  String get suggestion2;
+
+  /// No description provided for @suggestion3.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف يتم الطعن في أحكام المحكمة العسكرية؟'**
+  String get suggestion3;
+
+  /// No description provided for @suggestion4.
+  ///
+  /// In ar, this message translates to:
+  /// **'من هم أعوان الضابطة العدلية العسكرية؟'**
+  String get suggestion4;
+
+  /// No description provided for @chatInputHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب سؤالك هنا…'**
+  String get chatInputHint;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرسال'**
+  String get chatSend;
+
+  /// No description provided for @chatClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح المحادثة'**
+  String get chatClear;
+
+  /// No description provided for @chatClearConfirmTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح المحادثة؟'**
+  String get chatClearConfirmTitle;
+
+  /// No description provided for @chatClearConfirmBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتم حذف كل الرسائل من هذا الجهاز.'**
+  String get chatClearConfirmBody;
+
+  /// No description provided for @cancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get cancel;
+
+  /// No description provided for @confirmClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح'**
+  String get confirmClear;
+
+  /// No description provided for @chatThinking.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ البحث في النصوص…'**
+  String get chatThinking;
+
+  /// No description provided for @chatSources.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصادر'**
+  String get chatSources;
+
+  /// No description provided for @chatDisclaimer.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الإجابة للإعلام فقط ولا تعوّض استشارة محامٍ أو مستشار قانوني عسكري مختص.'**
+  String get chatDisclaimer;
+
+  /// No description provided for @chatCopy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ الإجابة'**
+  String get chatCopy;
+
+  /// No description provided for @chatCopied.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم نسخ الإجابة'**
+  String get chatCopied;
+
+  /// No description provided for @chatRetry.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة المحاولة'**
+  String get chatRetry;
+
+  /// No description provided for @errorOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد اتصال بالإنترنت. يمكنك تصفح النصوص والمحفوظات دون اتصال.'**
+  String get errorOffline;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الحصول على إجابة من الخادم. حاول مرة أخرى بعد قليل.'**
+  String get errorServer;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلت أسئلة كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'السؤال طويل جدا. اختصره إلى {max} حرف على الأكثر.'**
+  String errorTooLong(int max);
+
+  /// No description provided for @lawsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجلة المرافعات والعقوبات العسكرية'**
+  String get lawsTitle;
+
+  /// No description provided for @lawsSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث في الفصول…'**
+  String get lawsSearchHint;
+
+  /// No description provided for @lawsAllChapters.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل الأبواب'**
+  String get lawsAllChapters;
+
+  /// No description provided for @lawsCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا توجد فصول} =1{فصل واحد} =2{فصلان} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
+  String lawsCount(int count);
+
+  /// No description provided for @lawsEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد نتائج لهذا البحث.'**
+  String get lawsEmpty;
+
+  /// No description provided for @lawsLoadError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل النصوص.'**
+  String get lawsLoadError;
+
+  /// No description provided for @articleChapter.
+  ///
+  /// In ar, this message translates to:
+  /// **'الباب'**
+  String get articleChapter;
+
+  /// No description provided for @articleSection.
+  ///
+  /// In ar, this message translates to:
+  /// **'القسم'**
+  String get articleSection;
+
+  /// No description provided for @articleText.
+  ///
+  /// In ar, this message translates to:
+  /// **'النص القانوني'**
+  String get articleText;
+
+  /// No description provided for @articleChapterExplanation.
+  ///
+  /// In ar, this message translates to:
+  /// **'شرح الباب'**
+  String get articleChapterExplanation;
+
+  /// No description provided for @articleSectionExplanation.
+  ///
+  /// In ar, this message translates to:
+  /// **'شرح القسم'**
+  String get articleSectionExplanation;
+
+  /// No description provided for @articleBookmark.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الفصل'**
+  String get articleBookmark;
+
+  /// No description provided for @articleUnbookmark.
+  ///
+  /// In ar, this message translates to:
+  /// **'إزالة من المحفوظات'**
+  String get articleUnbookmark;
+
+  /// No description provided for @articleAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل عن هذا الفصل'**
+  String get articleAsk;
+
+  /// No description provided for @articleAskQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'اشرح لي {article} من {chapter}.'**
+  String articleAskQuestion(String article, String chapter);
+
+  /// No description provided for @articleNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الفصل غير موجود.'**
+  String get articleNotFound;
+
+  /// No description provided for @articleNoChapter.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحكام تمهيدية'**
+  String get articleNoChapter;
+
+  /// No description provided for @bookmarksTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفصول المحفوظة'**
+  String get bookmarksTitle;
+
+  /// No description provided for @bookmarksEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تحفظ أي فصل بعد. افتح فصلا واضغط على زر الحفظ.'**
+  String get bookmarksEmpty;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حول التطبيق'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة بمجلة المرافعات والعقوبات العسكرية التونسية. يبحث الخادم عن أقرب الفصول إلى سؤالك ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
+  String get aboutBody;
+
+  /// No description provided for @aboutScopeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما يغطيه التطبيق'**
+  String get aboutScopeTitle;
+
+  /// No description provided for @aboutScopeBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يغطي التطبيق 140 فصلا من مجلة المرافعات والعقوبات العسكرية فقط، ولا يشمل القانون المدني أو الجزائي العام أو قانون الشغل أو الأحوال الشخصية.'**
+  String get aboutScopeBody;
+
+  /// No description provided for @aboutDisclaimerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه'**
+  String get aboutDisclaimerTitle;
+
+  /// No description provided for @aboutPrivacyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخصوصية'**
+  String get aboutPrivacyTitle;
+
+  /// No description provided for @aboutPrivacyBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُرسَل أسئلتك إلى خادم التطبيق للإجابة عنها فقط، مع معرّف عشوائي للجهاز. لا تكتب في أسئلتك أسماء أو أرقام هواتف أو معطيات شخصية. تبقى المحادثة والمحفوظات على هذا الجهاز.'**
+  String get aboutPrivacyBody;
+
+  /// No description provided for @aboutServerTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حالة الخادم'**
+  String get aboutServerTitle;
+
+  /// No description provided for @aboutServerOk.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخادم متاح'**
+  String get aboutServerOk;
+
+  /// No description provided for @aboutServerDown.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخادم غير متاح حاليا'**
+  String get aboutServerDown;
+
+  /// No description provided for @aboutServerChecking.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحقق…'**
+  String get aboutServerChecking;
+
+  /// No description provided for @aboutDemoMode.
+  ///
+  /// In ar, this message translates to:
+  /// **'وضع تجريبي: الإجابات نموذجية ولا تأتي من الخادم.'**
+  String get aboutDemoMode;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإصدار {version}'**
+  String aboutVersion(String version);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

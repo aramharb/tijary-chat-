@@ -1,0 +1,7 @@
+# Runtime. sentence-transformers pulls torch (about 1 GB on disk) and downloads
+# the embedding model once; not needed when FAKE_EMBED=1.
+flask>=3.0,<4
+flask-cors>=5.0,<7
+numpy>=1.26,<3
+requests>=2.31,<3
+sentence-transformers>=3.0,<6

@@ -1,0 +1,14 @@
+# Secrets never go in the repo
+.env
+.env.*
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+server/cache/
+.pytest_cache/
+
+# Test output
+tool/out/

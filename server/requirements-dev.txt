@@ -1,0 +1,6 @@
+# Tests and CI: no torch, no model download, no LLM key (FAKE_EMBED=1, FAKE_LLM=1).
+flask>=3.0,<4
+flask-cors>=5.0,<7
+numpy>=1.26,<3
+requests>=2.31,<3
+pytest>=8,<9

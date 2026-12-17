@@ -1,0 +1,133 @@
+import json
+import logging
+
+from app.config import Config
+from app.llm import LlmError
+from app.main import create_app
+
+from conftest import FAKE_KEY
+
+
+def events(resp):
+    body = resp.get_data(as_text=True)
+    return [json.loads(chunk[5:]) for chunk in body.split("\n\n") if chunk.startswith("data:")]
+
+
+def ask(client, question, history=(), device="d1", **extra):
+    msgs = [*history, {"role": "user", "content": question}]
+    return client.post("/api/chat", json={"messages": msgs, **extra}, headers={"X-Device-Id": device})
+
+
+def test_health(client):
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json["status"] == "ok"
+    assert r.json["articles"] == 140
+
+
+def test_chat_streams_then_sources_then_done(client):
+    r = ask(client, "ما هي عقوبة الفرار من الجيش؟")
+    assert r.status_code == 200
+    assert r.mimetype == "text/event-stream"
+    ev = events(r)
+    assert ev[0]["type"] == "delta"
+    assert [e["type"] for e in ev[-2:]] == ["sources", "done"]
+    sources = ev[-2]["sources"]
+    assert len(sources) == 5
+    assert all({"id", "article", "chapter", "score"} <= s.keys() for s in sources)
+    answer = "".join(e["text"] for e in ev if e["type"] == "delta")
+    assert sources[0]["article"] in answer
+
+
+def test_client_model_is_ignored(cfg):
+    seen = {}
+
+    class Spy:
+        def stream(self, messages):
+            seen["messages"] = messages
+            yield "ok"
+
+    client = create_app(cfg, llm=Spy()).test_client()
+    ask(client, "سؤال", model="openai/gpt-4o")
+    assert "gpt-4o" not in json.dumps(seen["messages"])
+
+
+def test_history_is_capped_and_system_prompt_first(cfg):
+    seen = {}
+
+    class Spy:
+        def stream(self, messages):
+            seen["messages"] = messages
+            yield "ok"
+
+    client = create_app(cfg, llm=Spy()).test_client()
+    history = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(10)]
+    ask(client, "سؤال", history=history)
+    msgs = seen["messages"]
+    assert msgs[0]["role"] == "system"
+    assert [m["content"] for m in msgs[1:-1]] == [f"m{i}" for i in range(4, 10)]
+    assert "السؤال: سؤال" in msgs[-1]["content"]
+
+
+def test_bad_requests(client):
+    assert client.post("/api/chat", json={}).status_code == 400
+    assert client.post("/api/chat", json={"messages": [{"role": "system", "content": "x"}]}).status_code == 400
+    assert client.post("/api/chat", json={"messages": [{"role": "assistant", "content": "x"}]}).status_code == 400
+    assert ask(client, "ا" * 1001).status_code == 413
+
+
+def test_rate_limit_per_device(client):
+    for _ in range(5):
+        assert ask(client, "سؤال", device="same").status_code == 200
+    r = ask(client, "سؤال", device="same")
+    assert r.status_code == 429
+    assert r.json["error"] == "rate_limited"
+    assert ask(client, "سؤال", device="other").status_code == 200
+
+
+def test_llm_failure_becomes_error_event(cfg):
+    class Broken:
+        def stream(self, messages):
+            raise LlmError("status 502")
+            yield  # pragma: no cover
+
+    ev = events(ask(create_app(cfg, llm=Broken()).test_client(), "سؤال"))
+    assert ev[-1] == {"type": "error", "code": "llm_failed"}
+
+
+def test_key_never_in_responses_or_logs(tmp_path, caplog):
+    cfg = Config(openrouter_api_key=FAKE_KEY, fake_llm=True, fake_embed=True, cache_dir=tmp_path)
+    client = create_app(cfg).test_client()
+    with caplog.at_level(logging.DEBUG):
+        bodies = [
+            client.get("/api/health").get_data(as_text=True),
+            ask(client, "سؤال خاص جدا").get_data(as_text=True),
+            client.post("/api/search", json={"query": "المحكمة"}).get_data(as_text=True),
+        ]
+    assert all(FAKE_KEY not in b for b in bodies)
+    assert FAKE_KEY not in caplog.text
+    assert "سؤال خاص جدا" not in caplog.text
+
+
+def test_missing_key_stops_the_server():
+    import pytest
+
+    with pytest.raises(SystemExit):
+        Config(fake_llm=False, openrouter_api_key="").check()
+
+
+def test_search_and_article(client):
+    r = client.post("/api/search", json={"query": "المحكمة العسكرية", "top_k": 3})
+    assert r.status_code == 200
+    assert len(r.json["results"]) == 3
+    first = r.json["results"][0]
+    assert client.get(f"/api/articles/{first['id']}").json["text"] == first["text"]
+    assert client.get("/api/articles/9999").status_code == 404
+
+
+def test_no_cors_unless_configured(client, tmp_path):
+    r = client.get("/api/health", headers={"Origin": "https://evil.example"})
+    assert "Access-Control-Allow-Origin" not in r.headers
+    cfg = Config(fake_llm=True, fake_embed=True, cache_dir=tmp_path, allowed_origins=("http://localhost:8080",))
+    r = create_app(cfg).test_client().get("/api/health", headers={"Origin": "http://localhost:8080"})
+    assert r.headers.get("Access-Control-Allow-Origin") == "http://localhost:8080"

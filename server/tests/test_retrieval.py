@@ -1,0 +1,59 @@
+import json
+
+from app.config import Config
+from app.data import load_articles
+from app.embedder import HashEmbedder
+from app.prompt import build_messages
+from app.ratelimit import RateLimiter
+from app.retrieval import Retriever
+
+
+def test_articles_have_unique_ids():
+    articles = load_articles(Config().laws_path)
+    assert len(articles) == 140
+    assert len({a["id"] for a in articles}) == 140
+
+
+def test_embeddings_are_cached(tmp_path):
+    articles = load_articles(Config().laws_path)
+    calls = []
+
+    class Counting(HashEmbedder):
+        def encode(self, texts):
+            calls.append(len(texts))
+            return super().encode(texts)
+
+    Retriever(articles, Counting(), tmp_path)
+    first = len(calls)
+    Retriever(articles, Counting(), tmp_path)
+    assert first == 3 and len(calls) == 3  # second start reads the cache
+    assert list(tmp_path.glob("embeddings-*.npz"))
+
+
+def test_exact_article_text_ranks_first(tmp_path):
+    articles = load_articles(Config().laws_path)
+    r = Retriever(articles, HashEmbedder(), tmp_path)
+    target = articles[60]
+    top = r.search(target["text"], 5)
+    assert top[0][0]["id"] == target["id"]
+    assert top[0][1] >= top[-1][1]
+
+
+def test_prompt_labels_are_not_doubled():
+    article = {"id": 1, "article": "الفصل 55", "chapter": "الباب الأول", "section": None, "text": "نص"}
+    msgs = build_messages([], "سؤال", [(article, 0.9)])
+    assert "الفصل الفصل" not in msgs[-1]["content"]
+    assert "القسم" not in msgs[-1]["content"]
+    assert json.dumps(msgs, ensure_ascii=False).count("الفصل 55") == 1
+
+
+def test_rate_limiter_windows():
+    t = [0.0]
+    rl = RateLimiter(per_minute=2, per_day=3, clock=lambda: t[0])
+    assert rl.allow("a") and rl.allow("a") and not rl.allow("a")
+    t[0] = 61
+    assert rl.allow("a")
+    t[0] = 122
+    assert not rl.allow("a")  # day limit
+    t[0] = 86400 + 200
+    assert rl.allow("a")

@@ -1,0 +1,182 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:legal_chatbot/app/routes.dart';
+import 'package:legal_chatbot/core/failure_text.dart';
+import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
+import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
+import 'package:legal_chatbot/features/chat/presentation/rich_answer_text.dart';
+import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// One message. The person's questions sit at the end side; answers take the
+/// width and carry their sources and the disclaimer.
+class MessageBubble extends ConsumerWidget {
+  const MessageBubble({required this.message, super.key});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    if (message.role == ChatRole.user) {
+      return Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+          ),
+          child: Container(
+            key: Key('chat.user.${message.id}'),
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Text(
+              message.text,
+              style: TextStyle(color: scheme.onPrimary, height: 1.6),
+            ),
+          ),
+        ),
+      );
+    }
+    return _AnswerBubble(message: message);
+  }
+}
+
+class _AnswerBubble extends ConsumerWidget {
+  const _AnswerBubble({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = message.status;
+    return Container(
+      key: Key('chat.answer.${message.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (message.text.isNotEmpty)
+            RichAnswerText(
+              message.text,
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.8),
+            ),
+          switch (status) {
+            Streaming() when message.text.isEmpty => Row(
+              key: const Key('chat.thinking'),
+              children: [
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Text(l10n.chatThinking),
+              ],
+            ),
+            Streaming() => const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: LinearProgressIndicator(key: Key('chat.streaming')),
+            ),
+            Failed(:final failure) => Column(
+              key: const Key('chat.error'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  failureText(l10n, failure),
+                  style: TextStyle(color: scheme.error),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('chat.retry'),
+                  onPressed: () =>
+                      ref.read(chatProvider.notifier).retry(message.id),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(l10n.chatRetry),
+                ),
+              ],
+            ),
+            Done() => _AnswerFooter(message: message),
+          },
+        ],
+      ),
+    );
+  }
+}
+
+class _AnswerFooter extends StatelessWidget {
+  const _AnswerFooter({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (message.sources.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(l10n.chatSources, style: theme.textTheme.labelLarge),
+          const SizedBox(height: 4),
+          Wrap(
+            key: const Key('chat.sources'),
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final s in message.sources)
+                ActionChip(
+                  key: Key('chat.source.${s.id}'),
+                  avatar: const Icon(Icons.gavel, size: 16),
+                  label: Text(s.article),
+                  tooltip: s.chapter,
+                  onPressed: () => context.go(AppRoutes.article(s.id)),
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                l10n.chatDisclaimer,
+                key: const Key('chat.disclaimer'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            IconButton(
+              key: const Key('chat.copy'),
+              tooltip: l10n.chatCopy,
+              icon: const Icon(Icons.copy, size: 20),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(
+                  ClipboardData(text: message.text.replaceAll('**', '')),
+                );
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.chatCopied)),
+                );
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

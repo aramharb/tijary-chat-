@@ -1,0 +1,60 @@
+name: qa
+
+# Runs the app on an Android emulator: user flows, screenshots, start time.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+        working-directory: app
+      - name: Flows, screenshots and start time on API 34
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: app
+          script: |
+            mkdir -p tool/out/screens
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/app_flow_test.dart
+            flutter build apk --profile --dart-define=API_MODE=mock
+            adb install -r build/app/outputs/flutter-apk/app-profile.apk
+            adb shell am force-stop tn.aramharb.legal_chatbot
+            adb shell am start -W -n tn.aramharb.legal_chatbot/.MainActivity | tee tool/out/cold_start.txt
+            adb exec-out screencap -p > tool/out/screens/99_cold_start.png
+      - name: Cold start in the summary
+        if: always()
+        run: grep -E "TotalTime|WaitTime" app/tool/out/cold_start.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-results
+          path: app/tool/out
