@@ -94,7 +94,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In ar, this message translates to:
-  /// **'المساعد القانوني العسكري'**
+  /// **'المساعد القانوني للمشاريع'**
   String get appTitle;
 
   /// No description provided for @navChat.
@@ -124,7 +124,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatTitle.
   ///
   /// In ar, this message translates to:
-  /// **'اسأل عن القانون العسكري'**
+  /// **'اسأل عن بعث مشروعك'**
   String get chatTitle;
 
   /// No description provided for @chatWelcomeTitle.
@@ -136,7 +136,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatWelcomeBody.
   ///
   /// In ar, this message translates to:
-  /// **'اطرح سؤالك حول مجلة المرافعات والعقوبات العسكرية التونسية، وسأجيبك مع ذكر الفصول التي اعتمدت عليها.'**
+  /// **'اطرح سؤالك حول بعث مشروع تجاري في تونس والقوانين المنظّمة له، وسأجيبك مع ذكر الفصول التي اعتمدت عليها.'**
   String get chatWelcomeBody;
 
   /// No description provided for @chatSuggestionsTitle.
@@ -148,25 +148,25 @@ abstract class AppLocalizations {
   /// No description provided for @suggestion1.
   ///
   /// In ar, this message translates to:
-  /// **'ما هي عقوبة الفرار من الجيش؟'**
+  /// **'ما هي الخطوات القانونية لتكوين شركة ذات مسؤولية محدودة؟'**
   String get suggestion1;
 
   /// No description provided for @suggestion2.
   ///
   /// In ar, this message translates to:
-  /// **'ما هي المحاكم العسكرية وما هو مرجع نظرها؟'**
+  /// **'هل أحتاج إلى ترخيص لممارسة نشاطي؟'**
   String get suggestion2;
 
   /// No description provided for @suggestion3.
   ///
   /// In ar, this message translates to:
-  /// **'كيف يتم الطعن في أحكام المحكمة العسكرية؟'**
+  /// **'ما هي الامتيازات التي يمنحها قانون الاستثمار؟'**
   String get suggestion3;
 
   /// No description provided for @suggestion4.
   ///
   /// In ar, this message translates to:
-  /// **'من هم أعوان الضابطة العدلية العسكرية؟'**
+  /// **'كيف أسجّل مؤسستي في السجل الوطني للمؤسسات؟'**
   String get suggestion4;
 
   /// No description provided for @chatInputHint.
@@ -226,7 +226,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatDisclaimer.
   ///
   /// In ar, this message translates to:
-  /// **'هذه الإجابة للإعلام فقط ولا تعوّض استشارة محامٍ أو مستشار قانوني عسكري مختص.'**
+  /// **'هذه الإجابة للإعلام فقط ولا تعوّض استشارة محامٍ أو خبير محاسب أو الإدارة المختصة.'**
   String get chatDisclaimer;
 
   /// No description provided for @chatCopy.
@@ -274,7 +274,7 @@ abstract class AppLocalizations {
   /// No description provided for @lawsTitle.
   ///
   /// In ar, this message translates to:
-  /// **'مجلة المرافعات والعقوبات العسكرية'**
+  /// **'نصوص بعث المشاريع'**
   String get lawsTitle;
 
   /// No description provided for @lawsSearchHint.
@@ -286,7 +286,7 @@ abstract class AppLocalizations {
   /// No description provided for @lawsAllChapters.
   ///
   /// In ar, this message translates to:
-  /// **'كل الأبواب'**
+  /// **'كل النصوص'**
   String get lawsAllChapters;
 
   /// No description provided for @lawsCount.
@@ -313,6 +313,12 @@ abstract class AppLocalizations {
   /// **'الباب'**
   String get articleChapter;
 
+  /// No description provided for @articleLaw.
+  ///
+  /// In ar, this message translates to:
+  /// **'القانون'**
+  String get articleLaw;
+
   /// No description provided for @articleSection.
   ///
   /// In ar, this message translates to:
@@ -336,6 +342,18 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'شرح القسم'**
   String get articleSectionExplanation;
+
+  /// No description provided for @articleSource.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصدر الرسمي'**
+  String get articleSource;
+
+  /// No description provided for @articleExplanationNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشروح من إعداد التطبيق للتبسيط، والنص القانوني وحده هو المرجع.'**
+  String get articleExplanationNote;
 
   /// No description provided for @articleBookmark.
   ///
@@ -370,7 +388,7 @@ abstract class AppLocalizations {
   /// No description provided for @articleNoChapter.
   ///
   /// In ar, this message translates to:
-  /// **'أحكام تمهيدية'**
+  /// **'أحكام عامة'**
   String get articleNoChapter;
 
   /// No description provided for @bookmarksTitle.
@@ -394,7 +412,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In ar, this message translates to:
-  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة بمجلة المرافعات والعقوبات العسكرية التونسية. يبحث الخادم عن أقرب الفصول إلى سؤالك ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
+  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب ثلاثة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
   String get aboutBody;
 
   /// No description provided for @aboutScopeTitle.
@@ -406,7 +424,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutScopeBody.
   ///
   /// In ar, this message translates to:
-  /// **'يغطي التطبيق 140 فصلا من مجلة المرافعات والعقوبات العسكرية فقط، ولا يشمل القانون المدني أو الجزائي العام أو قانون الشغل أو الأحوال الشخصية.'**
+  /// **'يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.'**
   String get aboutScopeBody;
 
   /// No description provided for @aboutDisclaimerTitle.

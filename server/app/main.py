@@ -25,6 +25,7 @@ def _source(article: dict, score: float) -> dict:
     return {
         "id": article["id"],
         "article": article["article"],
+        "law": article.get("law"),
         "chapter": article.get("chapter"),
         "score": round(score, 4),
     }

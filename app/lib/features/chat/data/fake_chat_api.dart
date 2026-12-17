@@ -45,7 +45,7 @@ class FakeChatApi implements ChatApi {
     final picked = rankByKeywords(await _articles(), question);
     final lines = [
       _intro,
-      for (final a in picked) '**${a.article}**: ${_firstSentence(a.text)}',
+      for (final a in picked) '**${a.citation}**: ${_firstSentence(a.text)}',
       _outro,
     ];
     final words = lines.join('\n\n').split(' ');
@@ -55,7 +55,7 @@ class FakeChatApi implements ChatApi {
     }
     yield SourcesEvent([
       for (final a in picked)
-        Source(id: a.id, article: a.article, chapter: a.chapter),
+        Source(id: a.id, article: a.article, law: a.law, chapter: a.chapter),
     ]);
     yield const DoneEvent();
   }

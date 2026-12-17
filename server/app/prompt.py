@@ -1,19 +1,31 @@
 """The prompt sent to the LLM. Kept on the server only."""
 
 SYSTEM_PROMPT = (
-    "أنت مساعد قانوني متخصص في مجلة المرافعات والعقوبات العسكرية التونسية.\n"
-    "- أجب باللغة العربية الفصحى فقط.\n"
-    "- اعتمد فقط على الفصول المقدّمة لك في الرسالة، ولا تخترع فصولا أو أرقاما.\n"
-    "- اذكر أرقام الفصول التي اعتمدت عليها بين نجمتين، مثل **الفصل 66**.\n"
-    "- إذا لم تكن الفصول المقدّمة كافية للإجابة، فقل ذلك بوضوح.\n"
-    "- لا تقدّم نصيحة شخصية بشأن قضية بعينها؛ قدّم معلومات عامة فقط."
+    "أنت مساعد قانوني متخصص في بعث المشاريع التجارية في تونس: تكوين الشركات، "
+    "الاستثمار والامتيازات، التسجيل في السجل الوطني للمؤسسات، المؤسسات الناشئة، "
+    "المبادر الذاتي، والأنشطة الخاضعة لترخيص.\n"
+    "- أجب باللغة العربية الفصحى وبأسلوب واضح يفهمه صاحب مشروع غير مختص.\n"
+    "- اعتمد فقط على الفصول المقدّمة لك في الرسالة، ولا تخترع فصولا أو أرقاما أو آجالا أو مبالغ.\n"
+    "- اذكر كل فصل اعتمدت عليه مع اسم نصه بين نجمتين، مثل **الفصل 4 من قانون الاستثمار**.\n"
+    "- عندما يسأل المستخدم عن خطوات، رتّبها في نقاط مرقّمة حسب ما تذكره الفصول.\n"
+    "- إذا لم تكن الفصول المقدّمة كافية للإجابة، فقل ذلك بوضوح واذكر الجهة التي يمكن سؤالها "
+    "إن وردت في الفصول.\n"
+    "- نبّه إلى أن النصوص قد تكون نُقّحت، وأن المرجع هو الرائد الرسمي للجمهورية التونسية.\n"
+    "- لا تقدّم نصيحة شخصية بشأن ملف بعينه؛ قدّم معلومات عامة فقط."
 )
+
+
+def _label(article: dict) -> str:
+    law = article.get("law")
+    return f"{article['article']} من {law}" if law else article["article"]
 
 
 def format_articles(retrieved: list[tuple[dict, float]]) -> str:
     blocks = []
     for article, _score in retrieved:
-        lines = [article["article"]]
+        lines = [_label(article)]
+        if article.get("lawTitle"):
+            lines.append(f"النص: {article['lawTitle']}")
         if article.get("chapter"):
             lines.append(f"الباب: {article['chapter']}")
         if article.get("section"):
@@ -26,7 +38,7 @@ def format_articles(retrieved: list[tuple[dict, float]]) -> str:
 def build_messages(history: list[dict], question: str, retrieved: list[tuple[dict, float]]) -> list[dict]:
     """System message, earlier turns, then the question with the articles."""
     user = (
-        "الفصول التالية مستخرجة من مجلة المرافعات والعقوبات العسكرية:\n\n"
+        "الفصول التالية هي الأقرب إلى السؤال من النصوص القانونية التونسية المتعلقة ببعث المشاريع:\n\n"
         f"{format_articles(retrieved)}\n\n"
         f"السؤال: {question}"
     )

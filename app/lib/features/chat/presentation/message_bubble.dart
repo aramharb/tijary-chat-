@@ -140,8 +140,8 @@ class _AnswerFooter extends StatelessWidget {
                 ActionChip(
                   key: Key('chat.source.${s.id}'),
                   avatar: const Icon(Icons.gavel, size: 16),
-                  label: Text(s.article),
-                  tooltip: s.chapter,
+                  label: Text(s.citation),
+                  tooltip: s.chapter ?? s.citation,
                   onPressed: () => context.go(AppRoutes.article(s.id)),
                 ),
             ],

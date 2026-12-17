@@ -33,7 +33,7 @@ def test_chat_streams_then_sources_then_done(client):
     assert ev[0]["type"] == "delta"
     assert [e["type"] for e in ev[-2:]] == ["sources", "done"]
     sources = ev[-2]["sources"]
-    assert len(sources) == 5
+    assert len(sources) == 3
     assert all({"id", "article", "chapter", "score"} <= s.keys() for s in sources)
     answer = "".join(e["text"] for e in ev if e["type"] == "delta")
     assert sources[0]["article"] in answer

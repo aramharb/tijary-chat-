@@ -47,7 +47,7 @@ class Retriever:
             np.savez(path, **matrices)
         return matrices
 
-    def search(self, query: str, top_k: int = 5) -> list[tuple[dict, float]]:
+    def search(self, query: str, top_k: int = 3) -> list[tuple[dict, float]]:
         q = _normalize(np.asarray(self.embedder.encode([query]), dtype=np.float32))[0]
         scores = np.zeros(len(self.articles), dtype=np.float32)
         for name, weight in FIELDS:

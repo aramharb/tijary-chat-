@@ -1,0 +1,71 @@
+{
+  "note": "Official Tunisian texts for starting a business. Each text file is copied word for word from the official PDF named in source. Titles and dates are checked against each text when it is added (checked: true). Explanations in parts are written for the app and labelled as such in the app.",
+  "laws": [
+    {
+      "law": "قانون الاستثمار",
+      "lawTitle": "القانون عدد 71 لسنة 2016 المؤرخ في 30 سبتمبر 2016 المتعلق بقانون الاستثمار",
+      "file": "investment_2016_71.txt",
+      "source": "",
+      "checked": false,
+      "parts": []
+    },
+    {
+      "law": "مجلة الشركات التجارية",
+      "lawTitle": "مجلة الشركات التجارية الصادرة بالقانون عدد 93 لسنة 2000 المؤرخ في 3 نوفمبر 2000",
+      "file": "commercial_companies_code.txt",
+      "source": "",
+      "checked": false,
+      "keep": [],
+      "parts": []
+    },
+    {
+      "law": "قانون السجل الوطني للمؤسسات",
+      "lawTitle": "القانون عدد 52 لسنة 2018 المؤرخ في 29 أكتوبر 2018 المتعلق بالسجل الوطني للمؤسسات",
+      "file": "business_register_2018_52.txt",
+      "source": "",
+      "checked": false,
+      "parts": []
+    },
+    {
+      "law": "قانون المؤسسات الناشئة",
+      "lawTitle": "القانون عدد 20 لسنة 2018 المؤرخ في 17 أفريل 2018 المتعلق بالمؤسسات الناشئة",
+      "file": "startups_2018_20.txt",
+      "source": "",
+      "checked": false,
+      "parts": []
+    },
+    {
+      "law": "قانون تحسين مناخ الاستثمار",
+      "lawTitle": "القانون عدد 47 لسنة 2019 المؤرخ في 29 ماي 2019 المتعلق بتحسين مناخ الاستثمار",
+      "file": "investment_climate_2019_47.txt",
+      "source": "",
+      "checked": false,
+      "parts": []
+    },
+    {
+      "law": "مرسوم المبادر الذاتي",
+      "lawTitle": "المرسوم عدد 33 لسنة 2020 المؤرخ في 10 جوان 2020 المتعلق بنظام المبادر الذاتي",
+      "file": "self_employed_2020_33.txt",
+      "source": "",
+      "checked": false,
+      "parts": []
+    },
+    {
+      "law": "أمر الأنشطة الخاضعة لترخيص",
+      "lawTitle": "الأمر الحكومي عدد 417 لسنة 2018 المؤرخ في 11 ماي 2018 المتعلق بإصدار القائمة الحصرية للأنشطة الاقتصادية الخاضعة لترخيص",
+      "file": "licensed_activities_2018_417.txt",
+      "source": "",
+      "checked": false,
+      "parts": []
+    },
+    {
+      "law": "المجلة التجارية",
+      "lawTitle": "المجلة التجارية الصادرة بالقانون عدد 129 لسنة 1959 المؤرخ في 5 أكتوبر 1959",
+      "file": "commercial_code.txt",
+      "source": "",
+      "checked": false,
+      "keep": [],
+      "parts": []
+    }
+  ]
+}

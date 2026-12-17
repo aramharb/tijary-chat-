@@ -10,7 +10,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appTitle => 'المساعد القانوني العسكري';
+  String get appTitle => 'المساعد القانوني للمشاريع';
 
   @override
   String get navChat => 'المحادثة';
@@ -25,29 +25,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navAbout => 'حول';
 
   @override
-  String get chatTitle => 'اسأل عن القانون العسكري';
+  String get chatTitle => 'اسأل عن بعث مشروعك';
 
   @override
   String get chatWelcomeTitle => 'مرحبا بك';
 
   @override
   String get chatWelcomeBody =>
-      'اطرح سؤالك حول مجلة المرافعات والعقوبات العسكرية التونسية، وسأجيبك مع ذكر الفصول التي اعتمدت عليها.';
+      'اطرح سؤالك حول بعث مشروع تجاري في تونس والقوانين المنظّمة له، وسأجيبك مع ذكر الفصول التي اعتمدت عليها.';
 
   @override
   String get chatSuggestionsTitle => 'أسئلة مقترحة';
 
   @override
-  String get suggestion1 => 'ما هي عقوبة الفرار من الجيش؟';
+  String get suggestion1 =>
+      'ما هي الخطوات القانونية لتكوين شركة ذات مسؤولية محدودة؟';
 
   @override
-  String get suggestion2 => 'ما هي المحاكم العسكرية وما هو مرجع نظرها؟';
+  String get suggestion2 => 'هل أحتاج إلى ترخيص لممارسة نشاطي؟';
 
   @override
-  String get suggestion3 => 'كيف يتم الطعن في أحكام المحكمة العسكرية؟';
+  String get suggestion3 => 'ما هي الامتيازات التي يمنحها قانون الاستثمار؟';
 
   @override
-  String get suggestion4 => 'من هم أعوان الضابطة العدلية العسكرية؟';
+  String get suggestion4 => 'كيف أسجّل مؤسستي في السجل الوطني للمؤسسات؟';
 
   @override
   String get chatInputHint => 'اكتب سؤالك هنا…';
@@ -78,7 +79,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatDisclaimer =>
-      'هذه الإجابة للإعلام فقط ولا تعوّض استشارة محامٍ أو مستشار قانوني عسكري مختص.';
+      'هذه الإجابة للإعلام فقط ولا تعوّض استشارة محامٍ أو خبير محاسب أو الإدارة المختصة.';
 
   @override
   String get chatCopy => 'نسخ الإجابة';
@@ -107,13 +108,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get lawsTitle => 'مجلة المرافعات والعقوبات العسكرية';
+  String get lawsTitle => 'نصوص بعث المشاريع';
 
   @override
   String get lawsSearchHint => 'ابحث في الفصول…';
 
   @override
-  String get lawsAllChapters => 'كل الأبواب';
+  String get lawsAllChapters => 'كل النصوص';
 
   @override
   String lawsCount(int count) {
@@ -140,6 +141,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get articleChapter => 'الباب';
 
   @override
+  String get articleLaw => 'القانون';
+
+  @override
   String get articleSection => 'القسم';
 
   @override
@@ -150,6 +154,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get articleSectionExplanation => 'شرح القسم';
+
+  @override
+  String get articleSource => 'المصدر الرسمي';
+
+  @override
+  String get articleExplanationNote =>
+      'الشروح من إعداد التطبيق للتبسيط، والنص القانوني وحده هو المرجع.';
 
   @override
   String get articleBookmark => 'حفظ الفصل';
@@ -169,7 +180,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get articleNotFound => 'هذا الفصل غير موجود.';
 
   @override
-  String get articleNoChapter => 'أحكام تمهيدية';
+  String get articleNoChapter => 'أحكام عامة';
 
   @override
   String get bookmarksTitle => 'الفصول المحفوظة';
@@ -183,14 +194,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'يجيب هذا التطبيق عن الأسئلة المتعلقة بمجلة المرافعات والعقوبات العسكرية التونسية. يبحث الخادم عن أقرب الفصول إلى سؤالك ثم يصوغ إجابة بالعربية تذكر تلك الفصول.';
+      'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب ثلاثة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.';
 
   @override
   String get aboutScopeTitle => 'ما يغطيه التطبيق';
 
   @override
   String get aboutScopeBody =>
-      'يغطي التطبيق 140 فصلا من مجلة المرافعات والعقوبات العسكرية فقط، ولا يشمل القانون المدني أو الجزائي العام أو قانون الشغل أو الأحوال الشخصية.';
+      'يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.';
 
   @override
   String get aboutDisclaimerTitle => 'تنبيه';

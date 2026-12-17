@@ -58,7 +58,7 @@ void main() {
   });
 
   test('keyword ranking always returns the asked number of articles', () {
-    expect(rankByKeywords(articles, 'عقوبة الفرار من الجيش'), hasLength(2));
-    expect(rankByKeywords(articles, '???'), hasLength(2));
+    expect(rankByKeywords(articles, 'عقوبة الفرار من الجيش'), hasLength(3));
+    expect(rankByKeywords(articles, '???'), hasLength(3));
   });
 }

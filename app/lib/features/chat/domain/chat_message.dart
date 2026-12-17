@@ -7,6 +7,7 @@ final class Source {
   const Source({
     required this.id,
     required this.article,
+    this.law,
     this.chapter,
     this.score,
   });
@@ -14,18 +15,26 @@ final class Source {
   factory Source.fromJson(Map<String, Object?> json) => Source(
     id: json['id']! as int,
     article: json['article']! as String,
+    law: json['law'] as String?,
     chapter: json['chapter'] as String?,
     score: (json['score'] as num?)?.toDouble(),
   );
 
   final int id;
   final String article;
+
+  /// Short name of the law the article belongs to.
+  final String? law;
   final String? chapter;
   final double? score;
+
+  /// الفصل 4 من قانون الاستثمار, or the bare label when there is no law.
+  String get citation => law == null ? article : '$article من $law';
 
   Map<String, Object?> toJson() => {
     'id': id,
     'article': article,
+    'law': law,
     'chapter': chapter,
     'score': score,
   };

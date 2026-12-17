@@ -1,18 +1,18 @@
 import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 
-/// Chapters in the order they first appear in the code. Articles without a
-/// chapter (the promulgating law) are left out.
+/// Filter groups (laws, or chapters for a single-law dataset) in the order
+/// they first appear. Articles without one are left out.
 List<String> chaptersOf(List<Article> articles) {
   final seen = <String>{};
   for (final a in articles) {
-    final chapter = a.chapter;
-    if (chapter != null) seen.add(chapter);
+    final group = a.group;
+    if (group != null) seen.add(group);
   }
   return seen.toList(growable: false);
 }
 
-/// Filters [articles] by [chapter] (null = all) and by every word of [query],
+/// Filters [articles] by group [chapter] (a law name; null = all) and by every word of [query],
 /// matched against the label, the text and both explanations after folding
 /// Arabic spelling variants. Keeps the code's order.
 List<Article> searchArticles(
@@ -26,11 +26,14 @@ List<Article> searchArticles(
       .toList();
   return articles
       .where((a) {
-        if (chapter != null && a.chapter != chapter) return false;
+        if (chapter != null && a.group != chapter) return false;
         if (words.isEmpty) return true;
         final haystack = foldArabic(
           [
             a.article,
+            a.law ?? '',
+            a.chapter ?? '',
+            a.section ?? '',
             a.text,
             a.chapterExplanation ?? '',
             a.sectionExplanation ?? '',
@@ -46,7 +49,7 @@ List<Article> searchArticles(
 List<Article> rankByKeywords(
   List<Article> articles,
   String question, {
-  int limit = 2,
+  int limit = 3,
 }) {
   final words = foldArabic(question)
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
@@ -55,7 +58,9 @@ List<Article> rankByKeywords(
       .toSet();
   final scored = <(Article, int)>[];
   for (final a in articles) {
-    final text = foldArabic('${a.article} ${a.text}');
+    final text = foldArabic(
+      '${a.citation} ${a.chapter ?? ''} ${a.section ?? ''} ${a.text}',
+    );
     final score = words.where(text.contains).length;
     if (score > 0) scored.add((a, score));
   }

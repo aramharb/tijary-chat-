@@ -57,3 +57,19 @@ def test_rate_limiter_windows():
     assert not rl.allow("a")  # day limit
     t[0] = 86400 + 200
     assert rl.allow("a")
+
+
+def test_prompt_names_the_law_and_its_title():
+    article = {
+        "id": 7,
+        "article": "الفصل 4",
+        "law": "قانون الاستثمار",
+        "lawTitle": "القانون عدد 71 لسنة 2016 المتعلق بقانون الاستثمار",
+        "chapter": None,
+        "section": None,
+        "text": "الاستثمار حر.",
+    }
+    content = build_messages([], "هل الاستثمار حر؟", [(article, 0.9)])[-1]["content"]
+    assert "الفصل 4 من قانون الاستثمار" in content
+    assert "القانون عدد 71 لسنة 2016" in content
+    assert "العسكري" not in content

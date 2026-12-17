@@ -26,7 +26,7 @@ class Config:
     fake_embed: bool = False
     laws_path: Path = ROOT / "data" / "laws.json"
     cache_dir: Path = ROOT / "server" / "cache"
-    top_k: int = 5
+    top_k: int = 3
     max_question_chars: int = 1000
     max_history_turns: int = 6
     rate_per_minute: int = 10

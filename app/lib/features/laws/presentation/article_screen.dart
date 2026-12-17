@@ -54,10 +54,15 @@ class _ArticleBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final chapter = article.chapter ?? l10n.articleNoChapter;
+    final hasExplanation =
+        article.chapterExplanation != null ||
+        article.sectionExplanation != null;
     return ListView(
       key: const Key('article.body'),
       padding: const EdgeInsets.all(16),
       children: [
+        if (article.lawTitle ?? article.law case final law?)
+          _Field(label: l10n.articleLaw, value: law),
         _Field(label: l10n.articleChapter, value: chapter),
         if (article.section case final section?)
           _Field(label: l10n.articleSection, value: section),
@@ -66,12 +71,23 @@ class _ArticleBody extends StatelessWidget {
           _Field(label: l10n.articleChapterExplanation, value: e),
         if (article.sectionExplanation case final e?)
           _Field(label: l10n.articleSectionExplanation, value: e),
+        if (hasExplanation)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              l10n.articleExplanationNote,
+              key: const Key('article.explanationNote'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (article.source case final url?)
+          _Field(label: l10n.articleSource, value: url, isAddress: true),
         const SizedBox(height: 8),
         FilledButton.icon(
           key: const Key('article.ask'),
           onPressed: () => context.go(
             AppRoutes.chatWith(
-              l10n.articleAskQuestion(article.article, chapter),
+              l10n.articleAskQuestion(article.article, article.law ?? chapter),
             ),
           ),
           icon: const Icon(Icons.question_answer_outlined),
@@ -87,21 +103,32 @@ class _Field extends StatelessWidget {
     required this.label,
     required this.value,
     this.emphasis = false,
+    this.isAddress = false,
   });
 
   final String label;
   final String value;
   final bool emphasis;
 
+  /// A web address: shown left to right and selectable so it can be copied.
+  final bool isAddress;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final body = Text(
-      value,
-      style: emphasis
-          ? theme.textTheme.bodyLarge?.copyWith(height: 1.8)
-          : theme.textTheme.bodyMedium?.copyWith(height: 1.7),
-    );
+    final body = isAddress
+        ? SelectableText(
+            value,
+            key: const Key('article.source'),
+            textDirection: TextDirection.ltr,
+            style: theme.textTheme.bodySmall,
+          )
+        : Text(
+            value,
+            style: emphasis
+                ? theme.textTheme.bodyLarge?.copyWith(height: 1.8)
+                : theme.textTheme.bodyMedium?.copyWith(height: 1.7),
+          );
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
