@@ -11,7 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Real app flows on a device or emulator, in demo (mock) mode.
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // The binding turns the surface back after each test, so convert it again
+  // before the first screenshot of every test.
   var surfaceReady = false;
+  setUp(() => surfaceReady = false);
 
   Future<void> start(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
