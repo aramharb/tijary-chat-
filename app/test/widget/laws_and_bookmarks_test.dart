@@ -9,31 +9,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('laws list shows all 140 articles and 14 chapters', (
+  testWidgets('laws list shows all 221 articles and the 3 laws', (
     tester,
   ) async {
     await pumpApp(tester);
     await openLaws(tester);
-    expect(find.text('140 فصلا'), findsOneWidget);
+    expect(find.text('221 فصلا'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('laws.chapter.13')),
+      find.byKey(const Key('laws.chapter.2')),
       300,
       scrollable: find.descendant(
         of: find.byKey(const Key('laws.chapters')),
         matching: find.byType(Scrollable),
       ),
     );
-    expect(find.byKey(const Key('laws.chapter.13')), findsOneWidget);
-    expect(find.byKey(const Key('laws.chapter.14')), findsNothing);
+    expect(find.byKey(const Key('laws.chapter.2')), findsOneWidget);
+    expect(find.byKey(const Key('laws.chapter.3')), findsNothing);
   });
 
   testWidgets('search narrows the list and shows empty state', (tester) async {
     await pumpApp(tester);
     await openLaws(tester);
-    await tester.enterText(find.byKey(const Key('laws.search')), 'الفرار');
+    await tester.enterText(find.byKey(const Key('laws.search')), 'الوكيل');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.list')), findsOneWidget);
-    expect(find.text('140 فصلا'), findsNothing);
+    expect(find.text('221 فصلا'), findsNothing);
     await tester.enterText(find.byKey(const Key('laws.search')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.empty')), findsOneWidget);
@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('laws.chapter.0')));
     await tester.pumpAndSettle();
-    expect(find.text('140 فصلا'), findsNothing);
+    expect(find.text('221 فصلا'), findsNothing);
   });
 
   testWidgets('bookmark an article and find it in Bookmarks', (tester) async {
@@ -69,7 +69,19 @@ void main() {
     await openLaws(tester);
     await tester.tap(find.byKey(const Key('laws.article.2')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('article.ask')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('article.ask')),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('article.body')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.drag(
+      find.byKey(const Key('article.body')),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('article.ask')));
     await tester.pumpAndSettle();
     final field = tester.widget<TextField>(find.byKey(const Key('chat.input')));

@@ -69,7 +69,7 @@ void main() {
   testWidgets('search laws without a network', (tester) async {
     await start(tester);
     await tap(tester, 'nav.laws');
-    await tester.enterText(find.byKey(const Key('laws.search')), 'الفرار');
+    await tester.enterText(find.byKey(const Key('laws.search')), 'الوكيل');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.list')), findsOneWidget);
     await shot(tester, '05_laws_search');

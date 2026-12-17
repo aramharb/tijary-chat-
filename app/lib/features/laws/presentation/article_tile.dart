@@ -15,7 +15,7 @@ class ArticleTile extends StatelessWidget {
     return ListTile(
       key: Key('laws.article.${article.id}'),
       onTap: () => context.go(AppRoutes.article(article.id)),
-      title: Text(article.article, style: theme.textTheme.titleMedium),
+      title: Text(article.citation, style: theme.textTheme.titleMedium),
       subtitle: Text(
         article.text,
         maxLines: 2,

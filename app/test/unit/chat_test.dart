@@ -120,7 +120,9 @@ void main() {
     final c = await _container(
       FakeChatApi(() async => articles, wordDelay: Duration.zero),
     );
-    c.read(chatProvider.notifier).send('ما هي عقوبة الفرار من الجيش؟');
+    c
+        .read(chatProvider.notifier)
+        .send('ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final answer = c.read(chatProvider).messages.last;
     expect(answer.status, isA<Done>());

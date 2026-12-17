@@ -39,7 +39,7 @@ void main() {
 
   testWidgets('a source chip opens the article', (tester) async {
     await pumpApp(tester);
-    await ask(tester, 'ما هي عقوبة الفرار من الجيش؟');
+    await ask(tester, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
     final chip = find.descendant(
       of: find.byKey(const Key('chat.sources')),
       matching: find.byType(ActionChip),

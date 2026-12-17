@@ -1,12 +1,16 @@
 """Builds data/laws.json (and the app copy) from official texts.
 
 Input: data/sources/manifest.json lists each law, its official title, the address
-of the official text, the text file copied from it (data/sources/<file>, UTF-8,
-copied word for word), which articles to keep, and the parts (chapters and
-sections) with short explanations written for the app.
+of the official text, the text file made from it by tool/extract_sources.py
+(data/sources/<file>, UTF-8), and short explanations of its parts written for
+the app.
 
-Each article starts on a line beginning with "الفصل" and its number
-("الفصل الأول", "الفصل 2", "الفصل 13 مكرر"). Run: python tool/build_laws.py
+In a text file, "@ <heading> | <title>" starts a part (الكتاب، العنوان،
+الباب، الفرع، القسم), a line that is only "الفصل <n>" (with مكرر, ثالثا...)
+starts an article, and the lines after it are the article's paragraphs. The
+first kind of heading in a law is its chapter; deeper headings make the section.
+Explanations are keyed by heading labels joined with " / ", for example
+"الكتاب الثالث / العنوان الثاني". Run: python tool/build_laws.py
 """
 import json
 import re
@@ -17,43 +21,34 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "data" / "sources"
 OUTPUTS = [ROOT / "data" / "laws.json", ROOT / "app" / "assets" / "laws.json"]
 
-ORDINALS = {"الأول": 1, "الاول": 1, "الثاني": 2, "الثالث": 3, "الرابع": 4, "الخامس": 5,
-            "السادس": 6, "السابع": 7, "الثامن": 8, "التاسع": 9, "العاشر": 10}
-HEAD = re.compile(
-    r"^\s*(?:ال)?فصل\s+(?P<num>\d+|" + "|".join(ORDINALS) + r")"
-    r"(?P<suffix>\s+(?:مكرر|ثالثا|رابعا|خامسا|سادسا))?\s*[-–ـ:.]?\s*(?P<rest>.*)$"
-)
-FOOTNOTE = re.compile(r"\[\d+\]|\(\d+\)(?=\s|$)")
+ARTICLE = re.compile(r"^الفصل (\d+)(?: (مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا))?$")
+PART = re.compile(r"^@ (\S+ \S+) \| (.*)$")
 
 
-def split_articles(text: str) -> list[tuple[int, str, str]]:
-    """Returns (number, label, body) for each article, in order."""
-    out: list[list] = []
+def parse(text: str) -> list[dict]:
+    """Returns each article with its label, body and the headings above it."""
+    heads: list[tuple[str, str]] = []  # (label, title) from top to bottom
+    kinds: list[str] = []  # heading kinds in the order they first appear
+    out: list[dict] = []
     for line in text.splitlines():
-        m = HEAD.match(line)
-        if m:
-            raw = m["num"]
-            num = int(raw) if raw.isdigit() else ORDINALS[raw]
-            suffix = (m["suffix"] or "").strip()
-            label = f"الفصل {num}" + (f" {suffix}" if suffix else "")
-            out.append([num, label, m["rest"].strip()])
-        elif out:
-            out[-1][2] += "\n" + line.strip()
-    return [(n, label, _clean(body)) for n, label, body in out]
+        if m := PART.match(line):
+            label, title = m[1], m[2].strip()
+            kind = label.split()[0]
+            if kind not in kinds:
+                kinds.append(kind)
+            rank = kinds.index(kind)
+            heads = [h for h in heads if kinds.index(h[0].split()[0]) < rank]
+            heads.append((label, title))
+            continue
+        if m := ARTICLE.match(line):
+            out.append({"article": line, "heads": list(heads), "lines": []})
+        elif out and line.strip():
+            out[-1]["lines"].append(line.strip())
+    return out
 
 
-def _clean(body: str) -> str:
-    body = FOOTNOTE.sub("", body)
-    body = re.sub(r"[ \t]+", " ", body)
-    body = re.sub(r"\n{2,}", "\n", body)
-    return body.strip()
-
-
-def part_for(num: int, parts: list[dict]) -> dict:
-    for p in parts:
-        if p["from"] <= num <= p["to"]:
-            return p
-    return {}
+def _name(head: tuple[str, str]) -> str:
+    return f"{head[0]}: {head[1]}"
 
 
 def build() -> list[dict]:
@@ -64,28 +59,31 @@ def build() -> list[dict]:
         if not path.exists():
             print(f"missing: {path.name} ({law['law']})", file=sys.stderr)
             continue
-        keep = law.get("keep")  # [[from, to], ...] or absent for all
-        found = split_articles(path.read_text(encoding="utf-8"))
+        found = parse(path.read_text(encoding="utf-8"))
         if not found:
             raise SystemExit(f"no articles found in {path.name}")
-        for num, label, body in found:
-            if keep and not any(a <= num <= b for a, b in keep):
-                continue
-            if not body:
-                continue
-            part = part_for(num, law.get("parts", []))
+        notes = law.get("explanations", {})
+        used: set[str] = set()
+        for a in found:
+            heads = a["heads"]
+            chapter_key = heads[0][0] if heads else None
+            section_key = " / ".join(h[0] for h in heads) if len(heads) > 1 else None
+            used.update(k for k in (chapter_key, section_key) if k)
             articles.append({
                 "id": len(articles) + 1,
                 "law": law["law"],
                 "lawTitle": law["lawTitle"],
                 "source": law["source"],
-                "article": label,
-                "chapter": part.get("chapter"),
-                "section": part.get("section"),
-                "text": body,
-                "chapterExplanation": part.get("chapterExplanation"),
-                "sectionExplanation": part.get("sectionExplanation"),
+                "article": a["article"],
+                "chapter": _name(heads[0]) if heads else None,
+                "section": " / ".join(_name(h) for h in heads[1:]) or None,
+                "text": "\n".join(a["lines"]),
+                "chapterExplanation": notes.get(chapter_key) if chapter_key else None,
+                "sectionExplanation": notes.get(section_key) if section_key else None,
             })
+        missing = sorted(used - notes.keys())
+        if missing:
+            print(f"{law['law']}: no explanation for {missing}", file=sys.stderr)
     return articles
 
 

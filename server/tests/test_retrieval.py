@@ -10,8 +10,9 @@ from app.retrieval import Retriever
 
 def test_articles_have_unique_ids():
     articles = load_articles(Config().laws_path)
-    assert len(articles) == 140
-    assert len({a["id"] for a in articles}) == 140
+    assert len(articles) == 221
+    assert len({a["id"] for a in articles}) == 221
+    assert all(a["source"].startswith("https://cmf.tn/") for a in articles)
 
 
 def test_embeddings_are_cached(tmp_path):

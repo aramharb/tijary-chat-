@@ -4,14 +4,17 @@ Status: DRAFT, 17 Dec 2026. Nothing here is validated until the owner says OK.
 
 ## What the app is
 
-A Flutter mobile app (Android and iOS) that answers questions about Tunisian military
-law in Arabic, built from the owner's web project `aramharb/tunisian-law-regulation-chatbot`
+A Flutter mobile app (Android and iOS) that answers questions in Arabic about starting
+a business in Tunisia and the laws that cover it, built from the owner's web project `aramharb/tunisian-law-regulation-chatbot`
 (Angular + Flask RAG). Working name: "Legal Chatbot" (final name and package id: owner).
 
-- Data: 140 articles of the Tunisian Code of Military Procedure (مجلة المرافعات العسكرية),
-  from `laws.json` (fields: فصل, باب, قسم, النص القانوني, تفسير_الباب, تفسير_القسم).
-  The app covers this code only. It is not civil, criminal, labour or family law.
-- How an answer is made: the question goes to our own API server, which finds the 5
+- Data: 221 articles from 3 official texts, each with its law, official title and
+  source link (cmf.tn): investment law 2016-71 (36), startups law 2018-20 (20),
+  commercial companies code books 1 to 3 (165). Built by `tool/extract_sources.py`
+  and `tool/build_laws.py` into `laws.json` (fields: id, law, lawTitle, source,
+  article, chapter, section, text, chapterExplanation, sectionExplanation).
+  Not yet included: RNE law 2018-52, decree-law 2020-33, decree 2018-417, Commercial Code.
+- How an answer is made: the question goes to our own API server, which finds the 3
   closest articles (multilingual embeddings, weighted cosine 0.60 / 0.25 / 0.15),
   puts them in an Arabic prompt and asks an LLM. The answer comes back with its sources.
 - UI language: Arabic, right to left. Every answer ends with the "information only,
@@ -20,8 +23,8 @@ law in Arabic, built from the owner's web project `aramharb/tunisian-law-regulat
 ## Screens (v1)
 
 1. Chat: welcome text, suggested questions, chat bubbles, streamed answer, source chips
-   ("الفصل 66") that open the article, copy answer, clear chat, disclaimer.
-2. Laws: chapter chips, text search, article list. Works offline (laws.json is in the app).
+   ("الفصل 97 من مجلة الشركات التجارية") that open the article, copy answer, clear chat, disclaimer.
+2. Laws: law chips, text search, article list. Works offline (laws.json is in the app).
 3. Article: text, chapter, section, explanations, bookmark, "ask about this article".
 4. Bookmarks: saved articles.
 5. About: disclaimer, privacy note, data source, server status.

@@ -41,7 +41,7 @@ Done means: the owner can read the prompt in under a minute and answer "OK" or c
 
 ### Product (summary)
 
-- Arabic RTL chatbot on the Tunisian Code of Military Procedure (140 articles).
+- Arabic RTL chatbot on starting a business in Tunisia: 221 articles from the investment law 2016-71, the startups law 2018-20 and the commercial companies code (books 1 to 3).
 - Answers come from our server (retrieval + LLM) with cited articles; the key stays on
   the server.
 - Offline law browser, bookmarks, article detail.

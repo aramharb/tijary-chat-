@@ -1,4 +1,7 @@
-# Test report, 17 Dec 2026 (tester-engineer, first build)
+# Test report, 17 Dec 2026 (tester-engineer, business-law build)
+
+Data: 221 articles from 3 official texts (investment law 2016-71, startups law
+2018-20, companies code books 1 to 3). The military articles are gone.
 
 Build: app 0.1.0, demo mode (`API_MODE=mock`), Flutter 3.50.3. Server with fake model
 and fake embeddings (`FAKE_LLM=1 FAKE_EMBED=1`), no API key.
@@ -11,7 +14,7 @@ and fake embeddings (`FAKE_LLM=1 FAKE_EMBED=1`), no API key.
 | Unit tests | 20 passed |
 | Widget tests (chat, laws, bookmarks, about, accessibility) | 20 passed |
 | Screenshot tests | 24 screens: 6 screens × phone light, phone dark, small phone at text size 2.0, tablet. Checked by eye. Pictures in `screens/` |
-| Server tests (`pytest`) | 16 passed |
+| Server tests (`pytest`) | 17 passed |
 | Emulator flows (`integration_test/app_flow_test.dart`) | Written. Logic checked here as widget tests (3 passed). Real emulator run is in the `qa` workflow on GitHub |
 | Web build | Builds, 42 MB folder. No `sk-or-`, `OPENROUTER` or `Bearer` text inside |
 | Web screenshots | In the `web` CI job (headless Chrome could not be installed here) |
@@ -21,7 +24,7 @@ and fake embeddings (`FAKE_LLM=1 FAKE_EMBED=1`), no API key.
 
 | Parameter | Limit | Measured |
 |---|---|---|
-| Article search, 140 articles | ≤ 100 ms | 3.3 ms per query |
+| Article search, 221 articles | ≤ 100 ms | 5.5 ms per query |
 | Server, first answer event (fake model) | ≤ 3 s | about 2 ms |
 | Tap targets | ≥ 48 dp | pass (Flutter guideline test, 4 screens) |
 | Text contrast | ≥ 4.5:1 | pass (Flutter guideline test) |

@@ -63,7 +63,9 @@ class FakeChatApi implements ChatApi {
   @override
   Future<bool> health() async => true;
 
-  static String _firstSentence(String text) {
+  static String _firstSentence(String full) {
+    // Skip amendment notes such as "(نقح بالقانون عدد ...)" before the text.
+    final text = full.split('\n').where((l) => !l.startsWith('(')).join(' ');
     final end = text.indexOf('.');
     final cut = end > 0 && end < 220
         ? end + 1

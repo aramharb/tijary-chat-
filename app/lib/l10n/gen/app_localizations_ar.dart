@@ -138,22 +138,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lawsLoadError => 'تعذّر تحميل النصوص.';
 
   @override
-  String get articleChapter => 'الباب';
+  String get articleChapter => 'الجزء';
 
   @override
   String get articleLaw => 'القانون';
 
   @override
-  String get articleSection => 'القسم';
+  String get articleSection => 'الجزء الفرعي';
 
   @override
   String get articleText => 'النص القانوني';
 
   @override
-  String get articleChapterExplanation => 'شرح الباب';
+  String get articleChapterExplanation => 'شرح الجزء';
 
   @override
-  String get articleSectionExplanation => 'شرح القسم';
+  String get articleSectionExplanation => 'شرح الجزء الفرعي';
 
   @override
   String get articleSource => 'المصدر الرسمي';

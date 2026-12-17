@@ -25,7 +25,7 @@ const _looks = [
 /// Each screen: how to reach it from a fresh start.
 final _screens = <String, Future<void> Function(WidgetTester)>{
   'chat_welcome': (_) async {},
-  'chat_answer': (t) => ask(t, 'ما هي عقوبة الفرار من الجيش؟'),
+  'chat_answer': (t) => ask(t, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟'),
   'laws': (t) => _tap(t, 'nav.laws'),
   'article': (t) async {
     await _tap(t, 'nav.laws');
@@ -52,7 +52,7 @@ void main() {
           textScale: look.textScale,
           themeMode: look.dark ? ThemeMode.dark : ThemeMode.light,
           prefs: const {
-            'bookmarks': ['1', '12'],
+            'bookmarks': ['1', '160'],
           },
         );
         await open(tester);

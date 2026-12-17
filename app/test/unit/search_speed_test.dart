@@ -4,11 +4,16 @@ import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 import '../support/fixtures.dart';
 
 void main() {
-  test('search over all 140 articles takes under 100 ms', () {
+  test('search over all 221 articles takes under 100 ms', () {
     final articles = loadArticles();
     searchArticles(articles, query: 'warm up');
     final watch = Stopwatch()..start();
-    for (final q in ['الفرار', 'المحكمة العسكرية', 'عقوبة الإعدام', 'zzzz']) {
+    for (final q in [
+      'الوكيل',
+      'المؤسسة الناشئة',
+      'منحة التنمية الجهوية',
+      'zzzz',
+    ]) {
       searchArticles(articles, query: q);
     }
     final perSearch = watch.elapsedMicroseconds / 4 / 1000;

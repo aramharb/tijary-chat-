@@ -1,13 +1,35 @@
-# Legal chatbot mobile (المساعد القانوني العسكري)
+# Tijary chat (المساعد القانوني للمشاريع)
 
-Flutter app (Android, iOS, web) that answers questions about the Tunisian Code of
-Military Justice (مجلة المرافعات والعقوبات العسكرية, 140 articles) and shows which
-articles each answer used. Arabic, right to left.
+Flutter app (Android, iOS, web) that answers questions about starting a business in
+Tunisia, from the official texts, and shows which articles each answer used. The
+server finds the 3 closest articles (weights: text 0.60, chapter explanation 0.25,
+section explanation 0.15) and the model writes the answer from them. Arabic, right
+to left.
+
+## The texts (221 articles)
+
+| Text | Articles | Official source |
+|---|---|---|
+| Investment law, law 71 of 2016 (قانون الاستثمار) | 36 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
+| Startups law, law 20 of 2018 (قانون المؤسسات الناشئة) | 20 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Loi2018_20%20start%20up%20Arabe.pdf) |
+| Commercial companies code, books 1 to 3: common rules, partnerships, SARL and SUARL (مجلة الشركات التجارية), amended up to law 47 of 2019 | 165 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+
+cmf.tn (Conseil du Marché Financier) republishes the Official Journal texts. Each
+article in the app carries its law, the official title and the link above. The short
+chapter and section explanations are written for the app and say so on screen.
+
+Not in the data yet, because legislation.tn could not be reached when it was built:
+the business register law (52 of 2018), the self-employed decree-law (33 of 2020),
+the licensed activities decree (417 of 2018) and the Commercial Code. See
+`data/sources/manifest.json` (`notFound`).
+
+To rebuild: download the PDFs into a folder, then
+`python tool/extract_sources.py <folder>` and `python tool/build_laws.py`.
 
 - `app/`: the Flutter app. Chat, browse and search the articles offline, bookmarks.
 - `server/`: small Flask server. It finds the closest articles and asks the language
   model. The API key, model and prompt live only here, never in the app.
-- `data/laws.json`: the 140 articles (built by `tool/build_laws.py`).
+- `data/laws.json`: the 221 articles (built by `tool/build_laws.py` from `data/sources/`).
 - `docs/plan.md`: the plan. `docs/test-reports/`: test reports and screenshots.
 - `.claude/agents/`: prompt-engineer, flutter-engineer and tester-engineer.
 

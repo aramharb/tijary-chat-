@@ -54,7 +54,7 @@ failure has a bug entry for `flutter-engineer`.
 
 ### Product (summary)
 
-- Arabic RTL chatbot on 140 Tunisian military procedure articles; answers cite sources.
+- Arabic RTL chatbot on 221 articles of Tunisian business law; answers cite sources.
 - Screens: Chat, Laws, Article, Bookmarks, About.
 - Mock mode (`--dart-define=API_MODE=mock`) and server `FAKE_LLM=1` need no key.
 
@@ -132,4 +132,4 @@ Technical limits for v1 (the owner can change them):
 - [ ] Every tap target ≥ 48×48 dp; text contrast ≥ 4.5:1 (`meetsGuideline` checks).
 - [ ] No overflow at text scale 2.0 on 360×800.
 - [ ] No secret in the APK or web build.
-- [ ] Law search returns results in ≤ 100 ms on 140 articles.
+- [ ] Law search returns results in ≤ 100 ms on 221 articles.

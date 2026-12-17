@@ -22,11 +22,11 @@ def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json["status"] == "ok"
-    assert r.json["articles"] == 140
+    assert r.json["articles"] == 221
 
 
 def test_chat_streams_then_sources_then_done(client):
-    r = ask(client, "ما هي عقوبة الفرار من الجيش؟")
+    r = ask(client, "ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟")
     assert r.status_code == 200
     assert r.mimetype == "text/event-stream"
     ev = events(r)
@@ -117,7 +117,7 @@ def test_missing_key_stops_the_server():
 
 
 def test_search_and_article(client):
-    r = client.post("/api/search", json={"query": "المحكمة العسكرية", "top_k": 3})
+    r = client.post("/api/search", json={"query": "الشركة ذات المسؤولية المحدودة", "top_k": 3})
     assert r.status_code == 200
     assert len(r.json["results"]) == 3
     first = r.json["results"][0]

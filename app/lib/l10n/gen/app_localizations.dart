@@ -310,7 +310,7 @@ abstract class AppLocalizations {
   /// No description provided for @articleChapter.
   ///
   /// In ar, this message translates to:
-  /// **'الباب'**
+  /// **'الجزء'**
   String get articleChapter;
 
   /// No description provided for @articleLaw.
@@ -322,7 +322,7 @@ abstract class AppLocalizations {
   /// No description provided for @articleSection.
   ///
   /// In ar, this message translates to:
-  /// **'القسم'**
+  /// **'الجزء الفرعي'**
   String get articleSection;
 
   /// No description provided for @articleText.
@@ -334,13 +334,13 @@ abstract class AppLocalizations {
   /// No description provided for @articleChapterExplanation.
   ///
   /// In ar, this message translates to:
-  /// **'شرح الباب'**
+  /// **'شرح الجزء'**
   String get articleChapterExplanation;
 
   /// No description provided for @articleSectionExplanation.
   ///
   /// In ar, this message translates to:
-  /// **'شرح القسم'**
+  /// **'شرح الجزء الفرعي'**
   String get articleSectionExplanation;
 
   /// No description provided for @articleSource.

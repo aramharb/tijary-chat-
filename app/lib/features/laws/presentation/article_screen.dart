@@ -20,7 +20,7 @@ class ArticleScreen extends ConsumerWidget {
     final saved = ref.watch(bookmarksProvider).contains(id);
     return Scaffold(
       appBar: AppBar(
-        title: Text(article.value?.article ?? ''),
+        title: Text(article.value?.citation ?? ''),
         actions: [
           if (article.value != null)
             IconButton(

@@ -28,14 +28,14 @@ void main() {
 
   testWidgets('no overflow at text scale 2.0 on a small phone', (tester) async {
     await pumpApp(tester, size: const Size(360, 800), textScale: 2);
-    await ask(tester, 'ما هي عقوبة الفرار من الجيش؟');
+    await ask(tester, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
     for (final nav in ['nav.laws', 'nav.bookmarks', 'nav.about']) {
       await tester.tap(find.byKey(Key(nav)));
       await tester.pumpAndSettle();
     }
     await tester.tap(find.byKey(const Key('nav.laws')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('laws.article.3')));
+    await tester.tap(find.byKey(const Key('laws.article.1')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

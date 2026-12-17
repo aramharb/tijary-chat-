@@ -15,7 +15,7 @@ Not created yet.
 | Screen | What it does | Works offline |
 |---|---|---|
 | Chat | Welcome + suggested questions, bubbles, streamed answer, source chips, copy, clear, disclaimer | No (shows an offline state) |
-| Laws | 14 chapter chips, search across article / text / explanations, list | Yes |
+| Laws | 3 law chips (investment, startups, companies code), search across article / text / explanations, list | Yes |
 | Article | Text, chapter, section, explanations, bookmark, "ask about this article" | Yes |
 | Bookmarks | Saved articles | Yes |
 | About | Disclaimer, privacy note, data source, server status | Yes |
