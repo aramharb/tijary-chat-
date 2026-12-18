@@ -109,3 +109,12 @@ def test_keyword_index_reads_latin_company_forms():
     scores = KeywordIndex(articles, ngram=3).scores("شركة SARL")
     best = articles[int(scores.argmax())]
     assert "محدودة" in (best.get("chapter") or "") + (best.get("section") or "") + best["text"]
+
+
+def test_glossary_adds_the_laws_words():
+    from app.glossary import expand
+
+    q = expand("بدلنا الgérant متاع SARL، لازم نعملو publication في الJORT؟")
+    assert "وكيل" in q and "الرائد الرسمي" in q
+    assert "الضريبة" not in expand("nesta3mlou bla autorisation")  # "is" inside a word is not impôt
+    assert expand("هل يجب تعيين مراقب حسابات؟") == "هل يجب تعيين مراقب حسابات؟"

@@ -1,9 +1,10 @@
 """Keyword matching (BM25) over the articles, added to the embedding score.
 
 Free and offline. Arabic text is folded (diacritics, alef/ya/ta marbuta
-forms), common prefixes and suffixes are stripped, and Latin company-form
+forms), common prefixes and suffixes are stripped, Latin company-form
 abbreviations users type (SARL, SUARL, SA, SNC...) are expanded to the Arabic
-words the code uses. Scores are divided by the best score of the question, so
+words the code uses, and French and dialect words in a question get the law's
+Arabic terms added (glossary.py). Scores are divided by the best score of the question, so
 the keyword score runs from 0 to 1 like a cosine.
 """
 import math
@@ -11,6 +12,8 @@ import re
 from collections import Counter
 
 import numpy as np
+
+from .glossary import expand
 
 _MARKS = re.compile(r"[\u064B-\u0652\u0670\u0640]")
 _NON_WORD = re.compile(r"[^\w]+")
@@ -78,8 +81,8 @@ class KeywordIndex:
     """BM25 over each article's text plus its chapter and section titles."""
 
     def __init__(self, articles: list[dict], ngram: int = 0, titles: bool = True,
-                 k1: float = 1.5, b: float = 0.75):
-        self.ngram, self.k1, self.b = ngram, k1, b
+                 k1: float = 1.5, b: float = 0.75, glossary: bool = True):
+        self.ngram, self.k1, self.b, self.glossary = ngram, k1, b, glossary
         docs = []
         for a in articles:
             parts = [a.get("text") or ""]
@@ -96,7 +99,7 @@ class KeywordIndex:
     def scores(self, query: str) -> np.ndarray:
         """BM25 of every article, divided by the best one (0 to 1)."""
         out = np.zeros(len(self.docs), dtype=np.float32)
-        terms = set(tokens(query, self.ngram))
+        terms = set(tokens(expand(query) if self.glossary else query, self.ngram))
         norm = self.k1 * (1 - self.b + self.b * self.lengths / self.avg)
         for t in terms:
             idf = self.idf.get(t)
