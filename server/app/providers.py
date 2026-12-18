@@ -4,13 +4,18 @@ Every provider here speaks the OpenAI chat-completions protocol, so one client
 serves them all. A provider is used only when its key is set in the server's
 environment; keys never live in the code or in the app.
 
+The chain tries the biggest models first and goes down to 7B parameters at
+least (sizes are total parameters; mixture-of-experts models use fewer per
+word). Models whose size is not published (Gemini Flash) sit after the 70B ones.
+
 Free tiers checked in December 2026 (they change often, so every model list can
 be replaced with an environment variable, see README):
 
 - OpenRouter: ":free" models, 20 requests/min and 50/day per key without credits.
-  "openrouter/free" is OpenRouter's own router to any free model that fits.
-- Groq: gpt-oss-120b and Llama 3.3 70B at about 1,000 requests/day, Allam 2 7B
-  (an Arabic model) at about 7,000/day. No training on prompts.
+  "openrouter/free" is left out: it can pick models smaller than 7B.
+- Groq: Kimi K2, Llama 4 Maverick, gpt-oss-120b and Llama 3.3 70B at about
+  1,000 requests/day, Allam 2 7B (an Arabic model) at about 7,000/day. No
+  training on prompts.
 - Cerebras: gpt-oss-120b, Qwen 3 235B, Llama 3.3 70B, 30 requests/min and
   1M tokens/day. No training on prompts.
 - Google AI Studio (Gemini): free tier with low daily limits; prompts on the free
@@ -27,11 +32,22 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class Model:
+    id: str
+    params_b: float | None  # total parameters in billions; None if not published
+    sort_b: float | None = None  # where to place a model of unpublished size
+
+    @property
+    def rank(self) -> float:
+        return self.params_b if self.params_b is not None else (self.sort_b or 0.0)
+
+
+@dataclass(frozen=True)
 class ProviderSpec:
     name: str
     base_url: str
     key_env: str
-    models: tuple[str, ...]
+    models: tuple[Model, ...]
     embed_models: tuple[str, ...] = ()
     headers: tuple[tuple[str, str], ...] = ()
 
@@ -42,10 +58,9 @@ CATALOG: dict[str, ProviderSpec] = {
         base_url="https://openrouter.ai/api/v1",
         key_env="OPENROUTER_API_KEY",
         models=(
-            "openai/gpt-oss-120b:free",
-            "nvidia/nemotron-3-ultra-550b-a55b:free",
-            "z-ai/glm-5.3:free",
-            "openrouter/free",
+            Model("z-ai/glm-5.3:free", 753),
+            Model("nvidia/nemotron-3-ultra-550b-a55b:free", 550),
+            Model("openai/gpt-oss-120b:free", 117),
         ),
         embed_models=("nvidia/nemotron-3.5-embed-1b:free",),
         headers=(("X-Title", "tijary-chat"),),
@@ -54,30 +69,45 @@ CATALOG: dict[str, ProviderSpec] = {
         name="groq",
         base_url="https://api.groq.com/openai/v1",
         key_env="GROQ_API_KEY",
-        models=("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "allam-2-7b"),
+        models=(
+            Model("moonshotai/kimi-k2-instruct-0905", 1000),
+            Model("meta-llama/llama-4-maverick-17b-128e-instruct", 400),
+            Model("openai/gpt-oss-120b", 117),
+            Model("llama-3.3-70b-versatile", 70),
+            Model("allam-2-7b", 7),
+        ),
     ),
     "cerebras": ProviderSpec(
         name="cerebras",
         base_url="https://api.cerebras.ai/v1",
         key_env="CEREBRAS_API_KEY",
-        models=("gpt-oss-120b", "qwen-3-235b-a22b-instruct-2507", "llama-3.3-70b"),
+        models=(
+            Model("qwen-3-235b-a22b-instruct-2507", 235),
+            Model("gpt-oss-120b", 117),
+            Model("llama-3.3-70b", 70),
+        ),
     ),
     "gemini": ProviderSpec(
         name="gemini",
         base_url="https://generativelanguage.googleapis.com/v1beta/openai",
         key_env="GEMINI_API_KEY",
-        models=("gemini-flash-latest", "gemini-flash-lite-latest"),
+        models=(
+            Model("gemini-flash-latest", None, sort_b=60),
+            Model("gemini-flash-lite-latest", None, sort_b=50),
+        ),
         embed_models=("gemini-embedding-001",),
     ),
     "mistral": ProviderSpec(
         name="mistral",
         base_url="https://api.mistral.ai/v1",
         key_env="MISTRAL_API_KEY",
-        models=("mistral-small-latest",),
+        models=(Model("mistral-small-latest", 24),),
     ),
 }
 
 DEFAULT_LLM_ORDER = ("openrouter", "groq", "cerebras", "gemini", "mistral")
+DEFAULT_MIN_PARAMS_B = 7.0
+SIZES_B = {m.id: m.params_b for spec in CATALOG.values() for m in spec.models if m.params_b}
 # "local" = sentence-transformers on this machine, "hash" = offline 3-gram index.
 DEFAULT_EMBED_ORDER = ("local", "gemini", "openrouter", "hash")
 
@@ -109,14 +139,22 @@ def _env(env, name: str) -> str:
 
 
 def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
-    """The ordered chat routes for which a key is set.
+    """The chat routes for which a key is set, biggest model first.
 
-    LLM_PROVIDERS picks and orders providers; <NAME>_MODELS replaces a
-    provider's model list. LLM_MODEL (older setting) goes first for OpenRouter.
+    - LLM_PROVIDERS picks which providers to use (and breaks size ties).
+    - <NAME>_MODELS replaces a provider's model list; a model whose size is
+      unknown goes after the known ones.
+    - LLM_MIN_PARAMS_B (default 7) drops smaller models of known size.
+    - LLM_ORDER=providers keeps provider order instead of size order.
+    - LLM_MODEL (older setting) is tried first, on OpenRouter.
     """
     env = os.environ if env is None else env
     order = _csv(_env(env, "LLM_PROVIDERS")) or list(DEFAULT_LLM_ORDER)
-    routes: list[Route] = []
+    try:
+        min_b = float(_env(env, "LLM_MIN_PARAMS_B") or DEFAULT_MIN_PARAMS_B)
+    except ValueError:
+        min_b = DEFAULT_MIN_PARAMS_B
+    ranked: list[tuple[float, Route]] = []
     for name in order:
         spec = CATALOG.get(name)
         if spec is None:
@@ -124,11 +162,25 @@ def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
         key = _env(env, spec.key_env)
         if not key:
             continue
-        models = _csv(_env(env, f"{name.upper()}_MODELS")) or list(spec.models)
-        if name == "openrouter" and legacy_model and legacy_model not in models:
-            models.insert(0, legacy_model)
-        routes.extend(Route(name, spec.base_url, m, key, spec.headers) for m in models)
+        custom = _csv(_env(env, f"{name.upper()}_MODELS"))
+        models = [Model(m, SIZES_B.get(m)) for m in custom] if custom else list(spec.models)
+        for m in models:
+            if m.params_b is not None and m.params_b < min_b:
+                continue
+            ranked.append((m.rank, Route(name, spec.base_url, m.id, key, spec.headers)))
+    if _env(env, "LLM_ORDER") != "providers":
+        ranked.sort(key=lambda pair: -pair[0])  # stable: provider order breaks ties
+    routes = [r for _, r in ranked]
+    spec = CATALOG["openrouter"]
+    key = _env(env, spec.key_env)
+    if legacy_model and key and "openrouter" in order:
+        routes = [r for r in routes if r.label != f"openrouter:{legacy_model}"]
+        routes.insert(0, Route("openrouter", spec.base_url, legacy_model, key, spec.headers))
     return routes
+
+
+def model_size_b(model: str) -> float | None:
+    return SIZES_B.get(model)
 
 
 def embed_order(env=None) -> list[str]:

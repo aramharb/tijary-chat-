@@ -12,7 +12,7 @@ from app.data import load_articles
 from app.embedder import EmbedError, HashEmbedder, RemoteEmbedder
 from app.llm import RESET, WAITING, ChainSettings, LlmChain, LlmError, OpenAICompatClient
 from app.main import build_embedders, create_app
-from app.providers import Route, embed_order, embed_route, llm_routes
+from app.providers import Route, embed_order, embed_route, llm_routes, model_size_b
 from app.retrieval import Retriever
 
 KEY = "sk-test-not-real-1234"
@@ -241,13 +241,34 @@ def test_client_errors_for_timeout_empty_cut_and_inline_error():
 # ---------- provider settings ----------
 
 
-def test_routes_only_for_providers_with_keys_in_order():
+def test_routes_only_for_providers_with_keys():
     env = {"GROQ_API_KEY": "g", "OPENROUTER_API_KEY": "o", "CEREBRAS_API_KEY": ""}
-    routes = llm_routes(env)
-    providers = [r.provider for r in routes]
-    assert providers.index("openrouter") < providers.index("groq")
-    assert "cerebras" not in providers and "gemini" not in providers
-    assert routes[-1].provider == "groq"
+    providers = {r.provider for r in llm_routes(env)}
+    assert providers == {"openrouter", "groq"}
+
+
+def test_default_order_is_biggest_model_first_down_to_7b():
+    env = {f"{n.upper()}_API_KEY": "k" for n in ("openrouter", "groq", "cerebras", "gemini", "mistral")}
+    labels = [r.label for r in llm_routes(env)]
+    assert labels[0] == "groq:moonshotai/kimi-k2-instruct-0905"
+    assert labels[-1] == "groq:allam-2-7b"
+    sizes = [model_size_b(r.model) for r in llm_routes(env)]
+    known = [s for s in sizes if s is not None]
+    assert known == sorted(known, reverse=True)
+    assert min(known) >= 7
+    assert "openrouter:openrouter/free" not in labels  # may pick models under 7B
+    # Gemini (size not published) comes after the 70B models, before Mistral's 24B.
+    assert labels.index("cerebras:llama-3.3-70b") < labels.index("gemini:gemini-flash-latest")
+    assert labels.index("gemini:gemini-flash-lite-latest") < labels.index("mistral:mistral-small-latest")
+
+
+def test_minimum_size_can_be_raised():
+    env = {"GROQ_API_KEY": "g", "LLM_MIN_PARAMS_B": "100"}
+    assert [r.model for r in llm_routes(env)] == [
+        "moonshotai/kimi-k2-instruct-0905",
+        "meta-llama/llama-4-maverick-17b-128e-instruct",
+        "openai/gpt-oss-120b",
+    ]
 
 
 def test_route_order_and_models_can_be_changed():
@@ -255,12 +276,13 @@ def test_route_order_and_models_can_be_changed():
         "GROQ_API_KEY": "g",
         "OPENROUTER_API_KEY": "o",
         "LLM_PROVIDERS": "groq,openrouter",
+        "LLM_ORDER": "providers",
         "GROQ_MODELS": "allam-2-7b",
         "OPENROUTER_MODELS": "a:free,b:free",
     }
     assert [r.label for r in llm_routes(env, legacy_model="old:free")] == [
-        "groq:allam-2-7b",
         "openrouter:old:free",
+        "groq:allam-2-7b",
         "openrouter:a:free",
         "openrouter:b:free",
     ]
@@ -420,5 +442,5 @@ def test_health_lists_routes_without_keys(cfg):
     routes = llm_routes({"GROQ_API_KEY": KEY})
     llm = LlmChain([OpenAICompatClient(r) for r in routes])
     body = create_app(cfg, llm=llm).test_client().get("/api/health")
-    assert body.json["llm_routes"][0] == "groq:openai/gpt-oss-120b"
+    assert body.json["llm_routes"][0] == "groq:moonshotai/kimi-k2-instruct-0905"
     assert KEY not in body.get_data(as_text=True)

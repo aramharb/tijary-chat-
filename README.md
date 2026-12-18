@@ -68,18 +68,27 @@ to the next provider unchanged. If an answer breaks halfway, the server sends a
 provider fails, the app keeps the question and shows a retry button. Questions are
 never written to the logs.
 
-Set at least one key. Each provider is used only when its key is set:
+Set at least one key. Each provider is used only when its key is set. The server
+tries the biggest models first and goes down to 7B parameters at least (sizes are
+total parameters):
 
-| Provider | Key | Free models tried (in order) |
-|---|---|---|
-| OpenRouter | `OPENROUTER_API_KEY` | gpt-oss-120b:free, nemotron-3-ultra:free, glm-5.3:free, then `openrouter/free` |
-| Groq | `GROQ_API_KEY` | openai/gpt-oss-120b, llama-3.3-70b-versatile, allam-2-7b (Arabic) |
-| Cerebras | `CEREBRAS_API_KEY` | gpt-oss-120b, qwen-3-235b-a22b-instruct-2507, llama-3.3-70b |
-| Google Gemini | `GEMINI_API_KEY` | gemini-flash-latest, gemini-flash-lite-latest |
-| Mistral | `MISTRAL_API_KEY` | mistral-small-latest |
+| # | Model | Size | Provider (key) |
+|---|---|---|---|
+| 1 | Kimi K2 | 1T | Groq (`GROQ_API_KEY`) |
+| 2 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
+| 3 | Nemotron 3 Ultra | 550B | OpenRouter |
+| 4 | Llama 4 Maverick | 400B | Groq |
+| 5 | Qwen 3 235B | 235B | Cerebras (`CEREBRAS_API_KEY`) |
+| 6-8 | gpt-oss-120b | 117B | OpenRouter, Groq, Cerebras |
+| 9-10 | Llama 3.3 70B | 70B | Groq, Cerebras |
+| 11-12 | Gemini Flash, Flash-Lite | not published | Google (`GEMINI_API_KEY`) |
+| 13 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
+| 14 | Allam 2 (Arabic) | 7B | Groq |
 
-Free model lists change often. `LLM_PROVIDERS=groq,openrouter` changes the order,
-`GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
+`LLM_MIN_PARAMS_B=30` raises the minimum size. `LLM_PROVIDERS=groq,openrouter`
+limits the providers, and `LLM_ORDER=providers` uses that order instead of size.
+
+Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
 Gemini's and Mistral's free tiers may use prompts to improve their models.
 
 Search uses the local multilingual model first (free, offline). If it can't load or

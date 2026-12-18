@@ -170,7 +170,7 @@ class OpenAICompatClient:
 @dataclass
 class ChainSettings:
     retries_per_route: int = 1  # extra tries on the same route for transient errors
-    max_attempts: int = 8  # all routes together, for one question
+    max_attempts: int = 16  # all routes together, for one question
     deadline_s: float = 100.0  # stop starting new attempts after this
     backoff_base_s: float = 0.6
     backoff_cap_s: float = 4.0
