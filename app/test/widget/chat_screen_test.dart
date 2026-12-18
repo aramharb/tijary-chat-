@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:legal_chatbot/features/chat/presentation/citation_sheet.dart';
+import 'package:legal_chatbot/features/chat/presentation/rich_answer_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/pump_app.dart';
@@ -37,16 +39,52 @@ void main() {
     expect(find.byKey(const Key('chat.thinking')), findsNothing);
   });
 
-  testWidgets('a source chip opens the article', (tester) async {
+  testWidgets('a source card opens the passage, then the article', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await ask(tester, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
-    final chip = find.descendant(
+    final card = find.descendant(
       of: find.byKey(const Key('chat.sources')),
-      matching: find.byType(ActionChip),
+      matching: find.byType(SourceExcerptCard),
     );
-    await tester.tap(chip.first);
+    expect(card, findsNWidgets(3));
+    await tester.tap(card.first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('citation.sheet')), findsOneWidget);
+    expect(find.byKey(const Key('citation.excerpt')), findsOneWidget);
+    expect(find.byKey(const Key('citation.fullText')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('citation.open')));
+    await tester.tap(find.byKey(const Key('citation.open')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('article.body')), findsOneWidget);
+  });
+
+  testWidgets('an underlined citation in the answer opens its passage', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await ask(tester, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
+    // The chat sits at the end of the answer; bring its start into view.
+    await tester.ensureVisible(find.byType(RichAnswerText));
+    await tester.pumpAndSettle();
+    final citation = find.textRange.ofSubstring(
+      'من مجلة الشركات التجارية',
+      descendentOf: find.byType(RichAnswerText),
+    );
+    expect(citation.evaluate(), isNotEmpty);
+    await tester.tapOnText(citation.first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('citation.sheet')), findsOneWidget);
+    final excerpt = tester.widget<SelectableText>(
+      find.descendant(
+        of: find.byKey(const Key('citation.excerpt')),
+        matching: find.byType(SelectableText),
+      ),
+    );
+    // The mock answer quotes the article's first sentence, so that's the
+    // passage picked out.
+    expect(excerpt.data, isNot(contains('لم أجد')));
   });
 
   for (final (code, text) in [

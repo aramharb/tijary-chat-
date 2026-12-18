@@ -480,6 +480,36 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الإصدار {version}'**
   String aboutVersion(String version);
+
+  /// No description provided for @citationUsed.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما اعتمدت عليه الإجابة من هذا الفصل'**
+  String get citationUsed;
+
+  /// No description provided for @citationFullText.
+  ///
+  /// In ar, this message translates to:
+  /// **'نص الفصل كاملا'**
+  String get citationFullText;
+
+  /// No description provided for @citationOpenArticle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح الفصل'**
+  String get citationOpenArticle;
+
+  /// No description provided for @citationNoPassage.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم أجد عبارة بعينها، فالإجابة تعتمد على الفصل كله.'**
+  String get citationNoPassage;
+
+  /// No description provided for @citationHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على الفصل المسطّر لترى المقطع الذي اعتمدت عليه الإجابة'**
+  String get citationHint;
 }
 
 class _AppLocalizationsDelegate

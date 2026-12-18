@@ -60,6 +60,9 @@ void main() {
     expect(source, findsWidgets);
     await tester.tap(source.first);
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('citation.sheet')), findsOneWidget);
+    await shot(tester, '02b_citation');
+    await tap(tester, 'citation.open');
     expect(find.byKey(const Key('article.body')), findsOneWidget);
     await tap(tester, 'article.bookmark');
     await shot(tester, '03_article');

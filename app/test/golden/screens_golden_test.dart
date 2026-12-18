@@ -2,6 +2,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:legal_chatbot/features/chat/presentation/citation_sheet.dart';
+import 'package:legal_chatbot/features/chat/presentation/rich_answer_text.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/pump_app.dart';
@@ -26,6 +28,18 @@ const _looks = [
 final _screens = <String, Future<void> Function(WidgetTester)>{
   'chat_welcome': (_) async {},
   'chat_answer': (t) => ask(t, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟'),
+  'chat_citations': (t) async {
+    await ask(t, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
+    await t.ensureVisible(find.byType(RichAnswerText));
+    await t.pumpAndSettle();
+  },
+  'citation': (t) async {
+    await ask(t, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟');
+    await t.ensureVisible(find.byType(SourceExcerptCard).first);
+    await t.pumpAndSettle();
+    await t.tap(find.byType(SourceExcerptCard).first);
+    await t.pumpAndSettle();
+  },
   'laws': (t) => _tap(t, 'nav.laws'),
   'article': (t) async {
     await _tap(t, 'nav.laws');

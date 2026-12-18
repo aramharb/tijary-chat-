@@ -6,6 +6,15 @@ server finds the 3 closest articles (weights: text 0.60, chapter explanation 0.2
 section explanation 0.15) and the model writes the answer from them. Arabic, right
 to left.
 
+## Where an answer comes from
+
+Each answer underlines the articles it cites. Tapping an underlined article, or
+its card under the answer, opens a sheet with the passage the answer drew on,
+picked out inside the article's full text, and a button to open the article. The
+model is asked to quote that passage word for word in «»; when it doesn't, the
+app picks the sentence of the article that shares most words with the answer
+(`lib/features/chat/domain/citations.dart`).
+
 ## The texts (221 articles)
 
 | Text | Articles | Official source |

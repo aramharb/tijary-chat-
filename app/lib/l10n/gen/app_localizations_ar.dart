@@ -233,4 +233,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String aboutVersion(String version) {
     return 'الإصدار $version';
   }
+
+  @override
+  String get citationUsed => 'ما اعتمدت عليه الإجابة من هذا الفصل';
+
+  @override
+  String get citationFullText => 'نص الفصل كاملا';
+
+  @override
+  String get citationOpenArticle => 'فتح الفصل';
+
+  @override
+  String get citationNoPassage =>
+      'لم أجد عبارة بعينها، فالإجابة تعتمد على الفصل كله.';
+
+  @override
+  String get citationHint =>
+      'اضغط على الفصل المسطّر لترى المقطع الذي اعتمدت عليه الإجابة';
 }

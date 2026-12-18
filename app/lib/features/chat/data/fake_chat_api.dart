@@ -45,7 +45,8 @@ class FakeChatApi implements ChatApi {
     final picked = rankByKeywords(await _articles(), question);
     final lines = [
       _intro,
-      for (final a in picked) '**${a.citation}**: ${_firstSentence(a.text)}',
+      for (final a in picked)
+        '**${a.citation}**: ${_quote(_firstSentence(a.text))}',
       _outro,
     ];
     final words = lines.join('\n\n').split(' ');
@@ -62,6 +63,12 @@ class FakeChatApi implements ChatApi {
 
   @override
   Future<bool> health() async => true;
+
+  /// Quotes [words] in «» as the real model is asked to, keeping a cut-off
+  /// mark outside the quote so the quote stays word for word.
+  static String _quote(String words) => words.endsWith('…')
+      ? '«${words.substring(0, words.length - 1)}»…'
+      : '«$words»';
 
   static String _firstSentence(String full) {
     // Skip amendment notes such as "(نقح بالقانون عدد ...)" before the text.

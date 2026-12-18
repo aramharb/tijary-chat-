@@ -1,10 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:legal_chatbot/app/routes.dart';
 import 'package:legal_chatbot/core/failure_text.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
+import 'package:legal_chatbot/features/chat/presentation/citation_sheet.dart';
 import 'package:legal_chatbot/features/chat/presentation/rich_answer_text.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +71,13 @@ class _AnswerBubble extends ConsumerWidget {
             RichAnswerText(
               message.text,
               style: theme.textTheme.bodyLarge?.copyWith(height: 1.8),
+              // Tappable once the answer and its sources are complete.
+              sources: status is Done ? message.sources : const [],
+              onCitation: (source) => showCitationSheet(
+                context,
+                source: source,
+                answer: message.text,
+              ),
             ),
           switch (status) {
             Streaming() when message.text.isEmpty => Row(
@@ -130,19 +136,25 @@ class _AnswerFooter extends StatelessWidget {
         if (message.sources.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(l10n.chatSources, style: theme.textTheme.labelLarge),
-          const SizedBox(height: 4),
-          Wrap(
+          Text(
+            l10n.citationHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Column(
             key: const Key('chat.sources'),
-            spacing: 6,
-            runSpacing: 6,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final s in message.sources)
-                ActionChip(
-                  key: Key('chat.source.${s.id}'),
-                  avatar: const Icon(Icons.gavel, size: 16),
-                  label: Text(s.citation),
-                  tooltip: s.chapter ?? s.citation,
-                  onPressed: () => context.go(AppRoutes.article(s.id)),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: SourceExcerptCard(
+                    key: Key('chat.source.${s.id}'),
+                    source: s,
+                    answer: message.text,
+                  ),
                 ),
             ],
           ),
