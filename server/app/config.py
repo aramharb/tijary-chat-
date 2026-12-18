@@ -28,6 +28,7 @@ class Config:
     temperature: float = 0.2
     max_tokens: int = 1200
     llm_timeout_s: int = 45  # longest wait for the next piece of an answer
+    max_concurrent_per_model: int = 1  # questions answered by one model at once
     fake_llm: bool = False
     fake_embed: bool = False
     laws_path: Path = ROOT / "data" / "laws.json"
@@ -54,6 +55,7 @@ class Config:
             llm_routes=tuple(llm_routes(legacy_model=legacy_model)),
             embed_order=order,
             embed_routes=tuple(r for r in (embed_route(n) for n in order) if r),
+            max_concurrent_per_model=max(1, int(os.environ.get("LLM_MAX_PER_MODEL", "1"))),
             fake_llm=_flag("FAKE_LLM"),
             fake_embed=_flag("FAKE_EMBED"),
             rate_per_minute=int(os.environ.get("RATE_PER_MINUTE", "10")),

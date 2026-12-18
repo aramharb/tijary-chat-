@@ -97,6 +97,13 @@ total parameters):
 `LLM_MIN_PARAMS_B=30` raises the minimum size. `LLM_PROVIDERS=groq,openrouter`
 limits the providers, and `LLM_ORDER=providers` uses that order instead of size.
 
+When several questions arrive at the same time, each one goes to a different model:
+the first to the biggest free model, the next to the next biggest, and so on. A model
+answers one question at a time (`LLM_MAX_PER_MODEL=2` allows more). If every model is
+busy, the least busy one takes the question. A model that is rate-limited or broken is
+skipped for a while, and a failure still falls back to the next free model.
+`GET /api/health` shows how many answers each model is streaming (`llm_in_flight`).
+
 Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
 Gemini's and Mistral's free tiers may use prompts to improve their models.
 

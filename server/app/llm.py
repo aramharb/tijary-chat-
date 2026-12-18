@@ -177,11 +177,25 @@ class ChainSettings:
     max_wait_for_rate_limit_s: float = 5.0  # longer Retry-After: go to the next route
     rate_limit_cooldown_s: float = 60.0
     broken_route_cooldown_s: float = 600.0  # bad key, model gone, no credits
+    # Answers one model streams at the same time before the next question goes
+    # to the next model. 1 = every question in flight gets its own model.
+    max_concurrent_per_route: int = 1
 
 
 class LlmChain:
-    """Tries each route in order until one gives a whole answer.
+    """Spreads questions over the routes and falls back when one fails.
 
+    Picking a route (biggest model first, see providers.py):
+    - A route that is free (not resting, fewer answers in flight than
+      max_concurrent_per_route) is taken first, in order. So when questions
+      arrive together, the first goes to the biggest model, the second to the
+      next one, and so on, instead of queuing on one model.
+    - When every route is busy, the least busy one is shared (ties: bigger
+      first). Resting routes come last, and are still tried rather than refuse.
+    - The pick and the in-flight count change under one lock, so two
+      questions can't take the same free route.
+
+    On failure:
     - Transient errors (timeout, network, 5xx, empty or cut answer) are retried
       on the same route with exponential backoff and jitter, then the next.
     - 429 waits for a short Retry-After, otherwise skips to the next route and
@@ -206,6 +220,7 @@ class LlmChain:
         self._sleep = sleep
         self._rng = rng or random.Random()
         self._resting_until: dict[str, float] = {}
+        self._in_flight: dict[str, int] = {}
         self._lock = threading.Lock()
         self.last_label: str | None = None
 
@@ -218,13 +233,38 @@ class LlmChain:
         with self._lock:
             return [label for label, until in self._resting_until.items() if until > now]
 
-    def _available(self, label: str) -> bool:
+    def in_flight(self) -> dict[str, int]:
         with self._lock:
-            return self._resting_until.get(label, 0.0) <= self._clock()
+            return {label: n for label, n in self._in_flight.items() if n}
 
     def _rest(self, label: str, seconds: float) -> None:
         with self._lock:
             self._resting_until[label] = self._clock() + seconds
+
+    def _acquire(self, tried: set[str]):
+        """Picks the best route not yet tried for this question and counts it busy."""
+        cap = max(1, self.settings.max_concurrent_per_route)
+        now = self._clock()
+        with self._lock:
+            best = None
+            best_key = None
+            for index, client in enumerate(self.clients):
+                label = _label(client)
+                if label in tried:
+                    continue
+                resting = self._resting_until.get(label, 0.0) > now
+                load = self._in_flight.get(label, 0)
+                key = (resting, load >= cap, load if load >= cap else 0, index)
+                if best_key is None or key < best_key:
+                    best, best_key = client, key
+            if best is not None:
+                label = _label(best)
+                self._in_flight[label] = self._in_flight.get(label, 0) + 1
+            return best
+
+    def _release(self, label: str) -> None:
+        with self._lock:
+            self._in_flight[label] = max(0, self._in_flight.get(label, 0) - 1)
 
     def _backoff(self, attempt: int) -> float:
         s = self.settings
@@ -237,53 +277,63 @@ class LlmChain:
         attempts = 0
         sent_text = False
         last_error = LlmError("unavailable")
-        candidates = [c for c in self.clients if self._available(_label(c))]
-        if not candidates:
-            # Everything is resting: try them all anyway rather than refuse.
-            candidates = list(self.clients)
-        for client in candidates:
+        tried: set[str] = set()
+        while True:
+            if attempts >= s.max_attempts or self._clock() - started > s.deadline_s:
+                raise last_error
+            client = self._acquire(tried)
+            if client is None:
+                raise last_error  # every route was tried
             label = _label(client)
+            tried.add(label)
             tries = 0
-            while True:
-                if attempts >= s.max_attempts or self._clock() - started > s.deadline_s:
-                    raise last_error
-                attempts += 1
-                tries += 1
-                produced = False
-                try:
+            try:
+                while True:
+                    if attempts >= s.max_attempts or self._clock() - started > s.deadline_s:
+                        raise last_error
+                    attempts += 1
+                    tries += 1
+                    produced = False
                     try:
-                        for text in client.stream(messages):
-                            if not produced and sent_text:
-                                yield RESET  # an earlier route sent part of an answer
-                            produced = True
-                            sent_text = True
-                            yield text
-                    except LlmError:
-                        raise
-                    except Exception as unexpected:  # a bug in one client must not end the chain
-                        raise LlmError("cut" if produced else "server") from unexpected
-                    self.last_label = label
-                    return
-                except LlmError as e:
-                    last_error = e
-                    log.warning("llm route failed: %s %s (try %d)", label, e, tries)
-                    if e.kind == "rate_limited":
-                        wait = e.retry_after
-                        if wait is not None and wait <= s.max_wait_for_rate_limit_s and tries <= s.retries_per_route:
+                        try:
+                            for text in client.stream(messages):
+                                if not produced and sent_text:
+                                    yield RESET  # an earlier route sent part of an answer
+                                produced = True
+                                sent_text = True
+                                yield text
+                        except LlmError:
+                            raise
+                        except Exception as unexpected:  # a bug in one client must not end the chain
+                            raise LlmError("cut" if produced else "server") from unexpected
+                        self.last_label = label
+                        return
+                    except LlmError as e:
+                        last_error = e
+                        log.warning("llm route failed: %s %s (try %d)", label, e, tries)
+                        if e.kind == "rate_limited":
+                            wait = e.retry_after
+                            if (
+                                wait is not None
+                                and wait <= s.max_wait_for_rate_limit_s
+                                and tries <= s.retries_per_route
+                            ):
+                                yield WAITING
+                                self._sleep(wait)
+                                continue
+                            self._rest(label, max(wait or 0.0, s.rate_limit_cooldown_s))
+                            break
+                        if e.kind in {"auth", "payment", "not_found"}:
+                            self._rest(label, s.broken_route_cooldown_s)
+                            break
+                        if e.kind in TRANSIENT and tries <= s.retries_per_route:
                             yield WAITING
-                            self._sleep(wait)
+                            self._sleep(self._backoff(tries - 1))
                             continue
-                        self._rest(label, max(wait or 0.0, s.rate_limit_cooldown_s))
                         break
-                    if e.kind in {"auth", "payment", "not_found"}:
-                        self._rest(label, s.broken_route_cooldown_s)
-                        break
-                    if e.kind in TRANSIENT and tries <= s.retries_per_route:
-                        yield WAITING
-                        self._sleep(self._backoff(tries - 1))
-                        continue
-                    break
-        raise last_error
+            finally:
+                # Also runs when the app disconnects mid-answer.
+                self._release(label)
 
 
 def _label(client) -> str:

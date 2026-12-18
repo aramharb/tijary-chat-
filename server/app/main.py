@@ -9,7 +9,7 @@ from flask_cors import CORS
 from .config import EMBEDDING_MODEL, Config
 from .data import load_articles
 from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransformerEmbedder
-from .llm import RESET, WAITING, FakeLlm, LlmChain, LlmError, OpenAICompatClient
+from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import build_messages
 from .ratelimit import RateLimiter
 from .retrieval import Retriever
@@ -56,7 +56,7 @@ def build_llm(cfg: Config):
         OpenAICompatClient(r, cfg.temperature, cfg.max_tokens, read_timeout_s=cfg.llm_timeout_s)
         for r in cfg.routes()
     ]
-    return LlmChain(clients)
+    return LlmChain(clients, ChainSettings(max_concurrent_per_route=cfg.max_concurrent_per_model))
 
 
 def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None, llm=None) -> Flask:
@@ -89,6 +89,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             llm="fake" if isinstance(llm, FakeLlm) else "chain",
             llm_routes=getattr(llm, "labels", []),
             llm_resting=llm.resting() if hasattr(llm, "resting") else [],
+            llm_in_flight=llm.in_flight() if hasattr(llm, "in_flight") else {},
         )
 
     @app.get("/api/articles/<int:article_id>")

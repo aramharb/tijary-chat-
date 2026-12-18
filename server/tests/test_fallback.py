@@ -444,3 +444,122 @@ def test_health_lists_routes_without_keys(cfg):
     body = create_app(cfg, llm=llm).test_client().get("/api/health")
     assert body.json["llm_routes"][0] == "groq:moonshotai/kimi-k2-instruct-0905"
     assert KEY not in body.get_data(as_text=True)
+
+
+# ---------- many questions at once ----------
+
+
+def test_questions_in_flight_go_to_different_models_biggest_first():
+    a, b, c3 = Scripted("a", ["A"]), Scripted("b", ["B"]), Scripted("c", ["C"])
+    c, _ = chain(a, b, c3)
+    first, second, third = (c.stream([{"role": "user", "content": QUESTION}]) for _ in range(3))
+    assert next(first) == "A"  # biggest model takes the first question
+    assert next(second) == "B"  # it's busy, so the second goes to the next one
+    assert next(third) == "C"
+    assert c.in_flight() == {"a": 1, "b": 1, "c": 1}
+    for g in (first, second, third):
+        list(g)
+    assert c.in_flight() == {}  # every model is free again
+
+
+def test_freed_model_takes_the_next_question():
+    a, b = Scripted("a", ["A1"], ["A2"]), Scripted("b", ["B1"])
+    c, _ = chain(a, b)
+    first = c.stream([{"role": "user", "content": QUESTION}])
+    assert next(first) == "A1"
+    list(first)  # the first answer ends, so the biggest model is free
+    assert text_of(run(c)) == "A2"
+    assert len(b.calls) == 0
+
+
+def test_when_every_model_is_busy_the_least_busy_one_shares():
+    a = Scripted("a", ["A1", "x"], ["A2"])
+    b = Scripted("b", ["B1", "x"], ["B2"])
+    c, _ = chain(a, b)
+    g1, g2 = (c.stream([{"role": "user", "content": QUESTION}]) for _ in range(2))
+    next(g1), next(g2)
+    g3 = c.stream([{"role": "user", "content": QUESTION}])
+    assert next(g3) == "A2"  # tie: the bigger model shares
+    assert c.in_flight() == {"a": 2, "b": 1}
+    g4 = c.stream([{"role": "user", "content": QUESTION}])
+    assert next(g4) == "B2"  # now b is less busy
+    for g in (g1, g2, g3, g4):
+        list(g)
+    assert c.in_flight() == {}
+
+
+def test_more_answers_per_model_when_allowed():
+    a, b = Scripted("a", ["A1"], ["A2"]), Scripted("b", ["B1"])
+    c, _ = chain(a, b, max_concurrent_per_route=2)
+    g1, g2 = (c.stream([{"role": "user", "content": QUESTION}]) for _ in range(2))
+    assert next(g1) == "A1" and next(g2) == "A2"
+    assert len(b.calls) == 0
+
+
+def test_busy_model_failing_still_falls_back_to_a_free_one():
+    a = Scripted("a", ["A1", "x"])
+    b = Scripted("b", LlmError("server", 503), LlmError("server", 503))
+    c3 = Scripted("c", ["C"])
+    c, _ = chain(a, b, c3)
+    g1 = c.stream([{"role": "user", "content": QUESTION}])
+    next(g1)
+    assert text_of(run(c)) == "C"  # b was free but broken, c answered, a never interrupted
+    assert c.in_flight() == {"a": 1}
+    list(g1)
+    assert c.in_flight() == {}
+
+
+def test_resting_model_is_skipped_even_when_free():
+    a = Scripted("a", LlmError("rate_limited", 429, retry_after=120))
+    b = Scripted("b", ["B1"], ["B2"])
+    c, _ = chain(a, b)
+    assert text_of(run(c)) == "B1"
+    assert text_of(run(c)) == "B2"
+    assert len(a.calls) == 1
+
+
+def test_app_disconnect_frees_the_model():
+    a = Scripted("a", ["A1", "A2"])
+    c, _ = chain(a)
+    g = c.stream([{"role": "user", "content": QUESTION}])
+    next(g)
+    assert c.in_flight() == {"a": 1}
+    g.close()  # what Flask does when the phone goes away mid-answer
+    assert c.in_flight() == {}
+
+
+def test_simultaneous_http_requests_use_different_models(tmp_path):
+    import threading
+
+    together = threading.Barrier(3, timeout=10)
+
+    class Slow:
+        def __init__(self, label):
+            self.label = label
+            self.served = 0
+
+        def stream(self, messages):
+            self.served += 1
+            together.wait()  # only passes when three answers stream at the same moment
+            yield f"answer from {self.label} "
+
+    routes = [Slow("big"), Slow("medium"), Slow("small")]
+    llm = LlmChain(routes)
+    cfg = Config(fake_embed=True, cache_dir=tmp_path, rate_per_minute=50, openrouter_api_key=KEY)
+    app = create_app(cfg, llm=llm)
+    answers = {}
+
+    def one(i):
+        resp = ask(app.test_client(), f"سؤال رقم {i} عن الشركات", device=f"d{i}")
+        answers[i] = text_of(e["text"] for e in events(resp) if e["type"] == "delta")
+
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(15)
+    assert sorted(answers.values()) == sorted(f"answer from {r.label} " for r in routes)
+    assert [r.served for r in routes] == [1, 1, 1]
+    assert llm.in_flight() == {}
+    health = app.test_client().get("/api/health").json
+    assert health["llm_in_flight"] == {}
