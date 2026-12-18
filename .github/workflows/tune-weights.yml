@@ -1,0 +1,41 @@
+name: tune-weights
+
+# Scores the search weights on the 500 test questions with the real local
+# embedding model (tool/tune_weights.py). Free: runs on GitHub's runners,
+# downloads the model from Hugging Face, calls no paid API.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - data/eval/questions.json
+      - data/laws.json
+      - tool/tune_weights.py
+      - server/app/retrieval.py
+      - .github/workflows/tune-weights.yml
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-paraphrase-multilingual-mpnet-base-v2
+      - name: Install (CPU torch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r server/requirements.txt
+      - name: Tune with the local model
+        run: python tool/tune_weights.py --embedder local
+      - name: Tune with the offline 3-gram index
+        run: python tool/tune_weights.py --embedder hash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tune-weights-report
+          path: data/eval/report-*.json
