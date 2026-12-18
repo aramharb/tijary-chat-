@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:legal_chatbot/features/faq/domain/faq.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 
 /// The real articles shipped with the app, read from disk for tests.
@@ -11,3 +12,9 @@ List<Article> loadArticles() {
       Article.fromJson(item! as Map<String, Object?>),
   ];
 }
+
+/// The frequently asked questions shipped with the app, read from disk.
+Faq loadFaq() => Faq.fromJson(
+  jsonDecode(File('assets/faq.json').readAsStringSync())
+      as Map<String, Object?>,
+);

@@ -250,4 +250,71 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get citationHint =>
       'اضغط على الفصل المسطّر لترى المقطع الذي اعتمدت عليه الإجابة';
+
+  @override
+  String get chatFaq => 'الأسئلة الشائعة';
+
+  @override
+  String get chatFaqCardTitle => 'الأسئلة الشائعة بأجوبة موثّقة';
+
+  @override
+  String get chatFaqCardBody =>
+      'أجوبة كُتبت وروجعت يدويا من نصوص الفصول، مع مراجعها. افهم أيضا كيف يعمل المساعد.';
+
+  @override
+  String get faqTitle => 'الأسئلة الشائعة';
+
+  @override
+  String get faqLoadError => 'تعذّر تحميل الأسئلة الشائعة.';
+
+  @override
+  String get faqHowTitle => 'كيف يعمل المساعد؟';
+
+  @override
+  String get faqHowStep1 => 'تكتب سؤالك في المحادثة.';
+
+  @override
+  String faqHowStep2(String articles) {
+    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب ثلاثة فصول إلى سؤالك.';
+  }
+
+  @override
+  String get faqHowTheArticles => 'الفصول القانونية';
+
+  @override
+  String get faqHowStep3 =>
+      'يصوغ الذكاء الاصطناعي إجابة تذكر تلك الفصول. اضغط على أي فصل مسطّر لترى المقطع الذي اعتمدت عليه الإجابة، وتحقّق منه بنفسك.';
+
+  @override
+  String faqVerifiedNote(String date) {
+    return 'أجوبة هذه الصفحة لا يكتبها الذكاء الاصطناعي: كُتبت يدويا من نصوص الفصول، وكل عبارة بين «» منقولة حرفيا من الفصل المذكور معها. آخر مراجعة: $date.';
+  }
+
+  @override
+  String get faqVerifiedBadge => 'إجابة موثّقة من النصوص';
+
+  @override
+  String faqAlsoAsked(String phrasings) {
+    return 'يُسأل أيضا:\n$phrasings';
+  }
+
+  @override
+  String get faqReferences => 'المراجع';
+
+  @override
+  String get faqSearchHint =>
+      'ابحث في الأسئلة، بالعربية أو بالدارجة أو بالفرنسية';
+
+  @override
+  String get faqSearchClear => 'مسح البحث';
+
+  @override
+  String get faqNoMatch => 'لا يوجد سؤال شائع يطابق بحثك.';
+
+  @override
+  String get faqAskInChat => 'اطرحه في المحادثة';
+
+  @override
+  String get faqDisclaimer =>
+      'هذه الأجوبة معلومات عامة عن النصوص وليست استشارة قانونية. لحالتك الخاصة، استشر محاميا أو خبيرا محاسبا أو الإدارة المختصة، وارجع إلى الرائد الرسمي فقد يُنقَّح نص بعد إدراجه.';
 }

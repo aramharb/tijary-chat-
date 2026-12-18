@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:legal_chatbot/app/routes.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
 import 'package:legal_chatbot/features/chat/presentation/message_bubble.dart';
@@ -91,6 +93,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppBar(
         title: Text(l10n.chatTitle),
         actions: [
+          IconButton(
+            key: const Key('chat.faq'),
+            tooltip: l10n.chatFaq,
+            icon: const Icon(Icons.help_outline),
+            onPressed: () => context.go(AppRoutes.faq),
+          ),
           if (chat.messages.isNotEmpty)
             IconButton(
               key: const Key('chat.clear'),
@@ -157,7 +165,9 @@ class _Welcome extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyLarge?.copyWith(height: 1.7),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
+        const _FaqCard(),
+        const SizedBox(height: 20),
         Text(l10n.chatSuggestionsTitle, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
         for (final (i, s) in suggestions.indexed)
@@ -185,6 +195,59 @@ class _Welcome extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Leads to the frequently asked questions, whose answers are checked by
+/// hand and never go through the server.
+class _FaqCard extends StatelessWidget {
+  const _FaqCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      key: const Key('chat.faqCard'),
+      margin: EdgeInsets.zero,
+      color: scheme.secondaryContainer,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.go(AppRoutes.faq),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.verified, color: scheme.onSecondaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.chatFaqCardTitle,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.chatFaqCardBody,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onSecondaryContainer),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

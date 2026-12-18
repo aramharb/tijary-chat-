@@ -8,6 +8,8 @@ import 'package:legal_chatbot/app/app.dart';
 import 'package:legal_chatbot/core/prefs.dart';
 import 'package:legal_chatbot/features/chat/data/fake_chat_api.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
+import 'package:legal_chatbot/features/faq/data/faq_repository.dart';
+import 'package:legal_chatbot/features/faq/domain/faq.dart';
 import 'package:legal_chatbot/features/laws/data/laws_repository.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +24,15 @@ class MemoryLawsRepository implements LawsRepository {
 
   @override
   Future<List<Article>> loadAll() async => articles;
+}
+
+/// Repository that returns the real FAQ without the asset bundle.
+class MemoryFaqRepository implements FaqRepository {
+  MemoryFaqRepository(this.faq);
+  final Faq faq;
+
+  @override
+  Future<Faq> load() async => faq;
 }
 
 bool _fontsLoaded = false;
@@ -80,6 +91,7 @@ Future<void> pumpApp(
         lawsRepositoryProvider.overrideWithValue(
           MemoryLawsRepository(articles),
         ),
+        faqRepositoryProvider.overrideWithValue(MemoryFaqRepository(loadFaq())),
         chatApiProvider.overrideWithValue(
           FakeChatApi(() async => articles, wordDelay: wordDelay),
         ),

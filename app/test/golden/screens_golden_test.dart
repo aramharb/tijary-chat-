@@ -40,6 +40,34 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
     await t.tap(find.byType(SourceExcerptCard).first);
     await t.pumpAndSettle();
   },
+  'faq': (t) => _tap(t, 'chat.faqCard'),
+  'faq_answer': (t) async {
+    await _tap(t, 'chat.faqCard');
+    final tile = find.byKey(const Key('faq.item.sarl-capital'));
+    await t.scrollUntilVisible(
+      tile,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('faq.list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await t.tap(find.descendant(of: tile, matching: find.byType(ListTile)));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.byKey(const Key('faq.verified.sarl-capital')),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('faq.list')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await t.pumpAndSettle();
+  },
   'laws': (t) => _tap(t, 'nav.laws'),
   'article': (t) async {
     await _tap(t, 'nav.laws');
@@ -50,6 +78,8 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
 };
 
 Future<void> _tap(WidgetTester tester, String key) async {
+  await tester.ensureVisible(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key(key)));
   await tester.pumpAndSettle();
 }

@@ -510,6 +510,120 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'اضغط على الفصل المسطّر لترى المقطع الذي اعتمدت عليه الإجابة'**
   String get citationHint;
+
+  /// No description provided for @chatFaq.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأسئلة الشائعة'**
+  String get chatFaq;
+
+  /// No description provided for @chatFaqCardTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأسئلة الشائعة بأجوبة موثّقة'**
+  String get chatFaqCardTitle;
+
+  /// No description provided for @chatFaqCardBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجوبة كُتبت وروجعت يدويا من نصوص الفصول، مع مراجعها. افهم أيضا كيف يعمل المساعد.'**
+  String get chatFaqCardBody;
+
+  /// No description provided for @faqTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأسئلة الشائعة'**
+  String get faqTitle;
+
+  /// No description provided for @faqLoadError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل الأسئلة الشائعة.'**
+  String get faqLoadError;
+
+  /// No description provided for @faqHowTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف يعمل المساعد؟'**
+  String get faqHowTitle;
+
+  /// No description provided for @faqHowStep1.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكتب سؤالك في المحادثة.'**
+  String get faqHowStep1;
+
+  /// No description provided for @faqHowStep2.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول إلى سؤالك.'**
+  String faqHowStep2(String articles);
+
+  /// No description provided for @faqHowTheArticles.
+  ///
+  /// In ar, this message translates to:
+  /// **'الفصول القانونية'**
+  String get faqHowTheArticles;
+
+  /// No description provided for @faqHowStep3.
+  ///
+  /// In ar, this message translates to:
+  /// **'يصوغ الذكاء الاصطناعي إجابة تذكر تلك الفصول. اضغط على أي فصل مسطّر لترى المقطع الذي اعتمدت عليه الإجابة، وتحقّق منه بنفسك.'**
+  String get faqHowStep3;
+
+  /// No description provided for @faqVerifiedNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجوبة هذه الصفحة لا يكتبها الذكاء الاصطناعي: كُتبت يدويا من نصوص الفصول، وكل عبارة بين «» منقولة حرفيا من الفصل المذكور معها. آخر مراجعة: {date}.'**
+  String faqVerifiedNote(String date);
+
+  /// No description provided for @faqVerifiedBadge.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجابة موثّقة من النصوص'**
+  String get faqVerifiedBadge;
+
+  /// No description provided for @faqAlsoAsked.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُسأل أيضا:\n{phrasings}'**
+  String faqAlsoAsked(String phrasings);
+
+  /// No description provided for @faqReferences.
+  ///
+  /// In ar, this message translates to:
+  /// **'المراجع'**
+  String get faqReferences;
+
+  /// No description provided for @faqSearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث في الأسئلة، بالعربية أو بالدارجة أو بالفرنسية'**
+  String get faqSearchHint;
+
+  /// No description provided for @faqSearchClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح البحث'**
+  String get faqSearchClear;
+
+  /// No description provided for @faqNoMatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد سؤال شائع يطابق بحثك.'**
+  String get faqNoMatch;
+
+  /// No description provided for @faqAskInChat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطرحه في المحادثة'**
+  String get faqAskInChat;
+
+  /// No description provided for @faqDisclaimer.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الأجوبة معلومات عامة عن النصوص وليست استشارة قانونية. لحالتك الخاصة، استشر محاميا أو خبيرا محاسبا أو الإدارة المختصة، وارجع إلى الرائد الرسمي فقد يُنقَّح نص بعد إدراجه.'**
+  String get faqDisclaimer;
 }
 
 class _AppLocalizationsDelegate

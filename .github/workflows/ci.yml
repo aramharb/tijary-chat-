@@ -58,6 +58,8 @@ jobs:
           FAKE_LLM: '1'
           FAKE_EMBED: '1'
         run: pytest -q
+      - name: FAQ answers match the article texts
+        run: python ../tool/check_faq.py
 
   web:
     runs-on: ubuntu-latest

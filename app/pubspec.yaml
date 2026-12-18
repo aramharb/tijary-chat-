@@ -33,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/laws.json
+    - assets/faq.json
     - assets/fonts/OFL.txt
   fonts:
     - family: NotoNaskhArabic

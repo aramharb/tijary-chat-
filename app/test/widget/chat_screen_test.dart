@@ -11,7 +11,18 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(find.byKey(const Key('chat.welcome')), findsOneWidget);
+    expect(find.byKey(const Key('chat.faqCard')), findsOneWidget);
     for (var i = 0; i < 4; i++) {
+      await tester.scrollUntilVisible(
+        find.byKey(Key('chat.suggestion.$i')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('chat.welcome')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.byKey(Key('chat.suggestion.$i')), findsOneWidget);
     }
     expect(find.textContaining('للإعلام فقط'), findsOneWidget);
