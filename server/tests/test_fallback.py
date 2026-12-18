@@ -1,0 +1,424 @@
+"""Provider fallback for answers and search: nothing is lost when one fails."""
+import json
+import logging
+
+import numpy as np
+import pytest
+import requests
+from test_api import ask, events
+
+from app.config import Config
+from app.data import load_articles
+from app.embedder import EmbedError, HashEmbedder, RemoteEmbedder
+from app.llm import RESET, WAITING, ChainSettings, LlmChain, LlmError, OpenAICompatClient
+from app.main import build_embedders, create_app
+from app.providers import Route, embed_order, embed_route, llm_routes
+from app.retrieval import Retriever
+
+KEY = "sk-test-not-real-1234"
+QUESTION = "سؤال سري عن الشركة"
+
+
+# ---------- helpers ----------
+
+
+class Scripted:
+    """A fake route: each call plays the next script (list of chunks, or an error)."""
+
+    def __init__(self, label, *scripts):
+        self.label = label
+        self.scripts = list(scripts)
+        self.calls = []
+
+    def stream(self, messages):
+        self.calls.append(messages)
+        script = self.scripts.pop(0) if self.scripts else LlmError("server", 500)
+        if isinstance(script, Exception):
+            raise script
+        for item in script:
+            if isinstance(item, Exception):
+                raise item
+            yield item
+
+
+def chain(*clients, **settings):
+    clock = {"t": 0.0}
+
+    def sleep(s):
+        clock["t"] += s
+
+    c = LlmChain(list(clients), ChainSettings(**settings), clock=lambda: clock["t"], sleep=sleep)
+    return c, clock
+
+
+def run(c, messages=None):
+    return list(c.stream(messages or [{"role": "user", "content": QUESTION}]))
+
+
+def text_of(items):
+    return "".join(i for i in items if isinstance(i, str))
+
+
+# ---------- the answer chain ----------
+
+
+def test_server_errors_retry_then_move_to_next_provider_with_same_question():
+    a = Scripted("a", LlmError("server", 503), LlmError("timeout"))
+    b = Scripted("b", ["جواب ", "كامل"])
+    c, clock = chain(a, b)
+    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": QUESTION}]
+    out = run(c, msgs)
+    assert text_of(out) == "جواب كامل"
+    assert len(a.calls) == 2  # one retry on the same route
+    assert a.calls[0] == a.calls[1] == b.calls[0] == msgs  # the question is never dropped
+    assert WAITING in out and RESET not in out
+    assert clock["t"] > 0  # it backed off before retrying
+    assert c.last_label == "b"
+
+
+def test_long_rate_limit_skips_and_rests_the_route():
+    a = Scripted("a", LlmError("rate_limited", 429, retry_after=3600), ["x"])
+    b = Scripted("b", ["ok"], ["ok again"])
+    c, clock = chain(a, b)
+    assert text_of(run(c)) == "ok"
+    assert c.resting() == ["a"]
+    assert text_of(run(c)) == "ok again"
+    assert len(a.calls) == 1  # still resting: not asked again
+    clock["t"] += 4000
+    assert c.resting() == []
+
+
+def test_short_rate_limit_waits_and_retries_same_route():
+    a = Scripted("a", LlmError("rate_limited", 429, retry_after=2), ["after wait"])
+    b = Scripted("b", ["never"])
+    c, clock = chain(a, b)
+    assert text_of(run(c)) == "after wait"
+    assert clock["t"] == pytest.approx(2)
+    assert b.calls == []
+
+
+@pytest.mark.parametrize("kind,status", [("auth", 401), ("not_found", 404), ("payment", 402)])
+def test_broken_routes_rest_long(kind, status):
+    a = Scripted("a", LlmError(kind, status))
+    b = Scripted("b", ["ok"])
+    c, _ = chain(a, b)
+    assert text_of(run(c)) == "ok"
+    assert len(a.calls) == 1
+    assert "a" in c.resting()
+
+
+def test_broken_stream_resets_and_restarts_on_next_provider():
+    a = Scripted("a", ["نصف ", "جواب", LlmError("cut")], ["مرة ", LlmError("cut")])
+    b = Scripted("b", ["جواب ", "جديد"])
+    c, _ = chain(a, b)
+    out = run(c)
+    # Everything after the last RESET is the answer the app keeps.
+    last = len(out) - 1 - out[::-1].index(RESET)
+    assert text_of(out[last + 1 :]) == "جواب جديد"
+    assert out.count(RESET) == 2
+
+
+def test_unexpected_client_bug_does_not_end_the_chain():
+    a = Scripted("a", ValueError("bug"))
+    b = Scripted("b", ["ok"])
+    c, _ = chain(a, b, retries_per_route=0)
+    assert text_of(run(c)) == "ok"
+
+
+def test_every_provider_failing_raises_after_the_attempt_budget():
+    a = Scripted("a", *[LlmError("server", 500)] * 5)
+    b = Scripted("b", *[LlmError("server", 500)] * 5)
+    c, _ = chain(a, b, max_attempts=3)
+    with pytest.raises(LlmError):
+        run(c)
+    assert len(a.calls) + len(b.calls) == 3
+
+
+def test_all_resting_routes_are_still_tried():
+    a = Scripted("a", LlmError("auth", 401), ["back"])
+    c, _ = chain(a)
+    with pytest.raises(LlmError):
+        run(c)
+    assert text_of(run(c)) == "back"
+
+
+# ---------- the HTTP client ----------
+
+
+class FakeResponse:
+    def __init__(self, status=200, lines=(), headers=None, payload=None, raise_after=None):
+        self.status_code = status
+        self.headers = headers or {}
+        self._lines = list(lines)
+        self._payload = payload
+        self._raise_after = raise_after
+        self.encoding = None
+        self.closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.closed = True
+
+    def iter_lines(self, decode_unicode=False):
+        for i, line in enumerate(self._lines):
+            if self._raise_after is not None and i == self._raise_after:
+                raise requests.ConnectionError("reset by peer")
+            yield line
+
+    def json(self):
+        return self._payload
+
+
+class FakeSession:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    def post(self, url, **kw):
+        self.requests.append((url, kw))
+        r = self.responses.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+def delta(text, finish=None):
+    return "data: " + json.dumps({"choices": [{"delta": {"content": text}, "finish_reason": finish}]})
+
+
+ROUTE = Route("groq", "https://api.example/v1", "m1", KEY)
+
+
+def client_for(*responses):
+    session = FakeSession(*responses)
+    return OpenAICompatClient(ROUTE, session=session), session
+
+
+def test_client_streams_and_sends_key_only_in_header():
+    c, s = client_for(FakeResponse(lines=[": keep-alive", delta("مرحبا"), "", delta(" بك", "stop"), "data: [DONE]"]))
+    assert "".join(c.stream([{"role": "user", "content": "q"}])) == "مرحبا بك"
+    url, kw = s.requests[0]
+    assert url == "https://api.example/v1/chat/completions"
+    assert kw["headers"]["Authorization"] == f"Bearer {KEY}"
+    assert kw["json"]["model"] == "m1" and kw["json"]["stream"] is True
+    assert KEY not in json.dumps(kw["json"])
+
+
+@pytest.mark.parametrize(
+    "status,kind", [(429, "rate_limited"), (401, "auth"), (403, "auth"), (402, "payment"), (404, "not_found"), (400, "bad_request"), (502, "server")]
+)
+def test_client_maps_http_status(status, kind):
+    c, _ = client_for(FakeResponse(status=status, headers={"Retry-After": "7"}))
+    with pytest.raises(LlmError) as e:
+        list(c.stream([]))
+    assert e.value.kind == kind
+    if status == 429:
+        assert e.value.retry_after == 7
+    assert KEY not in str(e.value)
+
+
+def test_client_errors_for_timeout_empty_cut_and_inline_error():
+    c, _ = client_for(requests.ReadTimeout("slow"))
+    with pytest.raises(LlmError, match="timeout"):
+        list(c.stream([]))
+    c, _ = client_for(FakeResponse(lines=["data: [DONE]"]))
+    with pytest.raises(LlmError, match="empty"):
+        list(c.stream([]))
+    c, _ = client_for(FakeResponse(lines=[delta("نصف"), delta(" جواب")]))  # no end marker
+    with pytest.raises(LlmError, match="cut"):
+        list(c.stream([]))
+    c, _ = client_for(FakeResponse(lines=[delta("نصف"), delta("x")], raise_after=1))
+    with pytest.raises(LlmError, match="cut"):
+        list(c.stream([]))
+    c, _ = client_for(FakeResponse(lines=['data: {"error": {"code": 429, "message": "slow down"}}']))
+    with pytest.raises(LlmError) as e:
+        list(c.stream([]))
+    assert e.value.kind == "rate_limited"
+
+
+# ---------- provider settings ----------
+
+
+def test_routes_only_for_providers_with_keys_in_order():
+    env = {"GROQ_API_KEY": "g", "OPENROUTER_API_KEY": "o", "CEREBRAS_API_KEY": ""}
+    routes = llm_routes(env)
+    providers = [r.provider for r in routes]
+    assert providers.index("openrouter") < providers.index("groq")
+    assert "cerebras" not in providers and "gemini" not in providers
+    assert routes[-1].provider == "groq"
+
+
+def test_route_order_and_models_can_be_changed():
+    env = {
+        "GROQ_API_KEY": "g",
+        "OPENROUTER_API_KEY": "o",
+        "LLM_PROVIDERS": "groq,openrouter",
+        "GROQ_MODELS": "allam-2-7b",
+        "OPENROUTER_MODELS": "a:free,b:free",
+    }
+    assert [r.label for r in llm_routes(env, legacy_model="old:free")] == [
+        "groq:allam-2-7b",
+        "openrouter:old:free",
+        "openrouter:a:free",
+        "openrouter:b:free",
+    ]
+
+
+def test_keys_never_in_reprs():
+    r = llm_routes({"OPENROUTER_API_KEY": KEY})[0]
+    assert KEY not in repr(r)
+    assert KEY not in repr(Config(openrouter_api_key=KEY))
+
+
+def test_any_one_key_is_enough_to_start():
+    Config(llm_routes=tuple(llm_routes({"CEREBRAS_API_KEY": "c"}))).check()
+    with pytest.raises(SystemExit):
+        Config().check()
+
+
+def test_embedding_order_always_ends_with_the_offline_index():
+    assert embed_order({"EMBED_PROVIDERS": "gemini,local"}) == ["gemini", "local", "hash"]
+    assert embed_route("gemini", {}) is None
+    assert embed_route("groq", {"GROQ_API_KEY": "g"}) is None  # no embeddings there
+    r = embed_route("gemini", {"GEMINI_API_KEY": "k"})
+    assert r.model == "gemini-embedding-001"
+
+
+def test_build_embedders_skips_providers_without_keys():
+    cfg = Config(
+        embed_order=("local", "gemini", "openrouter", "hash"),
+        embed_routes=(embed_route("gemini", {"GEMINI_API_KEY": "k"}),),
+    )
+    names = [e.name for e in build_embedders(cfg)]
+    assert names == [
+        "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        "gemini:gemini-embedding-001",
+        "hash-3gram-512",
+    ]
+
+
+# ---------- search fallback ----------
+
+
+class Failing:
+    name = "broken-model"
+    remote = True
+
+    def __init__(self, fail_on_build=True):
+        self.fail_on_build = fail_on_build
+        self.calls = 0
+
+    def encode(self, texts):
+        self.calls += 1
+        if self.fail_on_build or self.calls > 3:  # 3 calls build the 3 fields
+            raise EmbedError("down")
+        return np.ones((len(texts), 8), dtype=np.float32)
+
+
+@pytest.fixture(scope="module")
+def articles():
+    return load_articles(Config().laws_path)
+
+
+def test_search_falls_back_when_first_embedder_cannot_load(tmp_path, articles):
+    r = Retriever(articles, [Failing(), HashEmbedder()], tmp_path)
+    target = articles[10]
+    assert r.search(target["text"], 3)[0][0]["id"] == target["id"]
+    assert r.last_backend == "hash-3gram-512"
+
+
+def test_search_falls_back_when_query_embedding_fails(tmp_path, articles):
+    first = Failing(fail_on_build=False)  # builds fine, then the API goes down
+    r = Retriever(articles, [first, HashEmbedder()], tmp_path)
+    assert r.ready() == ["broken-model"]
+    target = articles[20]
+    assert r.search(target["text"], 3)[0][0]["id"] == target["id"]
+    assert r.last_backend == "hash-3gram-512"
+
+
+def test_each_model_has_its_own_cached_vectors(tmp_path, articles):
+    class Other(HashEmbedder):
+        name = "other-model"
+
+        def __init__(self):
+            super().__init__(dims=128)
+
+    Retriever(articles, [HashEmbedder()], tmp_path)
+    Retriever(articles, [Other()], tmp_path)
+    files = sorted(tmp_path.glob("embeddings-*.npz"))
+    assert len(files) == 2
+    shapes = {np.load(f)["text"].shape[1] for f in files}
+    assert shapes == {512, 128}
+    assert {str(np.load(f)["model"]) for f in files} == {"hash-3gram-512", "other-model"}
+    assert not list(tmp_path.glob("*.tmp.npz"))
+
+
+def test_damaged_or_foreign_cache_is_rebuilt(tmp_path, articles):
+    r = Retriever(articles, [HashEmbedder()], tmp_path)
+    path = next(tmp_path.glob("embeddings-*.npz"))
+    path.write_bytes(b"not a zip")
+    r2 = Retriever(articles, [HashEmbedder()], tmp_path)
+    assert r2.search(articles[5]["text"], 1)[0][0]["id"] == articles[5]["id"]
+    assert r.names == ["hash-3gram-512"]
+
+
+def test_remote_embedder_batches_and_retries(articles):
+    def ok(n, start=0):
+        return FakeResponse(payload={"data": [{"index": i, "embedding": [float(start + i), 1.0]} for i in reversed(range(n))]})
+
+    session = FakeSession(FakeResponse(status=503), ok(2), ok(1))
+    route = Route("gemini", "https://g.example/v1", "gemini-embedding-001", KEY)
+    e = RemoteEmbedder(route, batch_size=2, sleep=lambda s: None, session=session)
+    m = e.encode(["أ", "", "ج"])
+    assert m.shape == (3, 2)
+    assert m[0, 0] == 0.0 and m[1, 0] == 1.0  # re-ordered by index
+    assert len(session.requests) == 3
+    assert session.requests[1][1]["json"]["input"] == ["أ", " "]  # empty text replaced
+    assert e.name == "gemini:gemini-embedding-001"
+
+
+def test_remote_embedder_gives_up_on_bad_key():
+    session = FakeSession(FakeResponse(status=401))
+    e = RemoteEmbedder(Route("gemini", "https://g.example/v1", "m", KEY), sleep=lambda s: None, session=session)
+    with pytest.raises(EmbedError) as err:
+        e.encode(["x"])
+    assert len(session.requests) == 1
+    assert KEY not in str(err.value)
+
+
+# ---------- the whole API ----------
+
+
+def test_api_survives_a_broken_provider_and_logs_no_question(cfg, caplog):
+    a = Scripted("a", ["نصف", LlmError("cut")])
+    b = Scripted("b", ["جواب ", "كامل"])
+    c, _ = chain(a, b, retries_per_route=0)
+    client = create_app(cfg, llm=c).test_client()
+    with caplog.at_level(logging.DEBUG):
+        resp = ask(client, QUESTION)
+    ev = events(resp)
+    types = [e["type"] for e in ev]
+    assert types.index("reset") < types.index("sources")
+    after_reset = ev[types.index("reset") + 1 :]
+    assert "".join(e["text"] for e in after_reset if e["type"] == "delta") == "جواب كامل"
+    assert types[-2:] == ["sources", "done"]
+    assert QUESTION not in caplog.text
+    assert KEY not in caplog.text
+
+
+def test_api_sends_retryable_error_when_every_provider_fails(cfg, caplog):
+    c, _ = chain(Scripted("a"), Scripted("b"), max_attempts=4)
+    with caplog.at_level(logging.DEBUG):
+        ev = events(ask(create_app(cfg, llm=c).test_client(), QUESTION))
+    assert ev[-1] == {"type": "error", "code": "llm_failed", "retryable": True}
+    assert QUESTION not in caplog.text
+
+
+def test_health_lists_routes_without_keys(cfg):
+    routes = llm_routes({"GROQ_API_KEY": KEY})
+    llm = LlmChain([OpenAICompatClient(r) for r in routes])
+    body = create_app(cfg, llm=llm).test_client().get("/api/health")
+    assert body.json["llm_routes"][0] == "groq:openai/gpt-oss-120b"
+    assert KEY not in body.get_data(as_text=True)

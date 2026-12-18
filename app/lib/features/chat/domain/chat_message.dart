@@ -68,6 +68,9 @@ final class ChatMessage {
     this.status = const Done(),
   });
 
+  /// Reads a saved message. An answer saved while it failed or was still
+  /// coming in (the app was closed) comes back as failed, so its question
+  /// can be sent again.
   factory ChatMessage.fromJson(Map<String, Object?> json) => ChatMessage(
     id: json['id']! as String,
     role: ChatRole.values.byName(json['role']! as String),
@@ -76,6 +79,9 @@ final class ChatMessage {
       for (final s in (json['sources'] as List<Object?>? ?? const []))
         Source.fromJson(s! as Map<String, Object?>),
     ],
+    status: json['status'] == 'failed'
+        ? const Failed(ServerFailure('interrupted'))
+        : const Done(),
   );
 
   final String id;
@@ -101,6 +107,7 @@ final class ChatMessage {
     'role': role.name,
     'text': text,
     'sources': [for (final s in sources) s.toJson()],
+    if (status is! Done) 'status': 'failed',
   };
 }
 
@@ -126,6 +133,12 @@ final class TextDelta extends ChatEvent {
 final class SourcesEvent extends ChatEvent {
   const SourcesEvent(this.sources);
   final List<Source> sources;
+}
+
+/// The server switched to another AI provider after a broken answer: the
+/// words received so far are dropped and the new answer starts from scratch.
+final class ResetEvent extends ChatEvent {
+  const ResetEvent();
 }
 
 final class DoneEvent extends ChatEvent {

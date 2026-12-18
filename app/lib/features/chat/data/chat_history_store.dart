@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The conversation, kept on the device (last [maxMessages] finished messages).
+/// The conversation, kept on the device (last [maxMessages] messages).
+///
+/// Questions are saved as soon as they are asked, and failed or unfinished
+/// answers are saved as failed, so nothing typed is lost when the server or
+/// the network fails, or the app is closed mid-answer.
 class ChatHistoryStore {
   const ChatHistoryStore(this._prefs);
 
@@ -25,10 +29,9 @@ class ChatHistoryStore {
   }
 
   Future<void> write(List<ChatMessage> messages) {
-    final done = messages.where((m) => m.status is Done).toList();
-    final tail = done.length > maxMessages
-        ? done.sublist(done.length - maxMessages)
-        : done;
+    final tail = messages.length > maxMessages
+        ? messages.sublist(messages.length - maxMessages)
+        : messages;
     return _prefs.setString(
       _key,
       jsonEncode([for (final m in tail) m.toJson()]),

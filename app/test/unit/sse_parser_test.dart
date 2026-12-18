@@ -26,6 +26,24 @@ void main() {
     expect(events[2], isA<DoneEvent>());
   });
 
+  test('reads a reset and skips keep-alive comments', () async {
+    final events = await parseSse(
+      _bytes([
+        'data: {"type":"delta","text":"نصف"}\n\n',
+        ': waiting\n\n',
+        'data: {"type":"reset"}\n\n',
+        'data: {"type":"delta","text":"جديد"}\n\n',
+        'data: {"type":"done"}\n\n',
+      ]),
+    ).toList();
+    expect(events.map((e) => e.runtimeType), [
+      TextDelta,
+      ResetEvent,
+      TextDelta,
+      DoneEvent,
+    ]);
+  });
+
   test('maps error codes to typed failures', () {
     final rate = decodeEvent('{"type":"error","code":"rate_limited"}');
     expect((rate! as FailedEvent).failure, isA<RateLimitedFailure>());

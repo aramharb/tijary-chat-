@@ -49,7 +49,8 @@ Type `#offline`, `#error` or `#ratelimit` in the chat to see the error screens.
 cd server
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-export OPENROUTER_API_KEY=...   # set it in your shell or host, never in a file in git
+export OPENROUTER_API_KEY=...   # set keys in your shell or host, never in a file in git
+export GROQ_API_KEY=...         # optional extra free providers, see below
 python run.py                   # http://localhost:3000
 
 cd app
@@ -57,6 +58,36 @@ flutter run --dart-define=API_MODE=live --dart-define=API_BASE_URL=http://10.0.2
 ```
 
 `FAKE_LLM=1 FAKE_EMBED=1 python run.py` runs the server with no key and no model download.
+
+### Free AI providers and fallback
+
+The server tries free providers in order and moves to the next one on a timeout,
+a server error, a rate limit or a broken answer. The question and the history go
+to the next provider unchanged. If an answer breaks halfway, the server sends a
+`reset` event and the app replaces the partial text with the new answer. If every
+provider fails, the app keeps the question and shows a retry button. Questions are
+never written to the logs.
+
+Set at least one key. Each provider is used only when its key is set:
+
+| Provider | Key | Free models tried (in order) |
+|---|---|---|
+| OpenRouter | `OPENROUTER_API_KEY` | gpt-oss-120b:free, nemotron-3-ultra:free, glm-5.3:free, then `openrouter/free` |
+| Groq | `GROQ_API_KEY` | openai/gpt-oss-120b, llama-3.3-70b-versatile, allam-2-7b (Arabic) |
+| Cerebras | `CEREBRAS_API_KEY` | gpt-oss-120b, qwen-3-235b-a22b-instruct-2507, llama-3.3-70b |
+| Google Gemini | `GEMINI_API_KEY` | gemini-flash-latest, gemini-flash-lite-latest |
+| Mistral | `MISTRAL_API_KEY` | mistral-small-latest |
+
+Free model lists change often. `LLM_PROVIDERS=groq,openrouter` changes the order,
+`GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
+Gemini's and Mistral's free tiers may use prompts to improve their models.
+
+Search uses the local multilingual model first (free, offline). If it can't load or
+fails, it falls back to Gemini `gemini-embedding-001` (with `GEMINI_API_KEY`), then
+OpenRouter's free Nemotron embed model, then an offline 3-gram index, so search
+always answers. Each model keeps its own cached article vectors, and a question is
+only compared with vectors made by the same model. `EMBED_PROVIDERS=local,gemini,hash`
+changes the order. `GET /api/health` lists the providers in use (never the keys).
 
 ## Tests
 

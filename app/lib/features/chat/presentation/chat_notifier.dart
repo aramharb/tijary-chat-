@@ -43,10 +43,11 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   /// Sends [question] with the last messages as context and streams the
-  /// answer into a new assistant message.
-  void send(String question) {
+  /// answer into a new assistant message. Returns false when the question was
+  /// not taken (empty, or an answer is still coming), so the caller keeps it.
+  bool send(String question) {
     final text = question.trim();
-    if (text.isEmpty || state.isSending) return;
+    if (text.isEmpty || state.isSending) return false;
     final cut = text.length > maxQuestionLength
         ? text.substring(0, maxQuestionLength)
         : text;
@@ -64,7 +65,9 @@ class ChatNotifier extends Notifier<ChatState> {
         ),
       ],
     );
+    _save();
     _listen(answerId, turns);
+    return true;
   }
 
   /// Asks again the question before the failed answer [answerId].
@@ -128,6 +131,7 @@ class ChatNotifier extends Notifier<ChatState> {
     if (current == null || current.status is! Streaming) return;
     final next = switch (event) {
       TextDelta(:final text) => current.copyWith(text: current.text + text),
+      ResetEvent() => current.copyWith(text: '', sources: const []),
       SourcesEvent(:final sources) => current.copyWith(sources: sources),
       DoneEvent() => current.copyWith(status: const Done()),
       FailedEvent(:final failure) => current.copyWith(status: Failed(failure)),
@@ -135,10 +139,11 @@ class ChatNotifier extends Notifier<ChatState> {
     state = ChatState(
       messages: [for (final m in state.messages) m.id == answerId ? next : m],
     );
-    if (event is DoneEvent) {
-      unawaited(ref.read(chatHistoryStoreProvider).write(state.messages));
-    }
+    if (event is DoneEvent || event is FailedEvent) _save();
   }
+
+  void _save() =>
+      unawaited(ref.read(chatHistoryStoreProvider).write(state.messages));
 }
 
 final chatProvider = NotifierProvider<ChatNotifier, ChatState>(

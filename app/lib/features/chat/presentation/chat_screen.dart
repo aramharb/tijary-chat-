@@ -43,8 +43,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _send([String? text]) {
     final question = text ?? _input.text;
     if (question.trim().isEmpty) return;
-    ref.read(chatProvider.notifier).send(question);
-    _input.clear();
+    // Clear the box only when the question was taken, so it is never lost.
+    if (ref.read(chatProvider.notifier).send(question)) _input.clear();
   }
 
   void _scrollToEnd() {

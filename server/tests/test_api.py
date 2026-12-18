@@ -92,7 +92,7 @@ def test_llm_failure_becomes_error_event(cfg):
             yield  # pragma: no cover
 
     ev = events(ask(create_app(cfg, llm=Broken()).test_client(), "سؤال"))
-    assert ev[-1] == {"type": "error", "code": "llm_failed"}
+    assert ev[-1] == {"type": "error", "code": "llm_failed", "retryable": True}
 
 
 def test_key_never_in_responses_or_logs(tmp_path, caplog):

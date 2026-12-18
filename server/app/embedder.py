@@ -1,9 +1,27 @@
-"""Text embeddings: the real multilingual model, or a light fake for tests."""
+"""Text embeddings: the local multilingual model, free remote APIs as fallbacks,
+and a character 3-gram index that works offline and is always last.
+
+Each embedder has a stable name that includes its model. Stored embeddings are
+keyed by that name, and a question is always embedded by the same model as the
+articles it is compared with (see retrieval.py).
+"""
 import hashlib
+import logging
 import re
+import time
+from collections.abc import Callable
 from typing import Protocol
 
 import numpy as np
+import requests
+
+from .providers import Route
+
+log = logging.getLogger("legal_chatbot.embed")
+
+
+class EmbedError(Exception):
+    """An embedding call failed. The message never contains the key or any text."""
 
 
 class Embedder(Protocol):
@@ -13,16 +31,87 @@ class Embedder(Protocol):
 
 
 class SentenceTransformerEmbedder:
-    """paraphrase-multilingual-mpnet-base-v2 (768 dims, CPU). Loaded once."""
+    """paraphrase-multilingual-mpnet-base-v2 (768 dims, CPU). Loaded on first use,
+    so a missing download or a missing torch only skips this embedder."""
+
+    remote = False
 
     def __init__(self, model_name: str):
-        from sentence_transformers import SentenceTransformer  # heavy import
-
         self.name = model_name
-        self._model = SentenceTransformer(model_name)
+        self._model = None
 
     def encode(self, texts: list[str]) -> np.ndarray:
+        if self._model is None:
+            try:
+                from sentence_transformers import SentenceTransformer  # heavy import
+
+                self._model = SentenceTransformer(self.name)
+            except Exception as e:  # noqa: BLE001 (any load failure skips this embedder)
+                raise EmbedError(f"local model unavailable: {type(e).__name__}") from None
         return self._model.encode(texts, convert_to_numpy=True, show_progress_bar=False)
+
+
+class RemoteEmbedder:
+    """An OpenAI-compatible /embeddings endpoint (Gemini, OpenRouter...).
+
+    Sends texts in batches, retries 429 and 5xx with backoff, and raises
+    EmbedError when it gives up. Never logs text.
+    """
+
+    remote = True
+
+    def __init__(
+        self,
+        route: Route,
+        batch_size: int = 64,
+        timeout_s: float = 20,
+        retries: int = 2,
+        sleep: Callable[[float], None] = time.sleep,
+        session: requests.Session | None = None,
+    ):
+        self.route = route
+        self.name = f"{route.provider}:{route.model}"
+        self.batch_size = batch_size
+        self.timeout_s = timeout_s
+        self.retries = retries
+        self._sleep = sleep
+        self._http = session or requests
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        rows: list[list[float]] = []
+        for start in range(0, len(texts), self.batch_size):
+            # The APIs refuse empty strings; empty fields score 0 anyway.
+            batch = [t if t.strip() else " " for t in texts[start : start + self.batch_size]]
+            rows.extend(self._call(batch))
+        if len(rows) != len(texts):
+            raise EmbedError("wrong number of vectors")
+        return np.asarray(rows, dtype=np.float32)
+
+    def _call(self, batch: list[str]) -> list[list[float]]:
+        url = self.route.base_url.rstrip("/") + "/embeddings"
+        headers = {"Authorization": f"Bearer {self.route.api_key}", **dict(self.route.headers)}
+        last = "unknown"
+        for attempt in range(self.retries + 1):
+            try:
+                r = self._http.post(
+                    url, headers=headers, json={"model": self.route.model, "input": batch}, timeout=self.timeout_s
+                )
+            except requests.RequestException as e:
+                last = type(e).__name__
+            else:
+                if r.status_code == 200:
+                    try:
+                        data = sorted(r.json()["data"], key=lambda d: d.get("index", 0))
+                        return [d["embedding"] for d in data]
+                    except (ValueError, KeyError, TypeError):
+                        raise EmbedError("bad response") from None
+                last = f"status {r.status_code}"
+                if r.status_code not in (429, 500, 502, 503, 504):
+                    break  # bad key, unknown model...: retrying won't help
+            if attempt < self.retries:
+                self._sleep(min(4.0, 0.5 * 2**attempt))
+        log.warning("embedding failed: %s %s", self.name, last)
+        raise EmbedError(last)
 
 
 _ARABIC_MARKS = re.compile(r"[\u064B-\u0652\u0670\u0640]")
@@ -39,6 +128,7 @@ class HashEmbedder:
     """Character 3-gram hashing (512 dims). For tests and CI only: no download."""
 
     name = "hash-3gram-512"
+    remote = False
 
     def __init__(self, dims: int = 512):
         self.dims = dims

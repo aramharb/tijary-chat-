@@ -8,7 +8,9 @@ import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 ///
 /// Each event is `data: <json>` followed by a blank line, where the JSON is
 /// `{"type": "delta", "text": ...}`, `{"type": "sources", "sources": [...]}`,
-/// `{"type": "done"}` or `{"type": "error", "code": ...}`.
+/// `{"type": "reset"}` (drop the partial answer, another provider starts
+/// over), `{"type": "done"}` or `{"type": "error", "code": ...}`. Comment
+/// lines (`: waiting`) only keep the connection alive and are skipped.
 Stream<ChatEvent> parseSse(Stream<List<int>> bytes) async* {
   final buffer = StringBuffer();
   await for (final line
@@ -44,6 +46,7 @@ ChatEvent? decodeEvent(String data) {
       for (final s in json['sources'] as List<Object?>? ?? const [])
         Source.fromJson(s! as Map<String, Object?>),
     ]),
+    'reset' => const ResetEvent(),
     'done' => const DoneEvent(),
     'error' => FailedEvent(switch (json['code']) {
       'rate_limited' => const RateLimitedFailure(),

@@ -8,8 +8,8 @@ from flask_cors import CORS
 
 from .config import EMBEDDING_MODEL, Config
 from .data import load_articles
-from .embedder import Embedder, HashEmbedder, SentenceTransformerEmbedder
-from .llm import FakeLlm, LlmError, OpenRouterClient
+from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransformerEmbedder
+from .llm import RESET, WAITING, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import build_messages
 from .ratelimit import RateLimiter
 from .retrieval import Retriever
@@ -31,7 +31,35 @@ def _source(article: dict, score: float) -> dict:
     }
 
 
-def create_app(cfg: Config, embedder: Embedder | None = None, llm=None) -> Flask:
+def build_embedders(cfg: Config) -> list[Embedder]:
+    """The search backends in order; the offline 3-gram index is always last."""
+    if cfg.fake_embed:
+        return [HashEmbedder()]
+    remote = {r.provider: r for r in cfg.embed_routes}
+    out: list[Embedder] = []
+    for name in cfg.embed_order:
+        if name == "local":
+            out.append(SentenceTransformerEmbedder(EMBEDDING_MODEL))
+        elif name == "hash":
+            out.append(HashEmbedder())
+        elif name in remote:
+            out.append(RemoteEmbedder(remote[name]))
+    if not any(isinstance(e, HashEmbedder) for e in out):
+        out.append(HashEmbedder())
+    return out
+
+
+def build_llm(cfg: Config):
+    if cfg.fake_llm:
+        return FakeLlm()
+    clients = [
+        OpenAICompatClient(r, cfg.temperature, cfg.max_tokens, read_timeout_s=cfg.llm_timeout_s)
+        for r in cfg.routes()
+    ]
+    return LlmChain(clients)
+
+
+def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None, llm=None) -> Flask:
     app = Flask(__name__)
     app.json.ensure_ascii = False
     if cfg.allowed_origins:
@@ -40,12 +68,10 @@ def create_app(cfg: Config, embedder: Embedder | None = None, llm=None) -> Flask
     articles = load_articles(cfg.laws_path)
     by_id = {a["id"]: a for a in articles}
     if embedder is None:
-        embedder = HashEmbedder() if cfg.fake_embed else SentenceTransformerEmbedder(EMBEDDING_MODEL)
+        embedder = build_embedders(cfg)
     retriever = Retriever(articles, embedder, cfg.cache_dir)
     if llm is None:
-        llm = FakeLlm() if cfg.fake_llm else OpenRouterClient(
-            cfg.openrouter_api_key, cfg.model, cfg.temperature, cfg.max_tokens, cfg.llm_timeout_s
-        )
+        llm = build_llm(cfg)
     limiter = RateLimiter(cfg.rate_per_minute, cfg.rate_per_day)
 
     def client_key() -> str:
@@ -54,11 +80,15 @@ def create_app(cfg: Config, embedder: Embedder | None = None, llm=None) -> Flask
 
     @app.get("/api/health")
     def health():
+        # Provider and model names only: no key, no question.
         return jsonify(
             status="ok",
             articles=len(articles),
-            embedder=embedder.name,
-            llm="fake" if isinstance(llm, FakeLlm) else "openrouter",
+            embedder=retriever.last_backend or (retriever.ready() or retriever.names)[0],
+            embedders=retriever.names,
+            llm="fake" if isinstance(llm, FakeLlm) else "chain",
+            llm_routes=getattr(llm, "labels", []),
+            llm_resting=llm.resting() if hasattr(llm, "resting") else [],
         )
 
     @app.get("/api/articles/<int:article_id>")
@@ -77,7 +107,10 @@ def create_app(cfg: Config, embedder: Embedder | None = None, llm=None) -> Flask
         if len(query) > cfg.max_question_chars:
             return jsonify(error="too_long"), 413
         top_k = max(1, min(int(body.get("top_k") or cfg.top_k), 20))
-        results = retriever.search(query, top_k)
+        try:
+            results = retriever.search(query, top_k)
+        except RuntimeError:
+            return jsonify(error="search_unavailable"), 503
         return jsonify(results=[{**a, "score": round(s, 4)} for a, s in results])
 
     @app.post("/api/chat")
@@ -105,23 +138,45 @@ def create_app(cfg: Config, embedder: Embedder | None = None, llm=None) -> Flask
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:]
         started = time.monotonic()
-        retrieved = retriever.search(question, cfg.top_k)
+        try:
+            retrieved = retriever.search(question, cfg.top_k)
+        except RuntimeError:
+            return jsonify(error="search_unavailable", retryable=True), 503
         llm_messages = build_messages(history, question, retrieved)
 
         def generate():
             chars = 0
             try:
-                for text in llm.stream(llm_messages):
-                    chars += len(text)
-                    yield _sse({"type": "delta", "text": text})
+                for item in llm.stream(llm_messages):
+                    if item is RESET:
+                        # The provider broke mid-answer; the next one starts over.
+                        chars = 0
+                        yield _sse({"type": "reset"})
+                    elif item is WAITING:
+                        yield ": waiting\n\n"  # SSE comment: keeps the connection alive
+                    else:
+                        chars += len(item)
+                        yield _sse({"type": "delta", "text": item})
             except LlmError as e:
-                log.warning("llm failed: %s", e)
-                yield _sse({"type": "error", "code": "llm_failed"})
+                # The app keeps the question and offers to send it again.
+                log.warning("llm failed on every provider: %s", e)
+                yield _sse({"type": "error", "code": "llm_failed", "retryable": True})
+                return
+            except Exception as e:  # noqa: BLE001  # never leave the app waiting on a dead stream
+                log.error("chat stream failed: %s", type(e).__name__)
+                yield _sse({"type": "error", "code": "server_error", "retryable": True})
                 return
             yield _sse({"type": "sources", "sources": [_source(a, s) for a, s in retrieved]})
             yield _sse({"type": "done"})
             # Lengths and timing only: question text is never logged.
-            log.info("chat q_len=%d a_len=%d ms=%d", len(question), chars, (time.monotonic() - started) * 1000)
+            log.info(
+                "chat q_len=%d a_len=%d ms=%d route=%s search=%s",
+                len(question),
+                chars,
+                (time.monotonic() - started) * 1000,
+                getattr(llm, "last_label", None),
+                retriever.last_backend,
+            )
 
         return Response(
             stream_with_context(generate()),

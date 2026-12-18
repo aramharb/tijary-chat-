@@ -28,8 +28,44 @@ class _RecordingApi implements ChatApi {
   Future<bool> health() async => true;
 }
 
-Future<ProviderContainer> _container(ChatApi api) async {
-  SharedPreferences.setMockInitialValues({});
+/// Plays [events] for every question.
+class _ScriptedApi implements ChatApi {
+  _ScriptedApi(this.events);
+  final List<ChatEvent> events;
+  final asked = <List<ChatTurn>>[];
+
+  @override
+  Stream<ChatEvent> ask({
+    required List<ChatTurn> turns,
+    required String deviceId,
+  }) async* {
+    asked.add(turns);
+    for (final e in events) {
+      yield e;
+    }
+  }
+
+  @override
+  Future<bool> health() async => true;
+}
+
+/// Never answers, to keep a question in flight.
+class _SilentApi implements ChatApi {
+  @override
+  Stream<ChatEvent> ask({
+    required List<ChatTurn> turns,
+    required String deviceId,
+  }) => const Stream.empty().asBroadcastStream().where((_) => false).cast();
+
+  @override
+  Future<bool> health() async => true;
+}
+
+Future<ProviderContainer> _container(
+  ChatApi api, {
+  Map<String, Object> saved = const {},
+}) async {
+  SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
   final c = ProviderContainer(
     overrides: [
@@ -114,6 +150,72 @@ void main() {
     await _settle();
     expect(c.read(chatProvider).messages, hasLength(2));
   });
+
+  test('a reset drops the partial answer before the new one', () async {
+    final c = await _container(
+      _ScriptedApi(const [
+        TextDelta('نصف جواب'),
+        ResetEvent(),
+        TextDelta('جواب كامل'),
+        SourcesEvent([Source(id: 1, article: 'الفصل الأول')]),
+        DoneEvent(),
+      ]),
+    );
+    c.read(chatProvider.notifier).send('سؤال');
+    await _settle();
+    final answer = c.read(chatProvider).messages.last;
+    expect(answer.text, 'جواب كامل');
+    expect(answer.status, isA<Done>());
+  });
+
+  test(
+    'a failure keeps the question and history, saved on the device',
+    () async {
+      final api = _ScriptedApi(const [
+        TextDelta('جواب'),
+        FailedEvent(ServerFailure('llm_failed')),
+      ]);
+      final c = await _container(api);
+      c.read(chatProvider.notifier).send('سؤال مهم');
+      await _settle();
+      final saved = c.read(chatHistoryStoreProvider).read();
+      expect(saved.map((m) => m.text), ['سؤال مهم', 'جواب']);
+      expect(saved.last.status, isA<Failed>());
+    },
+  );
+
+  test('a failed answer saved before the app closed can be retried', () async {
+    final first = await _container(
+      _ScriptedApi(const [FailedEvent(OfflineFailure())]),
+    );
+    first.read(chatProvider.notifier).send('سؤال');
+    await _settle();
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('chat_history')!;
+
+    // A new start of the app reads the same storage.
+    final api = _RecordingApi();
+    final c = await _container(api, saved: {'chat_history': raw});
+    final restored = c.read(chatProvider).messages;
+    expect(restored.first.text, 'سؤال');
+    expect(restored.last.status, isA<Failed>());
+    c.read(chatProvider.notifier).retry(restored.last.id);
+    await _settle();
+    expect(api.asked.single.single.content, 'سؤال');
+    expect(c.read(chatProvider).messages.last.text, 'جواب');
+  });
+
+  test(
+    'a question sent while an answer is coming is refused, not lost',
+    () async {
+      final c = await _container(_SilentApi());
+      expect(c.read(chatProvider.notifier).send('الأول'), isTrue);
+      expect(c.read(chatProvider.notifier).send('الثاني'), isFalse);
+      expect(c.read(chatProvider).messages.first.text, 'الأول');
+      // The question is saved the moment it is asked.
+      expect(c.read(chatHistoryStoreProvider).read().first.text, 'الأول');
+    },
+  );
 
   test('the demo answer names its sources', () async {
     final articles = loadArticles();
