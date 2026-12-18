@@ -32,6 +32,7 @@ from tune_weights import (  # noqa: E402
 MIXES = {
     "before tuning (0.60/0.25/0.15, no keywords)": (0.60, 0.25, 0.15, 0.0),
     "semantic tuned (0.80/0.20/0, no keywords)": (0.80, 0.20, 0.0, 0.0),
+    "server, no word list": SERVER_WEIGHTS,
     "server now": SERVER_WEIGHTS,
 }
 
@@ -63,11 +64,13 @@ def main():
     styles = sorted({q.get("style", "all") for q in questions})
 
     embedder = SentenceTransformerEmbedder(EMBEDDING_MODEL) if args.embedder == "local" else HashEmbedder()
-    sims = np.concatenate([field_similarities(embedder, articles, questions),
-                           keyword_scores(articles, questions, KEYWORD)[None]])
+    semantic = field_similarities(embedder, articles, questions)
+    with_list = np.concatenate([semantic, keyword_scores(articles, questions, KEYWORD)[None]])
+    without_list = np.concatenate([semantic, keyword_scores(articles, questions, {**KEYWORD, "glossary": False})[None]])
 
     report = {"embedder": embedder.name, "questions": args.questions, "mixes": {}}
     for name, w in MIXES.items():
+        sims = without_list if name == "server, no word list" else with_list
         scores = np.tensordot(np.asarray(w, dtype=np.float32), sims, axes=1)
         r = best_ranks(scores, gold)
         entry = {"weights": w, "all": metrics(r),
@@ -83,10 +86,11 @@ def main():
             "; ".join(f"{s} top-3 {m['recall3']}" for s, m in entry["by_style"].items())
         print(line)
         if os.environ.get("GITHUB_ACTIONS"):
-            print(f"::notice title={args.embedder} real {name}::{line}")
+            print(f"::notice title={args.embedder} {Path(args.questions).stem} {name}::{line}")
     misses = report["mixes"]["server now"]["misses"]
     if os.environ.get("GITHUB_ACTIONS"):
-        print(f"::notice title={args.embedder} real misses::" + json.dumps(misses, ensure_ascii=False))
+        short = [f"{m['style']} r{m['rank']} want {m['want'][0]} got {m['got'][0]}: {m['question'][:70]}" for m in misses[:20]]
+        print(f"::notice title={args.embedder} {Path(args.questions).stem} misses::" + " || ".join(short)[:3800])
     out = Path(args.out or ROOT / "data" / "eval" / f"report-real-{args.embedder}.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{len(misses)} misses at top-3; report: {out}")
