@@ -12,3 +12,4 @@ server/cache/
 
 # Test output
 tool/out/
+data/eval/report-*.json

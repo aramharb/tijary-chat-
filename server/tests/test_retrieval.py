@@ -1,11 +1,13 @@
 import json
 
+import numpy as np
+
 from app.config import Config
 from app.data import load_articles
 from app.embedder import HashEmbedder
 from app.prompt import build_messages
 from app.ratelimit import RateLimiter
-from app.retrieval import Retriever
+from app.retrieval import FIELDS, Retriever
 
 
 def test_articles_have_unique_ids():
@@ -74,3 +76,30 @@ def test_prompt_names_the_law_and_its_title():
     assert "الفصل 4 من قانون الاستثمار" in content
     assert "القانون عدد 71 لسنة 2016" in content
     assert "العسكري" not in content
+
+
+def _recall_at_3(articles, questions, weights):
+    emb = HashEmbedder()
+    pos = {a["id"]: i for i, a in enumerate(articles)}
+    q = emb.encode([x["question"] for x in questions])
+    q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
+    scores = np.zeros((len(questions), len(articles)), dtype=np.float32)
+    for (name, _), w in zip(FIELDS, weights):
+        m = emb.encode([a.get(name) or "" for a in articles])
+        m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+        scores += w * (q @ m.T)
+    gold = np.array([pos[x["articleId"]] for x in questions])
+    right = scores[np.arange(len(gold)), gold][:, None]
+    return float(((scores > right).sum(axis=1) < 3).mean())
+
+
+def test_eval_set_and_tuned_weights():
+    articles = load_articles(Config().laws_path)
+    questions = json.loads((Config().laws_path.parent / "eval" / "questions.json").read_text(encoding="utf-8"))
+    ids = {a["id"] for a in articles}
+    assert len(questions) == 500
+    assert all(x["articleId"] in ids for x in questions)
+    assert {x["split"] for x in questions} == {"train", "test"}
+    assert abs(sum(w for _, w in FIELDS) - 1.0) < 1e-6
+    tuned = _recall_at_3(articles, questions, [w for _, w in FIELDS])
+    assert tuned > _recall_at_3(articles, questions, [0.60, 0.25, 0.15])

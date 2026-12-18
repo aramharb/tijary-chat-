@@ -37,7 +37,8 @@ from app.embedder import HashEmbedder, SentenceTransformerEmbedder  # noqa: E402
 from app.retrieval import FIELDS, _normalize  # noqa: E402
 
 FIELD_NAMES = [name for name, _ in FIELDS]
-OLD_WEIGHTS = (0.60, 0.25, 0.15)
+OLD_WEIGHTS = (0.60, 0.25, 0.15)  # before tuning (web app)
+SERVER_WEIGHTS = tuple(w for _, w in FIELDS)  # what the server uses now
 
 
 def field_similarities(embedder, articles, questions):
@@ -117,6 +118,8 @@ def main():
         "embed_seconds": round(embed_s, 1),
         "old": {"weights": OLD_WEIGHTS, "train": score(OLD_WEIGHTS, train),
                 "test": score(OLD_WEIGHTS, ~train), "all": score(OLD_WEIGHTS, train | ~train)},
+        "server": {"weights": SERVER_WEIGHTS, "test": score(SERVER_WEIGHTS, ~train),
+                   "all": score(SERVER_WEIGHTS, train | ~train)},
         "best": {"weights": best, "train": score(best, train),
                  "test": score(best, ~train), "all": score(best, train | ~train)},
         "single_field": {n: score(w, train | ~train) for n, w in
@@ -126,9 +129,9 @@ def main():
     out = Path(args.out or ROOT / "data" / "eval" / f"report-{args.embedder}.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
-    for name in ("old", "best"):
+    for name in ("old", "server", "best"):
         r = report[name]
-        line = (f"{name} weights {r['weights']}: test recall@3 {r['test']['recall3']}, "
+        line = (f"{name} weights {tuple(r['weights'])}: test recall@3 {r['test']['recall3']}, "
                 f"top-1 {r['test']['top1']}, MRR {r['test']['mrr']} | all 500 recall@3 "
                 f"{r['all']['recall3']}, top-1 {r['all']['top1']}, MRR {r['all']['mrr']}")
         print(line)

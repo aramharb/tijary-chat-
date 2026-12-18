@@ -1,7 +1,8 @@
 """Weighted cosine retrieval over three fields of each article.
 
-Same weights as the web app: 0.60 legal text, 0.25 chapter explanation,
-0.15 section explanation.
+Weights: 0.80 legal text, 0.20 chapter explanation, 0.00 section explanation.
+Tuned on 500 test questions with tool/tune_weights.py (the web app used
+0.60 / 0.25 / 0.15); rerun it after changing the data or the model.
 
 Several embedders can back the search, in order (local model, free remote
 APIs, then the offline 3-gram index). Each one has its own article vectors,
@@ -25,7 +26,7 @@ from .embedder import Embedder
 
 log = logging.getLogger("legal_chatbot.retrieval")
 
-FIELDS = (("text", 0.60), ("chapterExplanation", 0.25), ("sectionExplanation", 0.15))
+FIELDS = (("text", 0.80), ("chapterExplanation", 0.20), ("sectionExplanation", 0.0))
 FAILED_BACKEND_REST_S = 120.0
 
 
