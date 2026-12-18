@@ -6,6 +6,8 @@ import 'package:legal_chatbot/features/chat/domain/citations.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:legal_chatbot/features/laws/presentation/laws_providers.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
+import 'package:legal_chatbot/theme/app_colors.dart';
+import 'package:legal_chatbot/theme/app_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the passage of [source] that [answer] drew on, over the chat.
@@ -120,18 +122,19 @@ class _Quote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        color: colors.highlight,
+        borderRadius: AppShapes.of(context).mediumRadius,
         border: BorderDirectional(
-          start: BorderSide(color: scheme.primary, width: 4),
+          start: BorderSide(color: scheme.secondary, width: 4),
         ),
       ),
       child: SelectableText(
         text,
-        style: TextStyle(color: scheme.onPrimaryContainer, height: 1.8),
+        style: TextStyle(color: colors.onHighlight, height: 1.8),
       ),
     );
   }
@@ -150,6 +153,7 @@ class _HighlightedText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final colors = AppColors.of(context);
     final base =
         Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.9) ??
         const TextStyle();
@@ -164,10 +168,10 @@ class _HighlightedText extends StatelessWidget {
                 TextSpan(
                   text: text.substring(p.start, p.end),
                   style: TextStyle(
-                    backgroundColor: scheme.primaryContainer,
-                    color: scheme.onPrimaryContainer,
+                    backgroundColor: colors.highlight,
+                    color: colors.onHighlight,
                     decoration: TextDecoration.underline,
-                    decorationColor: scheme.primary,
+                    decorationColor: scheme.secondary,
                   ),
                 ),
                 TextSpan(text: text.substring(p.end)),
@@ -202,10 +206,10 @@ class SourceExcerptCard extends ConsumerWidget {
               )?.of(article.text) ??
               _opening(article.text);
     return Material(
-      color: scheme.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(12),
+      color: scheme.surfaceContainerLow,
+      borderRadius: AppShapes.of(context).mediumRadius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppShapes.of(context).mediumRadius,
         onTap: () => showCitationSheet(context, source: source, answer: answer),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
@@ -227,9 +231,9 @@ class SourceExcerptCard extends ConsumerWidget {
                     Text(
                       source.citation,
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: scheme.primary,
+                        color: AppColors.of(context).citation,
                         decoration: TextDecoration.underline,
-                        decorationColor: scheme.primary,
+                        decorationColor: AppColors.of(context).citation,
                       ),
                     ),
                     if (excerpt != null) ...[

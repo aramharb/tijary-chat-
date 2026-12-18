@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:legal_chatbot/app/router.dart';
-import 'package:legal_chatbot/app/theme.dart';
+import 'package:legal_chatbot/theme/app_theme.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 

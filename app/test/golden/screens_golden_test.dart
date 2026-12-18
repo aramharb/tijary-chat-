@@ -54,6 +54,8 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
           )
           .first,
     );
+    await t.ensureVisible(tile);
+    await t.pumpAndSettle();
     await t.tap(find.descendant(of: tile, matching: find.byType(ListTile)));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(

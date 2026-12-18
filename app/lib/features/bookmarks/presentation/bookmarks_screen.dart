@@ -27,8 +27,9 @@ class BookmarksScreen extends ConsumerWidget {
               )
             : ListView.separated(
                 key: const Key('bookmarks.list'),
+                padding: const EdgeInsets.all(16),
                 itemCount: list.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) => ArticleTile(article: list[i]),
               ),
       ),

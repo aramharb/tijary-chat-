@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 import 'package:legal_chatbot/features/chat/domain/citations.dart';
+import 'package:legal_chatbot/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Answer text where `**words**` are drawn bold and every mention of one of
@@ -44,7 +45,7 @@ class _RichAnswerTextState extends State<RichAnswerText> {
   Widget build(BuildContext context) {
     _disposeRecognizers();
     final base = widget.style ?? DefaultTextStyle.of(context).style;
-    final scheme = Theme.of(context).colorScheme;
+    final citation = AppColors.of(context).citation;
     final onCitation = widget.onCitation;
     final spans = <InlineSpan>[];
     for (final part in parseAnswer(widget.text, widget.sources)) {
@@ -59,9 +60,9 @@ class _RichAnswerTextState extends State<RichAnswerText> {
               recognizer: tap,
               style: base.copyWith(
                 fontWeight: weight,
-                color: scheme.primary,
+                color: citation,
                 decoration: TextDecoration.underline,
-                decorationColor: scheme.primary,
+                decorationColor: citation,
                 decorationThickness: 2,
               ),
             ),

@@ -5,6 +5,8 @@ import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
 import 'package:legal_chatbot/features/chat/presentation/message_bubble.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
+import 'package:legal_chatbot/theme/app_colors.dart';
+import 'package:legal_chatbot/theme/app_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Ask questions and read answers with their sources.
@@ -116,7 +118,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 : ListView.builder(
                     key: const Key('chat.list'),
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                     itemCount: chat.messages.length,
                     itemBuilder: (context, i) =>
                         MessageBubble(message: chat.messages[i]),
@@ -143,47 +145,29 @@ class _Welcome extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final suggestions = [
-      l10n.suggestion1,
-      l10n.suggestion2,
-      l10n.suggestion3,
-      l10n.suggestion4,
+      (Icons.storefront_outlined, l10n.suggestion1),
+      (Icons.assignment_turned_in_outlined, l10n.suggestion2),
+      (Icons.trending_up, l10n.suggestion3),
+      (Icons.app_registration, l10n.suggestion4),
     ];
     return ListView(
       key: const Key('chat.welcome'),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        Icon(Icons.balance, size: 48, color: theme.colorScheme.primary),
-        const SizedBox(height: 12),
-        Text(
-          l10n.chatWelcomeTitle,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          l10n.chatWelcomeBody,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(height: 1.7),
-        ),
-        const SizedBox(height: 20),
+        const _Hero(),
+        const SizedBox(height: 16),
         const _FaqCard(),
-        const SizedBox(height: 20),
-        Text(l10n.chatSuggestionsTitle, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
-        for (final (i, s) in suggestions.indexed)
+        const SizedBox(height: 24),
+        Text(l10n.chatSuggestionsTitle, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 10),
+        for (final (i, (icon, text)) in suggestions.indexed)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _SuggestionCard(
               key: Key('chat.suggestion.$i'),
-              style: OutlinedButton.styleFrom(
-                alignment: AlignmentDirectional.centerStart,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-              ),
-              onPressed: () => onAsk(s),
-              child: Text(s, textAlign: TextAlign.start),
+              icon: icon,
+              text: text,
+              onTap: () => onAsk(text),
             ),
           ),
         const SizedBox(height: 8),
@@ -195,6 +179,105 @@ class _Welcome extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The banner at the top of an empty chat: what the assistant is for.
+class _Hero extends StatelessWidget {
+  const _Hero();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final shapes = AppShapes.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: shapes.largeRadius,
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [colors.heroStart, colors.heroEnd],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: colors.onHero.withValues(alpha: 0.14),
+            ),
+            child: Icon(Icons.balance, size: 28, color: colors.onHero),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            l10n.chatWelcomeTitle,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: colors.onHero,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.chatWelcomeBody,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: colors.onHero.withValues(alpha: 0.9),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard({
+    required this.icon,
+    required this.text,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shapes = AppShapes.of(context);
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 8, 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: shapes.smallRadius,
+                ),
+                child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -211,13 +294,14 @@ class _FaqCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Card(
       key: const Key('chat.faqCard'),
-      margin: EdgeInsets.zero,
       color: scheme.secondaryContainer,
-      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppShapes.of(context).mediumRadius,
+      ),
       child: InkWell(
         onTap: () => context.go(AppRoutes.faq),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Icon(Icons.verified, color: scheme.onSecondaryContainer),
@@ -266,40 +350,47 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('chat.input'),
-                controller: controller,
-                minLines: 1,
-                maxLines: 5,
-                maxLength: maxQuestionLength,
-                buildCounter: (
-                  _, {
-                  required currentLength,
-                  required isFocused,
-                  maxLength,
-                }) => null,
-                textInputAction: TextInputAction.send,
-                onSubmitted: enabled ? (_) => onSend() : null,
-                decoration: InputDecoration(hintText: l10n.chatInputHint),
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('chat.input'),
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: maxQuestionLength,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) => null,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: enabled ? (_) => onSend() : null,
+                  decoration: InputDecoration(hintText: l10n.chatInputHint),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              key: const Key('chat.send'),
-              tooltip: l10n.chatSend,
-              onPressed: enabled ? () => onSend() : null,
-              icon: const Icon(Icons.send),
-              style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-            ),
-          ],
+              const SizedBox(width: 8),
+              IconButton.filled(
+                key: const Key('chat.send'),
+                tooltip: l10n.chatSend,
+                onPressed: enabled ? () => onSend() : null,
+                icon: const Icon(Icons.send),
+                style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
+              ),
+            ],
+          ),
         ),
       ),
     );

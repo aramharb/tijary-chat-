@@ -5,6 +5,8 @@ import 'package:legal_chatbot/features/bookmarks/presentation/bookmarks_notifier
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:legal_chatbot/features/laws/presentation/laws_providers.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
+import 'package:legal_chatbot/theme/app_colors.dart';
+import 'package:legal_chatbot/theme/app_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One article with its chapter, section and explanations.
@@ -61,23 +63,33 @@ class _ArticleBody extends StatelessWidget {
       key: const Key('article.body'),
       padding: const EdgeInsets.all(16),
       children: [
-        if (article.lawTitle ?? article.law case final law?)
-          _Field(label: l10n.articleLaw, value: law),
-        _Field(label: l10n.articleChapter, value: chapter),
-        if (article.section case final section?)
-          _Field(label: l10n.articleSection, value: section),
+        _ArticleHeader(article: article, chapter: chapter),
+        const SizedBox(height: 16),
         _Field(label: l10n.articleText, value: article.text, emphasis: true),
         if (article.chapterExplanation case final e?)
-          _Field(label: l10n.articleChapterExplanation, value: e),
+          _Field(label: l10n.articleChapterExplanation, value: e, boxed: true),
         if (article.sectionExplanation case final e?)
-          _Field(label: l10n.articleSectionExplanation, value: e),
+          _Field(label: l10n.articleSectionExplanation, value: e, boxed: true),
         if (hasExplanation)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
-              l10n.articleExplanationNote,
-              key: const Key('article.explanationNote'),
-              style: Theme.of(context).textTheme.bodySmall,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.articleExplanationNote,
+                    key: const Key('article.explanationNote'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
             ),
           ),
         if (article.source case final url?)
@@ -98,11 +110,61 @@ class _ArticleBody extends StatelessWidget {
   }
 }
 
+/// The article's number, law, chapter and section at the top of the page.
+class _ArticleHeader extends StatelessWidget {
+  const _ArticleHeader({required this.article, required this.chapter});
+
+  final Article article;
+  final String chapter;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final onHero = theme.textTheme.bodyMedium?.copyWith(color: colors.onHero);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [colors.heroStart, colors.heroEnd],
+        ),
+        borderRadius: AppShapes.of(context).largeRadius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            article.article,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: colors.onHero,
+            ),
+          ),
+          if (article.lawTitle ?? article.law case final law?) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${l10n.articleLaw}: $law',
+              style: onHero?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text('${l10n.articleChapter}: $chapter', style: onHero),
+          if (article.section case final section?)
+            Text('${l10n.articleSection}: $section', style: onHero),
+        ],
+      ),
+    );
+  }
+}
+
 class _Field extends StatelessWidget {
   const _Field({
     required this.label,
     required this.value,
     this.emphasis = false,
+    this.boxed = false,
     this.isAddress = false,
   });
 
@@ -110,12 +172,17 @@ class _Field extends StatelessWidget {
   final String value;
   final bool emphasis;
 
+  /// An explanation: shown on a tinted card so it reads apart from the law.
+  final bool boxed;
+
   /// A web address: shown left to right and selectable so it can be copied.
   final bool isAddress;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final shapes = AppShapes.of(context);
     final body = isAddress
         ? SelectableText(
             value,
@@ -126,9 +193,26 @@ class _Field extends StatelessWidget {
         : Text(
             value,
             style: emphasis
-                ? theme.textTheme.bodyLarge?.copyWith(height: 1.8)
+                ? theme.textTheme.bodyLarge?.copyWith(height: 1.9)
                 : theme.textTheme.bodyMedium?.copyWith(height: 1.7),
           );
+    final Widget content;
+    if (emphasis) {
+      content = Card(
+        margin: EdgeInsets.zero,
+        child: Padding(padding: const EdgeInsets.all(16), child: body),
+      );
+    } else if (boxed) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.secondaryContainer,
+          borderRadius: shapes.mediumRadius,
+        ),
+        child: Padding(padding: const EdgeInsets.all(14), child: body),
+      );
+    } else {
+      content = body;
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -137,17 +221,12 @@ class _Field extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.primary,
+              color: scheme.primary,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 4),
-          if (emphasis)
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(padding: const EdgeInsets.all(12), child: body),
-            )
-          else
-            body,
+          const SizedBox(height: 6),
+          content,
         ],
       ),
     );

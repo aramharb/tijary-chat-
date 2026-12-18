@@ -20,7 +20,7 @@ class LawsScreen extends ConsumerWidget {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: TextField(
               key: const Key('laws.search'),
               onChanged: notifier.setQuery,
@@ -32,7 +32,7 @@ class LawsScreen extends ConsumerWidget {
             ),
           ),
           SizedBox(
-            height: 48,
+            height: 52,
             child: ListView(
               key: const Key('laws.chapters'),
               scrollDirection: Axis.horizontal,
@@ -75,16 +75,22 @@ class LawsScreen extends ConsumerWidget {
                             child: Text(
                               l10n.lawsCount(list.length),
                               key: const Key('laws.count'),
-                              style: Theme.of(context).textTheme.labelLarge,
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                             ),
                           ),
                         ),
                         Expanded(
                           child: ListView.separated(
                             key: const Key('laws.list'),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                             itemCount: list.length,
                             separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
+                                const SizedBox(height: 10),
                             itemBuilder: (context, i) =>
                                 ArticleTile(article: list[i]),
                           ),

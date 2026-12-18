@@ -9,6 +9,7 @@ import 'package:legal_chatbot/features/faq/presentation/faq_providers.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:legal_chatbot/features/laws/presentation/laws_providers.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
+import 'package:legal_chatbot/theme/app_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Frequently asked questions with answers written and checked by hand from
@@ -82,7 +83,9 @@ class _FaqScreenState extends ConsumerState<FaqScreen> {
                     header: true,
                     child: Text(
                       theme.title,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -193,7 +196,7 @@ class _VerifiedNote extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppShapes.of(context).mediumRadius,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,6 +275,7 @@ class _FaqTile extends ConsumerWidget {
         initiallyExpanded: initiallyExpanded,
         shape: const Border(),
         collapsedShape: const Border(),
+        leading: Icon(Icons.help_outline, color: scheme.primary),
         title: Text(item.question, style: theme.textTheme.titleSmall),
         childrenPadding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,

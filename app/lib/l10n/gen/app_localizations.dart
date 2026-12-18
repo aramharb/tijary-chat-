@@ -624,6 +624,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'هذه الأجوبة معلومات عامة عن النصوص وليست استشارة قانونية. لحالتك الخاصة، استشر محاميا أو خبيرا محاسبا أو الإدارة المختصة، وارجع إلى الرائد الرسمي فقد يُنقَّح نص بعد إدراجه.'**
   String get faqDisclaimer;
+
+  /// No description provided for @chatAssistantName.
+  ///
+  /// In ar, this message translates to:
+  /// **'المساعد القانوني'**
+  String get chatAssistantName;
 }
 
 class _AppLocalizationsDelegate

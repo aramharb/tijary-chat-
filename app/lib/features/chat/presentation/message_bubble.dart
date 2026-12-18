@@ -6,6 +6,7 @@ import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
 import 'package:legal_chatbot/features/chat/presentation/citation_sheet.dart';
 import 'package:legal_chatbot/features/chat/presentation/rich_answer_text.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
+import 'package:legal_chatbot/theme/app_shapes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// One message. The person's questions sit at the end side; answers take the
@@ -31,7 +32,7 @@ class MessageBubble extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               color: scheme.primary,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: AppShapes.of(context).userBubble,
             ),
             child: Text(
               message.text,
@@ -59,14 +60,17 @@ class _AnswerBubble extends ConsumerWidget {
     return Container(
       key: Key('chat.answer.${message.id}'),
       margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(18),
+        color: scheme.surfaceContainerLowest,
+        borderRadius: AppShapes.of(context).answerBubble,
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const _AnswerHeader(),
+          const SizedBox(height: 8),
           if (message.text.isNotEmpty)
             RichAnswerText(
               message.text,
@@ -121,6 +125,39 @@ class _AnswerBubble extends ConsumerWidget {
   }
 }
 
+/// Who is speaking: a small mark and the assistant's name.
+class _AnswerHeader extends StatelessWidget {
+  const _AnswerHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      children: [
+        CircleAvatar(
+          radius: 13,
+          backgroundColor: scheme.primaryContainer,
+          child: Icon(
+            Icons.balance,
+            size: 15,
+            color: scheme.onPrimaryContainer,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            AppLocalizations.of(context).chatAssistantName,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _AnswerFooter extends StatelessWidget {
   const _AnswerFooter({required this.message});
 
@@ -134,8 +171,21 @@ class _AnswerFooter extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (message.sources.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Divider(),
           const SizedBox(height: 10),
-          Text(l10n.chatSources, style: theme.textTheme.labelLarge),
+          Row(
+            children: [
+              Icon(Icons.gavel, size: 16, color: theme.colorScheme.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  l10n.chatSources,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
           Text(
             l10n.citationHint,
             style: theme.textTheme.bodySmall?.copyWith(
