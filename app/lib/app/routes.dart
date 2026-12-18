@@ -4,6 +4,10 @@ abstract final class AppRoutes {
   static const laws = '/laws';
   static const bookmarks = '/bookmarks';
   static const about = '/about';
+  static const glossary = '/glossary';
+
+  /// One glossary term.
+  static String term(String id) => '/glossary/$id';
 
   static String article(int id) => '/laws/$id';
 

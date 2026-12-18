@@ -75,9 +75,37 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
     await _tap(t, 'nav.laws');
     await _tap(t, 'laws.article.1');
   },
+  'glossary': (t) => _tap(t, 'nav.glossary'),
+  'term': (t) async {
+    await _tap(t, 'nav.glossary');
+    await t.enterText(find.byKey(const Key('glossary.search')), 'SARL');
+    await t.pumpAndSettle();
+    await _scrollTo(t, 'glossary.list', 'glossary.term.sarl');
+    await _tap(t, 'glossary.term.sarl');
+  },
+  'article_terms': (t) async {
+    await _tap(t, 'nav.laws');
+    await _tap(t, 'laws.article.1');
+    await _scrollTo(t, 'article.body', 'article.terms');
+  },
   'bookmarks': (t) => _tap(t, 'nav.bookmarks'),
   'about': (t) => _tap(t, 'nav.about'),
 };
+
+/// Scrolls the list keyed [listKey] until the widget keyed [key] is built.
+Future<void> _scrollTo(WidgetTester tester, String listKey, String key) async {
+  await tester.scrollUntilVisible(
+    find.byKey(Key(key)),
+    300,
+    scrollable: find
+        .descendant(
+          of: find.byKey(Key(listKey)),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
 
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));

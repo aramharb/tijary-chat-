@@ -81,6 +81,43 @@ void main() {
     await shot(tester, '05_laws_search');
   });
 
+  testWidgets('glossary: find a term, open it and one of its articles', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, 'nav.glossary');
+    expect(find.byKey(const Key('glossary.intro')), findsOneWidget);
+    await shot(tester, '07_glossary');
+    await tester.enterText(find.byKey(const Key('glossary.search')), 'SARL');
+    await tester.pumpAndSettle();
+    await tap(tester, 'glossary.term.sarl');
+    expect(find.byKey(const Key('term.definition')), findsOneWidget);
+    await shot(tester, '08_term');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('term.article.58')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('term.body')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tap(tester, 'term.article.58');
+    expect(find.byKey(const Key('article.body')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('article.terms')),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('article.body')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await shot(tester, '09_article_terms');
+  });
+
   testWidgets('offline error shows retry, clear empties the chat', (
     tester,
   ) async {

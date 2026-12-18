@@ -6,6 +6,8 @@ import 'package:legal_chatbot/features/about/presentation/about_screen.dart';
 import 'package:legal_chatbot/features/bookmarks/presentation/bookmarks_screen.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_screen.dart';
 import 'package:legal_chatbot/features/faq/presentation/faq_screen.dart';
+import 'package:legal_chatbot/features/glossary/presentation/glossary_screen.dart';
+import 'package:legal_chatbot/features/glossary/presentation/term_screen.dart';
 import 'package:legal_chatbot/features/laws/presentation/article_screen.dart';
 import 'package:legal_chatbot/features/laws/presentation/laws_screen.dart';
 
@@ -43,6 +45,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => ArticleScreen(
                       id: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
                     ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.glossary,
+                builder: (context, state) => const GlossaryScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) =>
+                        TermScreen(id: state.pathParameters['id'] ?? ''),
                   ),
                 ],
               ),

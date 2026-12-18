@@ -10,6 +10,8 @@ import 'package:legal_chatbot/features/chat/data/fake_chat_api.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
 import 'package:legal_chatbot/features/faq/data/faq_repository.dart';
 import 'package:legal_chatbot/features/faq/domain/faq.dart';
+import 'package:legal_chatbot/features/glossary/data/glossary_repository.dart';
+import 'package:legal_chatbot/features/glossary/domain/glossary.dart';
 import 'package:legal_chatbot/features/laws/data/laws_repository.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +35,15 @@ class MemoryFaqRepository implements FaqRepository {
 
   @override
   Future<Faq> load() async => faq;
+}
+
+/// Repository that returns the real glossary without the asset bundle.
+class MemoryGlossaryRepository implements GlossaryRepository {
+  MemoryGlossaryRepository(this.glossary);
+  final Glossary glossary;
+
+  @override
+  Future<Glossary> load() async => glossary;
 }
 
 bool _fontsLoaded = false;
@@ -92,6 +103,9 @@ Future<void> pumpApp(
           MemoryLawsRepository(articles),
         ),
         faqRepositoryProvider.overrideWithValue(MemoryFaqRepository(loadFaq())),
+        glossaryRepositoryProvider.overrideWithValue(
+          MemoryGlossaryRepository(loadGlossary()),
+        ),
         chatApiProvider.overrideWithValue(
           FakeChatApi(() async => articles, wordDelay: wordDelay),
         ),

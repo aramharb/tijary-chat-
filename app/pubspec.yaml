@@ -34,6 +34,7 @@ flutter:
   assets:
     - assets/laws.json
     - assets/faq.json
+    - assets/glossary.json
     - assets/fonts/OFL.txt
   fonts:
     - family: NotoNaskhArabic

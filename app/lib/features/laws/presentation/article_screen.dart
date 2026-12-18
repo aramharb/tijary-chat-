@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:legal_chatbot/app/routes.dart';
 import 'package:legal_chatbot/features/bookmarks/presentation/bookmarks_notifier.dart';
+import 'package:legal_chatbot/features/glossary/presentation/glossary_providers.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:legal_chatbot/features/laws/presentation/laws_providers.dart';
 import 'package:legal_chatbot/l10n/gen/app_localizations.dart';
@@ -66,6 +67,7 @@ class _ArticleBody extends StatelessWidget {
         _ArticleHeader(article: article, chapter: chapter),
         const SizedBox(height: 16),
         _Field(label: l10n.articleText, value: article.text, emphasis: true),
+        _ArticleTerms(articleId: article.id),
         if (article.chapterExplanation case final e?)
           _Field(label: l10n.articleChapterExplanation, value: e, boxed: true),
         if (article.sectionExplanation case final e?)
@@ -106,6 +108,59 @@ class _ArticleBody extends StatelessWidget {
           label: Text(l10n.articleAsk),
         ),
       ],
+    );
+  }
+}
+
+/// The glossary terms found in the article's text. Each chip opens the
+/// term's plain explanation. Shows nothing when the article has none.
+class _ArticleTerms extends ConsumerWidget {
+  const _ArticleTerms({required this.articleId});
+
+  final int articleId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final terms = ref.watch(glossaryProvider).value?.forArticle(articleId);
+    if (terms == null || terms.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      key: const Key('article.terms'),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.articleTerms,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.articleTermsHint,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in terms)
+                ActionChip(
+                  key: Key('article.term.${t.id}'),
+                  avatar: const Icon(Icons.auto_stories_outlined, size: 18),
+                  label: Text(t.term),
+                  onPressed: () => context.go(AppRoutes.term(t.id)),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

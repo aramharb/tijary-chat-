@@ -141,5 +141,65 @@
   "faqNoMatch": "لا يوجد سؤال شائع يطابق بحثك.",
   "faqAskInChat": "اطرحه في المحادثة",
   "faqDisclaimer": "هذه الأجوبة معلومات عامة عن النصوص وليست استشارة قانونية. لحالتك الخاصة، استشر محاميا أو خبيرا محاسبا أو الإدارة المختصة، وارجع إلى الرائد الرسمي فقد يُنقَّح نص بعد إدراجه.",
-  "chatAssistantName": "المساعد القانوني"
+  "chatAssistantName": "المساعد القانوني",
+  "navGlossary": "المصطلحات",
+  "glossaryTitle": "المصطلحات المبسّطة",
+  "glossaryLoadError": "تعذّر تحميل المصطلحات.",
+  "glossaryIntro": "{count} مصطلحا قانونيا وماليا وإداريا من نصوص التطبيق، مشروحة بكلمات بسيطة. كل مصطلح يقودك إلى الفصول التي ورد فيها. الشروح كُتبت يدويا، لا يكتبها الذكاء الاصطناعي. آخر مراجعة: {date}.",
+  "@glossaryIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "glossarySearchHint": "ابحث عن مصطلح أو كلمة (مثال: المقارضة، SARL)",
+  "glossarySearchClear": "مسح البحث",
+  "glossaryAll": "الكل",
+  "glossaryResults": "{count, plural, =0{لا توجد مصطلحات} =1{مصطلح واحد} =2{مصطلحان} few{{count} مصطلحات} many{{count} مصطلحا} other{{count} مصطلح}}",
+  "@glossaryResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "glossaryNoMatch": "لم أجد هذا المصطلح في القائمة. يمكنك أن تسأل عنه في المحادثة.",
+  "glossaryAskInChat": "اسأل عنه في المحادثة",
+  "glossaryDisclaimer": "هذه الشروح مبسّطة لتسهيل الفهم ولا تعوّض نص الفصل ولا استشارة محام أو خبير محاسب. عند الشك، يبقى نص الفصل هو المرجع.",
+  "termSimple": "الشرح المبسّط",
+  "termExample": "مثال",
+  "termRelated": "مصطلحات قريبة",
+  "termFoundIn": "يرد في {count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}",
+  "@termFoundIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "termFoundInHint": "اضغط على الفصل لتقرأ نصّه كاملا.",
+  "termShowAll": "عرض كل الفصول ({count})",
+  "@termShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "termNotFound": "هذا المصطلح غير موجود.",
+  "termAsk": "اسأل المساعد عن هذا المصطلح",
+  "termAskQuestion": "ما معنى «{term}» وكيف يطبّق في حالتي؟",
+  "@termAskQuestion": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
+  "articleTerms": "مصطلحات في هذا الفصل",
+  "articleTermsHint": "اضغط على مصطلح لترى شرحه المبسّط."
 }

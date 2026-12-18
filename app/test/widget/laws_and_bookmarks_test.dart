@@ -72,10 +72,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const Key('article.ask')),
       200,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('article.body')),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('article.body')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     await tester.drag(
       find.byKey(const Key('article.body')),

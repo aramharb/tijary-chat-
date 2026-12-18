@@ -630,6 +630,138 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'المساعد القانوني'**
   String get chatAssistantName;
+
+  /// No description provided for @navGlossary.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصطلحات'**
+  String get navGlossary;
+
+  /// No description provided for @glossaryTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصطلحات المبسّطة'**
+  String get glossaryTitle;
+
+  /// No description provided for @glossaryLoadError.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل المصطلحات.'**
+  String get glossaryLoadError;
+
+  /// No description provided for @glossaryIntro.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count} مصطلحا قانونيا وماليا وإداريا من نصوص التطبيق، مشروحة بكلمات بسيطة. كل مصطلح يقودك إلى الفصول التي ورد فيها. الشروح كُتبت يدويا، لا يكتبها الذكاء الاصطناعي. آخر مراجعة: {date}.'**
+  String glossaryIntro(int count, String date);
+
+  /// No description provided for @glossarySearchHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن مصطلح أو كلمة (مثال: المقارضة، SARL)'**
+  String get glossarySearchHint;
+
+  /// No description provided for @glossarySearchClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح البحث'**
+  String get glossarySearchClear;
+
+  /// No description provided for @glossaryAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get glossaryAll;
+
+  /// No description provided for @glossaryResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا توجد مصطلحات} =1{مصطلح واحد} =2{مصطلحان} few{{count} مصطلحات} many{{count} مصطلحا} other{{count} مصطلح}}'**
+  String glossaryResults(int count);
+
+  /// No description provided for @glossaryNoMatch.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم أجد هذا المصطلح في القائمة. يمكنك أن تسأل عنه في المحادثة.'**
+  String get glossaryNoMatch;
+
+  /// No description provided for @glossaryAskInChat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل عنه في المحادثة'**
+  String get glossaryAskInChat;
+
+  /// No description provided for @glossaryDisclaimer.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الشروح مبسّطة لتسهيل الفهم ولا تعوّض نص الفصل ولا استشارة محام أو خبير محاسب. عند الشك، يبقى نص الفصل هو المرجع.'**
+  String get glossaryDisclaimer;
+
+  /// No description provided for @termSimple.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشرح المبسّط'**
+  String get termSimple;
+
+  /// No description provided for @termExample.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال'**
+  String get termExample;
+
+  /// No description provided for @termRelated.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصطلحات قريبة'**
+  String get termRelated;
+
+  /// No description provided for @termFoundIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرد في {count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
+  String termFoundIn(int count);
+
+  /// No description provided for @termFoundInHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على الفصل لتقرأ نصّه كاملا.'**
+  String get termFoundInHint;
+
+  /// No description provided for @termShowAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض كل الفصول ({count})'**
+  String termShowAll(int count);
+
+  /// No description provided for @termNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا المصطلح غير موجود.'**
+  String get termNotFound;
+
+  /// No description provided for @termAsk.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل المساعد عن هذا المصطلح'**
+  String get termAsk;
+
+  /// No description provided for @termAskQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما معنى «{term}» وكيف يطبّق في حالتي؟'**
+  String termAskQuestion(String term);
+
+  /// No description provided for @articleTerms.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصطلحات في هذا الفصل'**
+  String get articleTerms;
+
+  /// No description provided for @articleTermsHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط على مصطلح لترى شرحه المبسّط.'**
+  String get articleTermsHint;
 }
 
 class _AppLocalizationsDelegate

@@ -60,6 +60,8 @@ jobs:
         run: pytest -q
       - name: FAQ answers match the article texts
         run: python ../tool/check_faq.py
+      - name: Glossary links match the article texts
+        run: python ../tool/check_glossary.py
 
   web:
     runs-on: ubuntu-latest

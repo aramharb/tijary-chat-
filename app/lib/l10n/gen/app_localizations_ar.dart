@@ -320,4 +320,103 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatAssistantName => 'المساعد القانوني';
+
+  @override
+  String get navGlossary => 'المصطلحات';
+
+  @override
+  String get glossaryTitle => 'المصطلحات المبسّطة';
+
+  @override
+  String get glossaryLoadError => 'تعذّر تحميل المصطلحات.';
+
+  @override
+  String glossaryIntro(int count, String date) {
+    return '$count مصطلحا قانونيا وماليا وإداريا من نصوص التطبيق، مشروحة بكلمات بسيطة. كل مصطلح يقودك إلى الفصول التي ورد فيها. الشروح كُتبت يدويا، لا يكتبها الذكاء الاصطناعي. آخر مراجعة: $date.';
+  }
+
+  @override
+  String get glossarySearchHint =>
+      'ابحث عن مصطلح أو كلمة (مثال: المقارضة، SARL)';
+
+  @override
+  String get glossarySearchClear => 'مسح البحث';
+
+  @override
+  String get glossaryAll => 'الكل';
+
+  @override
+  String glossaryResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مصطلح',
+      many: '$count مصطلحا',
+      few: '$count مصطلحات',
+      two: 'مصطلحان',
+      one: 'مصطلح واحد',
+      zero: 'لا توجد مصطلحات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get glossaryNoMatch =>
+      'لم أجد هذا المصطلح في القائمة. يمكنك أن تسأل عنه في المحادثة.';
+
+  @override
+  String get glossaryAskInChat => 'اسأل عنه في المحادثة';
+
+  @override
+  String get glossaryDisclaimer =>
+      'هذه الشروح مبسّطة لتسهيل الفهم ولا تعوّض نص الفصل ولا استشارة محام أو خبير محاسب. عند الشك، يبقى نص الفصل هو المرجع.';
+
+  @override
+  String get termSimple => 'الشرح المبسّط';
+
+  @override
+  String get termExample => 'مثال';
+
+  @override
+  String get termRelated => 'مصطلحات قريبة';
+
+  @override
+  String termFoundIn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فصل',
+      many: '$count فصلا',
+      few: '$count فصول',
+      two: 'فصلين',
+      one: 'فصل واحد',
+      zero: 'أي فصل',
+    );
+    return 'يرد في $_temp0';
+  }
+
+  @override
+  String get termFoundInHint => 'اضغط على الفصل لتقرأ نصّه كاملا.';
+
+  @override
+  String termShowAll(int count) {
+    return 'عرض كل الفصول ($count)';
+  }
+
+  @override
+  String get termNotFound => 'هذا المصطلح غير موجود.';
+
+  @override
+  String get termAsk => 'اسأل المساعد عن هذا المصطلح';
+
+  @override
+  String termAskQuestion(String term) {
+    return 'ما معنى «$term» وكيف يطبّق في حالتي؟';
+  }
+
+  @override
+  String get articleTerms => 'مصطلحات في هذا الفصل';
+
+  @override
+  String get articleTermsHint => 'اضغط على مصطلح لترى شرحه المبسّط.';
 }
