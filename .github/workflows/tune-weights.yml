@@ -8,9 +8,11 @@ on:
   push:
     branches: [main]
     paths:
-      - data/eval/questions.json
+      - data/eval/questions*.json
       - data/laws.json
       - tool/tune_weights.py
+      - tool/score_search.py
+      - server/app/keyword.py
       - server/app/retrieval.py
       - .github/workflows/tune-weights.yml
 
@@ -35,6 +37,10 @@ jobs:
         run: python tool/tune_weights.py --embedder local
       - name: Tune with the offline 3-gram index
         run: python tool/tune_weights.py --embedder hash
+      - name: Score the search on the everyday-wording questions (no tuning)
+        run: |
+          python tool/score_search.py --embedder local
+          python tool/score_search.py --embedder hash
       - uses: actions/upload-artifact@v4
         with:
           name: tune-weights-report
