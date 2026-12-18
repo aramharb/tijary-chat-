@@ -5,7 +5,8 @@ Each article is scored as  w_text * cos(question, text)
                          + w_section * cos(question, sectionExplanation)
 (server/app/retrieval.py). This script embeds the 500 test questions in
 data/eval/questions.json (each tied to the article that answers it), tries
-every weight mix on a grid (weights sum to 1), and scores each mix by:
+every weight mix on a grid (weights sum to 1) together with a keyword
+(BM25) score from server/app/keyword.py, and scores each mix by:
 
   recall@3  the right article is in the top 3 sent to the model (main goal)
   top-1     the right article is first
@@ -34,23 +35,36 @@ sys.path.insert(0, str(ROOT / "server"))
 
 from app.config import EMBEDDING_MODEL  # noqa: E402
 from app.embedder import HashEmbedder, SentenceTransformerEmbedder  # noqa: E402
-from app.retrieval import FIELDS, _normalize  # noqa: E402
+from app.keyword import KeywordIndex  # noqa: E402
+from app.retrieval import FIELDS, KEYWORD, KEYWORD_WEIGHT, _normalize  # noqa: E402
 
-FIELD_NAMES = [name for name, _ in FIELDS]
-OLD_WEIGHTS = (0.60, 0.25, 0.15)  # before tuning (web app)
-SERVER_WEIGHTS = tuple(w for _, w in FIELDS)  # what the server uses now
+FIELD_NAMES = [name for name, _ in FIELDS] + ["keyword"]
+OLD_WEIGHTS = (0.60, 0.25, 0.15, 0.0)  # before tuning (web app)
+SERVER_WEIGHTS = tuple(w for _, w in FIELDS) + (KEYWORD_WEIGHT,)  # what the server uses now
+# Keyword index variants tried (see server/app/keyword.py).
+VARIANTS = {
+    "words+titles": {"ngram": 0, "titles": True},
+    "words": {"ngram": 0, "titles": False},
+    "char3+titles": {"ngram": 3, "titles": True},
+    "char4+titles": {"ngram": 4, "titles": True},
+}
 
 
 def field_similarities(embedder, articles, questions):
     """sims[f] is a (questions x articles) cosine matrix for field f."""
     q = _normalize(np.asarray(embedder.encode([x["question"] for x in questions]), dtype=np.float32))
     sims = []
-    for name in FIELD_NAMES:
+    for name, _ in FIELDS:
         texts = [a.get(name) or "" for a in articles]
         m = _normalize(np.asarray(embedder.encode(texts), dtype=np.float32))
         m[[i for i, t in enumerate(texts) if not t.strip()]] = 0.0  # as the server does
         sims.append(q @ m.T)
     return np.stack(sims)  # (3, Q, A)
+
+
+def keyword_scores(articles, questions, options):
+    index = KeywordIndex(articles, **options)
+    return np.stack([index.scores(x["question"]) for x in questions])  # (Q, A)
 
 
 def ranks(sims, weights, gold):
@@ -70,10 +84,12 @@ def metrics(r):
 
 
 def grid(step):
+    """Every (text, chapter, section, keyword) mix on the grid, summing to 1."""
     n = round(1 / step)
     for i in range(n + 1):
         for j in range(n + 1 - i):
-            yield (round(i * step, 4), round(j * step, 4), round((n - i - j) * step, 4))
+            for k in range(n + 1 - i - j):
+                yield tuple(round(x * step, 4) for x in (i, j, k, n - i - j - k))
 
 
 def key(m):
@@ -97,15 +113,30 @@ def main():
 
     embedder = SentenceTransformerEmbedder(EMBEDDING_MODEL) if args.embedder == "local" else HashEmbedder()
     t0 = time.time()
-    sims = field_similarities(embedder, articles, questions)
+    semantic = field_similarities(embedder, articles, questions)
     embed_s = time.time() - t0
+    all_q = np.ones(len(questions), dtype=bool)
 
-    def score(w, mask):
+    by_variant, results = {}, []
+    for vname, options in VARIANTS.items():
+        sims = np.concatenate([semantic, keyword_scores(articles, questions, options)[None]])
+        by_variant[vname] = sims
+        for w in grid(args.step):
+            m = metrics(ranks(sims[:, train], w, gold[train]))
+            results.append({"variant": vname, "weights": w, "train": m})
+    results.sort(key=lambda r: key(r["train"]), reverse=True)
+    best_variant, best = results[0]["variant"], results[0]["weights"]
+    server_variant = next(n for n, o in VARIANTS.items() if o == KEYWORD) if KEYWORD in VARIANTS.values() else best_variant
+
+    def score(w, mask, variant=None):
+        sims = by_variant[variant or best_variant]
         return metrics(ranks(sims[:, mask], w, gold[mask]))
 
-    results = [{"weights": w, "train": score(w, train)} for w in grid(args.step)]
-    results.sort(key=lambda r: key(r["train"]), reverse=True)
-    best = results[0]["weights"]
+    best_per_variant = {}
+    for r in results:
+        best_per_variant.setdefault(r["variant"], r)
+    no_keyword = max((r for r in results if r["weights"][3] == 0 and r["variant"] == best_variant),
+                     key=lambda r: key(r["train"]))["weights"]
 
     report = {
         "embedder": embedder.name,
@@ -117,30 +148,34 @@ def main():
         "mixes_tried": len(results),
         "embed_seconds": round(embed_s, 1),
         "old": {"weights": OLD_WEIGHTS, "train": score(OLD_WEIGHTS, train),
-                "test": score(OLD_WEIGHTS, ~train), "all": score(OLD_WEIGHTS, train | ~train)},
-        "server": {"weights": SERVER_WEIGHTS, "test": score(SERVER_WEIGHTS, ~train),
-                   "all": score(SERVER_WEIGHTS, train | ~train)},
-        "best": {"weights": best, "train": score(best, train),
-                 "test": score(best, ~train), "all": score(best, train | ~train)},
-        "single_field": {n: score(w, train | ~train) for n, w in
-                         zip(FIELD_NAMES, [(1, 0, 0), (0, 1, 0), (0, 0, 1)])},
+                "test": score(OLD_WEIGHTS, ~train), "all": score(OLD_WEIGHTS, all_q)},
+        "server": {"weights": SERVER_WEIGHTS, "variant": server_variant,
+                   "test": score(SERVER_WEIGHTS, ~train, server_variant),
+                   "all": score(SERVER_WEIGHTS, all_q, server_variant)},
+        "no_keyword": {"weights": no_keyword, "test": score(no_keyword, ~train), "all": score(no_keyword, all_q)},
+        "best": {"weights": best, "variant": best_variant, "keyword": VARIANTS[best_variant],
+                 "train": score(best, train), "test": score(best, ~train), "all": score(best, all_q)},
+        "best_per_variant": {n: {"weights": r["weights"], "train": r["train"], "test": score(r["weights"], ~train, n)}
+                             for n, r in best_per_variant.items()},
+        "single_field": {n: score(w, all_q) for n, w in
+                         zip(FIELD_NAMES, [(1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)])},
         "top10_on_train": results[:10],
     }
     out = Path(args.out or ROOT / "data" / "eval" / f"report-{args.embedder}.json")
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
-    for name in ("old", "server", "best"):
+    for name in ("old", "server", "no_keyword", "best"):
         r = report[name]
-        line = (f"{name} weights {tuple(r['weights'])}: test recall@3 {r['test']['recall3']}, "
+        line = (f"{name} {r.get('variant', '')} weights {tuple(r['weights'])}: test recall@3 {r['test']['recall3']}, "
                 f"top-1 {r['test']['top1']}, MRR {r['test']['mrr']} | all 500 recall@3 "
                 f"{r['all']['recall3']}, top-1 {r['all']['top1']}, MRR {r['all']['mrr']}")
         print(line)
         if os.environ.get("GITHUB_ACTIONS"):
             print(f"::notice title={args.embedder} {name}::{line}")
     if os.environ.get("GITHUB_ACTIONS"):
-        top = "; ".join(f"{r['weights']} r3 {r['train']['recall3']} mrr {r['train']['mrr']}"
-                        for r in results[:8])
-        print(f"::notice title={args.embedder} top8 train::{top}")
+        top = "; ".join(f"{n} {r['weights']} train r3 {r['train']['recall3']} test r3 {r['test']['recall3']}"
+                        for n, r in report["best_per_variant"].items())
+        print(f"::notice title={args.embedder} per variant::{top}")
         single = "; ".join(f"{n} r3 {m['recall3']} top1 {m['top1']}" for n, m in report["single_field"].items())
         print(f"::notice title={args.embedder} single fields::{single}")
     print(f"report: {out}")

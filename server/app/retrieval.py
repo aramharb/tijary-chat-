@@ -1,8 +1,10 @@
 """Weighted cosine retrieval over three fields of each article.
 
-Weights: 0.80 legal text, 0.20 chapter explanation, 0.00 section explanation.
-Tuned on 500 test questions with tool/tune_weights.py (the web app used
-0.60 / 0.25 / 0.15); rerun it after changing the data or the model.
+Score = 0.45 legal text + 0.20 chapter explanation + 0.00 section explanation
+(cosines) + 0.35 keyword match (BM25 on character 3-grams of the text and its
+chapter and section titles, keyword.py). Tuned on 500 test questions with
+tool/tune_weights.py (the web app used 0.60 / 0.25 / 0.15 with no keywords);
+rerun it after changing the data or the model.
 
 Several embedders can back the search, in order (local model, free remote
 APIs, then the offline 3-gram index). Each one has its own article vectors,
@@ -23,10 +25,14 @@ from pathlib import Path
 import numpy as np
 
 from .embedder import Embedder
+from .keyword import KeywordIndex
 
 log = logging.getLogger("legal_chatbot.retrieval")
 
-FIELDS = (("text", 0.80), ("chapterExplanation", 0.20), ("sectionExplanation", 0.0))
+FIELDS = (("text", 0.45), ("chapterExplanation", 0.20), ("sectionExplanation", 0.0))
+# Keyword (BM25) score added to the cosines; see keyword.py.
+KEYWORD_WEIGHT = 0.35
+KEYWORD = {"ngram": 3, "titles": True}
 FAILED_BACKEND_REST_S = 120.0
 
 
@@ -63,6 +69,7 @@ class Retriever:
         self._data_hash = hashlib.sha256(
             json.dumps(self.articles, ensure_ascii=False, sort_keys=True).encode()
         ).hexdigest()
+        self.keywords = KeywordIndex(articles, **KEYWORD)
         self.last_backend: str | None = None
         if warm:
             # Build the first backend that works now, so the first question is fast.
@@ -158,6 +165,8 @@ class Retriever:
             scores = np.zeros(len(self.articles), dtype=np.float32)
             for name, weight in FIELDS:
                 scores += weight * (matrices[name] @ q)
+            if KEYWORD_WEIGHT:
+                scores += KEYWORD_WEIGHT * self.keywords.scores(query)
             order = np.argsort(-scores, kind="stable")[:top_k]
             self.last_backend = b.embedder.name
             return [(self.articles[i], float(scores[i])) for i in order]

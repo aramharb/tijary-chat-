@@ -1,7 +1,5 @@
 import json
 
-import numpy as np
-
 from app.config import Config
 from app.data import load_articles
 from app.embedder import HashEmbedder
@@ -78,28 +76,36 @@ def test_prompt_names_the_law_and_its_title():
     assert "العسكري" not in content
 
 
-def _recall_at_3(articles, questions, weights):
-    emb = HashEmbedder()
-    pos = {a["id"]: i for i, a in enumerate(articles)}
-    q = emb.encode([x["question"] for x in questions])
-    q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)
-    scores = np.zeros((len(questions), len(articles)), dtype=np.float32)
-    for (name, _), w in zip(FIELDS, weights):
-        m = emb.encode([a.get(name) or "" for a in articles])
-        m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
-        scores += w * (q @ m.T)
-    gold = np.array([pos[x["articleId"]] for x in questions])
-    right = scores[np.arange(len(gold)), gold][:, None]
-    return float(((scores > right).sum(axis=1) < 3).mean())
+
+def _recall_at_3(articles, questions, tmp_path):
+    r = Retriever(articles, HashEmbedder(), tmp_path)
+    hits = 0
+    for x in questions:
+        hits += any(a["id"] == x["articleId"] for a, _ in r.search(x["question"], 3))
+    return hits / len(questions)
 
 
-def test_eval_set_and_tuned_weights():
+def test_eval_set_and_tuned_weights(tmp_path, monkeypatch):
+    from app import retrieval
+
     articles = load_articles(Config().laws_path)
     questions = json.loads((Config().laws_path.parent / "eval" / "questions.json").read_text(encoding="utf-8"))
     ids = {a["id"] for a in articles}
     assert len(questions) == 500
     assert all(x["articleId"] in ids for x in questions)
     assert {x["split"] for x in questions} == {"train", "test"}
-    assert abs(sum(w for _, w in FIELDS) - 1.0) < 1e-6
-    tuned = _recall_at_3(articles, questions, [w for _, w in FIELDS])
-    assert tuned > _recall_at_3(articles, questions, [0.60, 0.25, 0.15])
+    assert abs(sum(w for _, w in FIELDS) + retrieval.KEYWORD_WEIGHT - 1.0) < 1e-6
+    tuned = _recall_at_3(articles, questions, tmp_path / "a")
+    monkeypatch.setattr(retrieval, "FIELDS", (("text", 0.60), ("chapterExplanation", 0.25), ("sectionExplanation", 0.15)))
+    monkeypatch.setattr(retrieval, "KEYWORD_WEIGHT", 0.0)
+    old = _recall_at_3(articles, questions, tmp_path / "b")
+    assert tuned > old + 0.2
+
+
+def test_keyword_index_reads_latin_company_forms():
+    from app.keyword import KeywordIndex
+
+    articles = load_articles(Config().laws_path)
+    scores = KeywordIndex(articles, ngram=3).scores("شركة SARL")
+    best = articles[int(scores.argmax())]
+    assert "محدودة" in (best.get("chapter") or "") + (best.get("section") or "") + best["text"]
