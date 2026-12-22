@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_chatbot/app/app.dart';
 import 'package:legal_chatbot/core/prefs.dart';
+import 'package:legal_chatbot/features/chat/data/chat_api.dart';
 import 'package:legal_chatbot/features/chat/data/fake_chat_api.dart';
 import 'package:legal_chatbot/features/chat/presentation/chat_notifier.dart';
 import 'package:legal_chatbot/features/faq/data/faq_repository.dart';
@@ -84,6 +85,7 @@ Future<void> pumpApp(
   ThemeMode themeMode = ThemeMode.light,
   Map<String, Object> prefs = const {},
   Duration wordDelay = Duration.zero,
+  ChatApi? chatApi,
   List<Override> overrides = const [],
 }) async {
   tester.view
@@ -107,7 +109,7 @@ Future<void> pumpApp(
           MemoryGlossaryRepository(loadGlossary()),
         ),
         chatApiProvider.overrideWithValue(
-          FakeChatApi(() async => articles, wordDelay: wordDelay),
+          chatApi ?? FakeChatApi(() async => articles, wordDelay: wordDelay),
         ),
         ...overrides,
       ],

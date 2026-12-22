@@ -384,6 +384,8 @@ class Retriever:
                 raise ValueError("embedder returned the wrong shape")
             if b.vectors and m.shape[1] != len(next(iter(b.vectors.values()))):
                 b.vectors = {}  # the model changed under the same name: start over
+                if path := self._progress_path(b.embedder):
+                    path.unlink(missing_ok=True)
                 raise ValueError("vectors of different sizes")
             failures = 0
             b.vectors.update(zip(batch, m))
