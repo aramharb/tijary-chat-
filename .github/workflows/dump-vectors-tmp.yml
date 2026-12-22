@@ -1,0 +1,25 @@
+name: dump-vectors-tmp
+on:
+  pull_request:
+    paths: [tool/dump_vectors_tmp.py]
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-paraphrase-multilingual-mpnet-base-v2
+      - run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r server/requirements.txt
+          git fetch -q --depth 1 origin claude/project-thread-turi9h
+          git show FETCH_HEAD:data/laws.json > /tmp/laws2.json
+          git show FETCH_HEAD:data/eval/questions-new-laws.json > /tmp/new.json
+          python tool/dump_vectors_tmp.py
+      - uses: actions/upload-artifact@v4
+        with: {name: vectors, path: vectors.npz}
