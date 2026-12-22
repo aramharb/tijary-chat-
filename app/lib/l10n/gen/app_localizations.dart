@@ -295,6 +295,42 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{لا توجد فصول} =1{فصل واحد} =2{فصلان} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
   String lawsCount(int count);
 
+  /// No description provided for @lawsResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا توجد نتائج} =1{نتيجة واحدة} =2{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}'**
+  String lawsResults(int count);
+
+  /// No description provided for @lawVersion.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخة النص: {version}'**
+  String lawVersion(String version);
+
+  /// No description provided for @lawLastChecked.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر تحقّق من التنقيحات: {date}'**
+  String lawLastChecked(String date);
+
+  /// No description provided for @articleAmendedBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نُقّح بمقتضى {text}'**
+  String articleAmendedBy(String text);
+
+  /// No description provided for @licenceConditionsMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتوفر لدينا النص المحيّن لشروط هذا الترخيص. يُرجى مراجعة الرائد الرسمي عدد 43 لسنة 2022.'**
+  String get licenceConditionsMissing;
+
+  /// No description provided for @licenceListIncomplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد.'**
+  String get licenceListIncomplete;
+
   /// No description provided for @lawsEmpty.
   ///
   /// In ar, this message translates to:

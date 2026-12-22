@@ -4,8 +4,16 @@ import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 
 /// All articles, loaded once from the app bundle.
-final articlesProvider = FutureProvider<List<Article>>(
-  (ref) => ref.watch(lawsRepositoryProvider).loadAll(),
+final articlesProvider = FutureProvider<List<Article>>((ref) async {
+  final articles = await ref.watch(lawsRepositoryProvider).loadAll();
+  prepareSearch(articles);
+  return articles;
+});
+
+final _articlesByIdProvider = Provider<AsyncValue<Map<int, Article>>>(
+  (ref) => ref
+      .watch(articlesProvider)
+      .whenData((all) => {for (final a in all) a.id: a}),
 );
 
 /// One article by id, or null when it does not exist.
@@ -13,9 +21,7 @@ final articleByIdProvider = Provider.family<AsyncValue<Article?>, int>((
   ref,
   id,
 ) {
-  return ref
-      .watch(articlesProvider)
-      .whenData((all) => all.where((a) => a.id == id).firstOrNull);
+  return ref.watch(_articlesByIdProvider).whenData((all) => all[id]);
 });
 
 /// What the person typed and picked on the Laws screen.

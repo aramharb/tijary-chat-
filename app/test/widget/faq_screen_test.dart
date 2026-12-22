@@ -39,7 +39,7 @@ void main() {
     await _openFaq(tester);
     expect(find.byType(FaqScreen), findsOneWidget);
     expect(find.byKey(const Key('faq.how')), findsOneWidget);
-    expect(find.textContaining('221 فصل'), findsOneWidget);
+    expect(find.textContaining('1442 فصل'), findsOneWidget);
     expect(find.byKey(const Key('faq.verifiedNote')), findsOneWidget);
     expect(
       find.byKey(const Key('faq.item.sarl-partners-count')),

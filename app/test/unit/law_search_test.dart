@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_chatbot/core/arabic_text.dart';
+import 'package:legal_chatbot/features/laws/domain/article.dart';
 import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 
 import '../support/fixtures.dart';
@@ -7,9 +8,9 @@ import '../support/fixtures.dart';
 void main() {
   final articles = loadArticles();
 
-  test('221 articles with unique ids, each with its law and source', () {
-    expect(articles, hasLength(221));
-    expect(articles.map((a) => a.id).toSet(), hasLength(221));
+  test('1442 articles with unique ids, each with its law and source', () {
+    expect(articles, hasLength(1442));
+    expect(articles.map((a) => a.id).toSet(), hasLength(1442));
     expect(articles.every((a) => a.law != null && a.lawTitle != null), isTrue);
     expect(
       articles.every((a) => a.source?.startsWith('https://') ?? false),
@@ -17,11 +18,15 @@ void main() {
     );
   });
 
-  test('filter groups are the three laws, in order', () {
+  test('filter groups are the seven laws, in order', () {
     expect(chaptersOf(articles), [
       'قانون الاستثمار',
       'قانون المؤسسات الناشئة',
       'مجلة الشركات التجارية',
+      'قانون السجل الوطني للمؤسسات',
+      'مرسوم المبادر الذاتي',
+      'أمر الأنشطة الخاضعة لترخيص',
+      'المجلة التجارية',
     ]);
   });
 
@@ -52,11 +57,39 @@ void main() {
     expect(hits.every((a) => a.group == chapter), isTrue);
   });
 
+  test('annex licences are found by their label and carry their notes', () {
+    final hit = searchArticles(
+      articles,
+      query: 'النشاط عدد 32 بالملحق عدد 1',
+    ).first;
+    expect(hit.article, 'النشاط عدد 32 بالملحق عدد 1');
+    expect(hit.notes, [ArticleNote.licenceConditionsMissing]);
+    expect(hit.amendedBy, contains('317 لسنة 2022'));
+  });
+
+  test('the check date is missing where no check is known', () {
+    final dates = {for (final a in articles) a.law: a.lastChecked};
+    expect(dates['قانون الاستثمار'], isNull);
+    expect(dates['قانون المؤسسات الناشئة'], isNull);
+    expect(dates.values.nonNulls.toSet(), {'2026-12-22'});
+  });
+
+  test('unknown notes and missing fields are ignored', () {
+    final a = Article.fromJson(const {
+      'id': 1,
+      'article': 'الفصل 1',
+      'text': 'نص',
+      'notes': ['later'],
+    });
+    expect(a.notes, isEmpty);
+    expect(a.version ?? a.amendedBy ?? a.lastChecked, isNull);
+  });
+
   test('a search with no match is empty', () {
     expect(searchArticles(articles, query: 'xyzxyz'), isEmpty);
   });
 
-  test('search over 221 articles stays under 100 ms', () {
+  test('search over all articles stays under 100 ms', () {
     final watch = Stopwatch()..start();
     for (var i = 0; i < 10; i++) {
       searchArticles(articles, query: 'الشركة ذات المسؤولية المحدودة');

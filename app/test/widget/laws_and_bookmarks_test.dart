@@ -9,22 +9,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('laws list shows all 221 articles and the 3 laws', (
-    tester,
-  ) async {
+  testWidgets('laws list shows all entries and the 7 laws', (tester) async {
     await pumpApp(tester);
     await openLaws(tester);
-    expect(find.text('221 فصلا'), findsOneWidget);
+    expect(find.text('1442 نتيجة'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('laws.chapter.2')),
+      find.byKey(const Key('laws.chapter.6')),
       300,
       scrollable: find.descendant(
         of: find.byKey(const Key('laws.chapters')),
         matching: find.byType(Scrollable),
       ),
     );
-    expect(find.byKey(const Key('laws.chapter.2')), findsOneWidget);
-    expect(find.byKey(const Key('laws.chapter.3')), findsNothing);
+    expect(find.byKey(const Key('laws.chapter.6')), findsOneWidget);
+    expect(find.byKey(const Key('laws.chapter.7')), findsNothing);
   });
 
   testWidgets('search narrows the list and shows empty state', (tester) async {
@@ -33,7 +31,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('laws.search')), 'الوكيل');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.list')), findsOneWidget);
-    expect(find.text('221 فصلا'), findsNothing);
+    expect(find.text('1442 نتيجة'), findsNothing);
     await tester.enterText(find.byKey(const Key('laws.search')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.empty')), findsOneWidget);
@@ -46,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('laws.chapter.0')));
     await tester.pumpAndSettle();
-    expect(find.text('221 فصلا'), findsNothing);
+    expect(find.text('1442 نتيجة'), findsNothing);
   });
 
   testWidgets('bookmark an article and find it in Bookmarks', (tester) async {
@@ -62,6 +60,48 @@ void main() {
     await tester.tap(find.byKey(const Key('nav.bookmarks')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.article.1')), findsOneWidget);
+  });
+
+  testWidgets('an annex licence opens, shows what is missing, and is saved', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openLaws(tester);
+    await tester.enterText(
+      find.byKey(const Key('laws.search')),
+      'فتح مكاتب صرف',
+    );
+    await tester.pumpAndSettle();
+    final tile = find.descendant(
+      of: find.byKey(const Key('laws.list')),
+      matching: find.text('النشاط عدد 32 بالملحق عدد 1'),
+    );
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('article.note.licenceConditionsMissing')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('article.amendedBy')), findsOneWidget);
+    expect(find.byKey(const Key('article.version')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('article.lastChecked'))).data,
+      'آخر تحقّق من التنقيحات: 22 ديسمبر 2026',
+    );
+    await tester.tap(find.byKey(const Key('article.bookmark')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav.bookmarks')));
+    await tester.pumpAndSettle();
+    expect(find.text('النشاط عدد 32 بالملحق عدد 1'), findsOneWidget);
+  });
+
+  testWidgets('no check date is shown when none is known', (tester) async {
+    await pumpApp(tester);
+    await openLaws(tester);
+    await tester.tap(find.byKey(const Key('laws.article.1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('article.version')), findsOneWidget);
+    expect(find.byKey(const Key('article.lastChecked')), findsNothing);
   });
 
   testWidgets('"ask about this article" fills the chat box', (tester) async {

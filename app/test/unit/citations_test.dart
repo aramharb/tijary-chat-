@@ -36,6 +36,55 @@ void main() {
       expect(parts.whereType<CitationPart>(), isEmpty);
     });
 
+    test('الفصل 410 does not match inside a longer label', () {
+      const code = 'المجلة التجارية';
+      const plain = Source(id: 1, article: 'الفصل 410', law: code);
+      const seventh = Source(id: 2, article: 'الفصل 410 سابعا', law: code);
+      for (final text in [
+        'الفصل 410 مكرر',
+        'الفصل 410 مُكرّر من المجلة',
+        'الفصل 410 (مكرر)',
+        'الفصل 410 سابعا مكرر من المجلة التجارية',
+      ]) {
+        final parts = parseAnswer(text, [plain, seventh]);
+        expect(parts.whereType<CitationPart>(), isEmpty, reason: text);
+        expect(answerContextFor(text, plain), isEmpty, reason: text);
+      }
+      final parts = parseAnswer(
+        'الفصل 410 سابعا مكرر ثم الفصل 410 سابعا ثم الفصل 410 من المجلة',
+        [
+          plain,
+          seventh,
+          const Source(id: 3, article: 'الفصل 410 سابعا مكرر', law: code),
+        ],
+      );
+      expect(parts.whereType<CitationPart>().map((c) => c.source.id), [
+        3,
+        2,
+        1,
+      ]);
+    });
+
+    test('annex licences are linked by their whole label', () {
+      const law = 'أمر الأنشطة الخاضعة لترخيص';
+      const one = Source(
+        id: 1,
+        article: 'النشاط عدد 3 بالملحق عدد 1',
+        law: law,
+      );
+      const bis = Source(
+        id: 2,
+        article: 'النشاط عدد 19 مكرر بالملحق عدد 1',
+        law: law,
+      );
+      final parts = parseAnswer(
+        '**النشاط عدد 3 بالملحق عدد 1 من $law** و'
+        'النشاط عدد 19 مكرر بالملحق عدد 1، لا النشاط عدد 3 بالملحق عدد 12.',
+        [one, bis],
+      );
+      expect(parts.whereType<CitationPart>().map((c) => c.source.id), [1, 2]);
+    });
+
     test('a shared bare label is left alone, full citations still match', () {
       const other = Source(id: 300, article: 'الفصل 97', law: 'قانون آخر');
       final parts = parseAnswer(

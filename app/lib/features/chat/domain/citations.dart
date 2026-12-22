@@ -1,3 +1,4 @@
+import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 
 /// A piece of an answer: plain text, bold text, or a reference to one of the
@@ -49,9 +50,7 @@ List<AnswerPart> _citations(
       if (at < 0) return;
       final end = at + needle.length;
       from = end;
-      // "الفصل 9" must not match inside "الفصل 97".
-      final nextIsDigit = end < text.length && _isDigit(text.codeUnitAt(end));
-      if (!nextIsDigit && !taken(at, end)) {
+      if (!_labelGoesOn(text, end) && !taken(at, end)) {
         matches.add((start: at, end: end, source: source));
       }
     }
@@ -82,6 +81,33 @@ List<AnswerPart> _citations(
   return parts;
 }
 
+/// Whether the article label that seems to stop at [end] is really longer:
+/// "الفصل 9" is not the article named in "الفصل 97", and "الفصل 410" is not the
+/// one named in "الفصل 410 مكرر" or "الفصل 410 سابعا مكرر".
+bool _labelGoesOn(String text, int end) {
+  if (end >= text.length) return false;
+  if (_isDigit(text.codeUnitAt(end))) return true;
+  final next = _nextWord.matchAsPrefix(text, end);
+  return next != null && _labelSuffixes.contains(foldArabic(next.group(1)!));
+}
+
+final _nextWord = RegExp('[\\s(\u00A0]+([\u0621-\u0652]+)');
+
+/// Words that come after the number in an article's label.
+const _labelSuffixes = {
+  'مكرر',
+  'مكررا',
+  'ثانيا',
+  'ثالثا',
+  'رابعا',
+  'خامسا',
+  'سادسا',
+  'سابعا',
+  'ثامنا',
+  'تاسعا',
+  'عاشرا',
+};
+
 bool _isDigit(int c) => (c >= 0x30 && c <= 0x39) || (c >= 0x660 && c <= 0x669);
 
 /// The lines of [answer] that mention [source]: what the answer took from it.
@@ -95,11 +121,14 @@ String answerContextFor(String answer, Source source) {
 }
 
 bool _mentions(String line, Source source) {
-  if (source.law != null && line.contains(source.citation)) return true;
-  final at = line.indexOf(source.article);
-  if (at < 0) return false;
-  final end = at + source.article.length;
-  return end >= line.length || !_isDigit(line.codeUnitAt(end));
+  // The label alone is enough: the full citation starts with it.
+  var at = line.indexOf(source.article);
+  while (at >= 0) {
+    final end = at + source.article.length;
+    if (!_labelGoesOn(line, end)) return true;
+    at = line.indexOf(source.article, end);
+  }
+  return false;
 }
 
 /// Where the passage an answer drew on sits in an article's text.

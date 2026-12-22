@@ -132,6 +132,44 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String lawsResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة',
+      many: '$count نتيجة',
+      few: '$count نتائج',
+      two: 'نتيجتان',
+      one: 'نتيجة واحدة',
+      zero: 'لا توجد نتائج',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lawVersion(String version) {
+    return 'نسخة النص: $version';
+  }
+
+  @override
+  String lawLastChecked(String date) {
+    return 'آخر تحقّق من التنقيحات: $date';
+  }
+
+  @override
+  String articleAmendedBy(String text) {
+    return 'نُقّح بمقتضى $text';
+  }
+
+  @override
+  String get licenceConditionsMissing =>
+      'لم يتوفر لدينا النص المحيّن لشروط هذا الترخيص. يُرجى مراجعة الرائد الرسمي عدد 43 لسنة 2022.';
+
+  @override
+  String get licenceListIncomplete =>
+      'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد.';
+
+  @override
   String get lawsEmpty => 'لا توجد نتائج لهذا البحث.';
 
   @override

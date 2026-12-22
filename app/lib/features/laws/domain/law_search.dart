@@ -1,6 +1,26 @@
 import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 
+/// The folded words of each article, kept after the first search: folding
+/// every text again at each key press would be too slow for all the laws.
+final _haystacks = Expando<String>('folded article');
+
+String _haystack(Article a) => _haystacks[a] ??= foldArabic(
+  [
+    a.article,
+    a.law ?? '',
+    a.chapter ?? '',
+    a.section ?? '',
+    a.text,
+    a.chapterExplanation ?? '',
+    a.sectionExplanation ?? '',
+  ].join(' '),
+);
+
+/// Folds the words of [articles] now, so the first search is as fast as the
+/// others.
+void prepareSearch(List<Article> articles) => articles.forEach(_haystack);
+
 /// Filter groups (laws, or chapters for a single-law dataset) in the order
 /// they first appear. Articles without one are left out.
 List<String> chaptersOf(List<Article> articles) {
@@ -28,17 +48,7 @@ List<Article> searchArticles(
       .where((a) {
         if (chapter != null && a.group != chapter) return false;
         if (words.isEmpty) return true;
-        final haystack = foldArabic(
-          [
-            a.article,
-            a.law ?? '',
-            a.chapter ?? '',
-            a.section ?? '',
-            a.text,
-            a.chapterExplanation ?? '',
-            a.sectionExplanation ?? '',
-          ].join(' '),
-        );
+        final haystack = _haystack(a);
         return words.every(haystack.contains);
       })
       .toList(growable: false);

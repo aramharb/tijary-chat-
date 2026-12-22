@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:legal_chatbot/app/routes.dart';
 import 'package:legal_chatbot/features/bookmarks/presentation/bookmarks_notifier.dart';
 import 'package:legal_chatbot/features/glossary/presentation/glossary_providers.dart';
@@ -65,6 +66,8 @@ class _ArticleBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _ArticleHeader(article: article, chapter: chapter),
+        const SizedBox(height: 12),
+        _VersionInfo(article: article),
         const SizedBox(height: 16),
         _Field(label: l10n.articleText, value: article.text, emphasis: true),
         _ArticleTerms(articleId: article.id),
@@ -108,6 +111,95 @@ class _ArticleBody extends StatelessWidget {
           label: Text(l10n.articleAsk),
         ),
       ],
+    );
+  }
+}
+
+/// Which version of the law this is, when it was last checked, what amended the
+/// article, and what is missing. Kept apart from the law text.
+class _VersionInfo extends StatelessWidget {
+  const _VersionInfo({required this.article});
+
+  final Article article;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        for (final note in article.notes)
+          _NoteCard(
+            key: Key('article.note.${note.name}'),
+            text: switch (note) {
+              ArticleNote.licenceConditionsMissing =>
+                l10n.licenceConditionsMissing,
+              ArticleNote.licenceListIncomplete => l10n.licenceListIncomplete,
+            },
+          ),
+        if (article.amendedBy case final text?)
+          Text(
+            l10n.articleAmendedBy(text),
+            key: const Key('article.amendedBy'),
+            style: small,
+          ),
+        if (article.version case final version?)
+          Text(
+            l10n.lawVersion(version),
+            key: const Key('article.version'),
+            style: small,
+          ),
+        if (DateTime.tryParse(article.lastChecked ?? '') case final date?)
+          Text(
+            // Digits as in the law texts; DateFormat would write "٢٢" in Arabic.
+            l10n.lawLastChecked(
+              '${date.day} ${DateFormat.MMMM(l10n.localeName).format(date)} '
+              '${date.year}',
+            ),
+            key: const Key('article.lastChecked'),
+            style: small,
+          ),
+      ],
+    );
+  }
+}
+
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: AppShapes.of(context).mediumRadius,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(Icons.info_outline, size: 20, color: scheme.onTertiaryContainer),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onTertiaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
