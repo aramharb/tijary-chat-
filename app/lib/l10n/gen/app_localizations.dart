@@ -337,6 +337,12 @@ abstract class AppLocalizations {
   /// **'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد. ولم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.'**
   String get licenceListIncomplete;
 
+  /// No description provided for @licenceAnnex1Incomplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'قائمة تراخيص الملحق عدد 1 غير كاملة: لم نُدرج الترخيص عدد 38، لأن تنقيح سنة 2022 حذفه في بعض الحالات فقط. ونعرض عناوين التراخيص عدد 32 و19 مكرر و49 مكرر دون شروطها الجديدة، لأن نصها لم يتوفر لدينا.'**
+  String get licenceAnnex1Incomplete;
+
   /// No description provided for @lawsEmpty.
   ///
   /// In ar, this message translates to:
@@ -766,19 +772,37 @@ abstract class AppLocalizations {
   /// No description provided for @termFoundIn.
   ///
   /// In ar, this message translates to:
-  /// **'يرد في {count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
-  String termFoundIn(int count);
+  /// **'يرد في {entries}'**
+  String termFoundIn(String entries);
+
+  /// No description provided for @termInBoth.
+  ///
+  /// In ar, this message translates to:
+  /// **'{articles} و{licences}'**
+  String termInBoth(String articles, String licences);
+
+  /// No description provided for @termInArticles.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
+  String termInArticles(int count);
+
+  /// No description provided for @termInLicences.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أي ترخيص} =1{ترخيص واحد} =2{ترخيصين} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}'**
+  String termInLicences(int count);
 
   /// No description provided for @termFoundInHint.
   ///
   /// In ar, this message translates to:
-  /// **'اضغط على الفصل لتقرأ نصّه كاملا.'**
+  /// **'اضغط على أي عنصر من القائمة لتقرأ نصّه كاملا.'**
   String get termFoundInHint;
 
   /// No description provided for @termShowAll.
   ///
   /// In ar, this message translates to:
-  /// **'عرض كل الفصول ({count})'**
+  /// **'عرض الكل ({count})'**
   String termShowAll(int count);
 
   /// No description provided for @termNotFound.

@@ -76,17 +76,22 @@ class ArticleNumberBadge extends StatelessWidget {
 
   static const double _side = 44;
 
-  /// Room for a number of three digits at text scale 1.0.
-  static const double _numberWidth = 34;
+  /// Width of a number of three digits, with room to spare, as a share of its
+  /// font size.
+  static const double _widthPerFontSize = 34 / 16;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final side = math.max(
-      _side,
-      MediaQuery.textScalerOf(context).scale(_numberWidth),
+    final style = theme.textTheme.titleMedium?.copyWith(
+      color: scheme.onPrimaryContainer,
     );
+    // Scale the font size, not the width: from Android 14 on, large sizes grow
+    // less than small ones.
+    final fontSize = MediaQuery.textScalerOf(context)
+        .scale(style?.fontSize ?? 16);
+    final side = math.max(_side, fontSize * _widthPerFontSize);
     final number = RegExp(r'\d+').firstMatch(article.article)?.group(0) ?? '§';
     return Container(
       width: side,
@@ -96,12 +101,7 @@ class ArticleNumberBadge extends StatelessWidget {
         color: scheme.primaryContainer,
         borderRadius: AppShapes.of(context).smallRadius,
       ),
-      child: Text(
-        number,
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: scheme.onPrimaryContainer,
-        ),
-      ),
+      child: Text(number, style: style),
     );
   }
 }

@@ -185,6 +185,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد. ولم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.';
 
   @override
+  String get licenceAnnex1Incomplete =>
+      'قائمة تراخيص الملحق عدد 1 غير كاملة: لم نُدرج الترخيص عدد 38، لأن تنقيح سنة 2022 حذفه في بعض الحالات فقط. ونعرض عناوين التراخيص عدد 32 و19 مكرر و49 مكرر دون شروطها الجديدة، لأن نصها لم يتوفر لدينا.';
+
+  @override
   String get lawsEmpty => 'لا توجد نتائج لهذا البحث.';
 
   @override
@@ -439,7 +443,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get termRelated => 'مصطلحات قريبة';
 
   @override
-  String termFoundIn(int count) {
+  String termFoundIn(String entries) {
+    return 'يرد في $entries';
+  }
+
+  @override
+  String termInBoth(String articles, String licences) {
+    return '$articles و$licences';
+  }
+
+  @override
+  String termInArticles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -450,15 +464,30 @@ class AppLocalizationsAr extends AppLocalizations {
       one: 'فصل واحد',
       zero: 'أي فصل',
     );
-    return 'يرد في $_temp0';
+    return '$_temp0';
   }
 
   @override
-  String get termFoundInHint => 'اضغط على الفصل لتقرأ نصّه كاملا.';
+  String termInLicences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ترخيص',
+      many: '$count ترخيصا',
+      few: '$count تراخيص',
+      two: 'ترخيصين',
+      one: 'ترخيص واحد',
+      zero: 'أي ترخيص',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get termFoundInHint => 'اضغط على أي عنصر من القائمة لتقرأ نصّه كاملا.';
 
   @override
   String termShowAll(int count) {
-    return 'عرض كل الفصول ($count)';
+    return 'عرض الكل ($count)';
   }
 
   @override

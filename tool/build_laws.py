@@ -29,7 +29,7 @@ OUTPUTS = [ROOT / "data" / "laws.json", ROOT / "app" / "assets" / "laws.json"]
 SUFFIX = "(?:مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)"
 ARTICLE = re.compile(rf"^(?:الفصل \d+(?: {SUFFIX}(?: مكرر)?)?|النشاط عدد \d+(?: مكرر)? بالملحق عدد \d+)$")
 PART = re.compile(r"^@ (\S+ [^|]+?) \| (.*)$")
-NOTES = {"licenceConditionsMissing", "licenceListIncomplete"}  # keys of app_ar.arb
+NOTES = {"licenceConditionsMissing", "licenceListIncomplete", "licenceAnnex1Incomplete"}  # keys of app_ar.arb
 
 
 def parse(text: str) -> list[dict]:

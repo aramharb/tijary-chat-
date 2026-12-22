@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from app.prompt import format_articles
+
 ROOT = Path(__file__).resolve().parents[2]
 ARTICLES = json.loads((ROOT / "data/laws.json").read_text(encoding="utf-8"))
 DECREE = "أمر الأنشطة الخاضعة لترخيص"
@@ -85,6 +87,16 @@ def test_incomplete_list_is_said_on_the_decree_and_annex_3():
     for label, a in of(DECREE).items():
         concerned = label.startswith("الفصل") or label.endswith("بالملحق عدد 3")
         assert ("licenceListIncomplete" in a["notes"]) == concerned
+
+
+def test_every_annex_1_licence_says_its_list_is_incomplete():
+    concerned = [a for a in ARTICLES if "licenceAnnex1Incomplete" in a["notes"]]
+    assert concerned == [a for k, a in of(DECREE).items() if k.endswith("بالملحق عدد 1")]
+    assert len(concerned) == 89
+    app = json.loads((ROOT / "app/lib/l10n/app_ar.arb").read_text(encoding="utf-8"))["licenceAnnex1Incomplete"]
+    prompt = format_articles([(concerned[0], 1.0)])
+    for note in (app, prompt):
+        assert all(n in note for n in ("عدد 38", "عدد 32", "19 مكرر", "49 مكرر", "غير كاملة"))
 
 
 def test_commercial_code_has_no_repealed_article():

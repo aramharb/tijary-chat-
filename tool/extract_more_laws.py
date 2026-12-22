@@ -637,6 +637,8 @@ def licence_decree(folder: Path) -> list[Article]:
         a.paras[0] = clean(title)
         a.amended.append(f"نقح العنوان بالفصل 2 من {name}")
     for a in items:
+        if a.annex == 1:
+            a.notes.append("licenceAnnex1Incomplete")
         if a.annex == 3:
             a.notes.append("licenceListIncomplete")
     for a in arts:

@@ -63,7 +63,10 @@ void main() {
       query: 'النشاط عدد 32 بالملحق عدد 1',
     ).first;
     expect(hit.article, 'النشاط عدد 32 بالملحق عدد 1');
-    expect(hit.notes, [ArticleNote.licenceConditionsMissing]);
+    expect(hit.notes, [
+      ArticleNote.licenceConditionsMissing,
+      ArticleNote.licenceAnnex1Incomplete,
+    ]);
     expect(hit.amendedBy, contains('317 لسنة 2022'));
   });
 

@@ -140,6 +140,8 @@ class _VersionInfo extends StatelessWidget {
               ArticleNote.licenceConditionsMissing =>
                 l10n.licenceConditionsMissing,
               ArticleNote.licenceListIncomplete => l10n.licenceListIncomplete,
+              ArticleNote.licenceAnnex1Incomplete =>
+                l10n.licenceAnnex1Incomplete,
             },
           ),
         if (article.amendedBy case final text?)

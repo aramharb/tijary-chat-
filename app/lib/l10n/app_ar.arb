@@ -90,6 +90,7 @@
   },
   "licenceConditionsMissing": "لم يتوفر لدينا النص المحيّن لشروط هذا الترخيص. يُرجى مراجعة الرائد الرسمي عدد 43 لسنة 2022.",
   "licenceListIncomplete": "القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد. ولم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.",
+  "licenceAnnex1Incomplete": "قائمة تراخيص الملحق عدد 1 غير كاملة: لم نُدرج الترخيص عدد 38، لأن تنقيح سنة 2022 حذفه في بعض الحالات فقط. ونعرض عناوين التراخيص عدد 32 و19 مكرر و49 مكرر دون شروطها الجديدة، لأن نصها لم يتوفر لدينا.",
   "lawsEmpty": "لا توجد نتائج لهذا البحث.",
   "lawsLoadError": "تعذّر تحميل النصوص.",
   "articleChapter": "الجزء",
@@ -226,16 +227,43 @@
   "termSimple": "الشرح المبسّط",
   "termExample": "مثال",
   "termRelated": "مصطلحات قريبة",
-  "termFoundIn": "يرد في {count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}",
+  "termFoundIn": "يرد في {entries}",
   "@termFoundIn": {
+    "placeholders": {
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "termInBoth": "{articles} و{licences}",
+  "@termInBoth": {
+    "placeholders": {
+      "articles": {
+        "type": "String"
+      },
+      "licences": {
+        "type": "String"
+      }
+    }
+  },
+  "termInArticles": "{count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}",
+  "@termInArticles": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "termFoundInHint": "اضغط على الفصل لتقرأ نصّه كاملا.",
-  "termShowAll": "عرض كل الفصول ({count})",
+  "termInLicences": "{count, plural, =0{أي ترخيص} =1{ترخيص واحد} =2{ترخيصين} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}",
+  "@termInLicences": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "termFoundInHint": "اضغط على أي عنصر من القائمة لتقرأ نصّه كاملا.",
+  "termShowAll": "عرض الكل ({count})",
   "@termShowAll": {
     "placeholders": {
       "count": {

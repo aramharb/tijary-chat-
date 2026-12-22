@@ -251,11 +251,22 @@ class _ArticlesState extends ConsumerState<_Articles> {
             0,
             (n, l) => n + (l.length > _preview ? l.length - _preview : 0),
           );
+    final licences = found.where((a) => a.isLicence).length;
+    final articleCount = found.length - licences;
     return Column(
       key: const Key('term.articles'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Label(l10n.termFoundIn(found.length)),
+        _Label(
+          l10n.termFoundIn(switch ((articleCount, licences)) {
+            (_, 0) => l10n.termInArticles(articleCount),
+            (0, _) => l10n.termInLicences(licences),
+            _ => l10n.termInBoth(
+              l10n.termInArticles(articleCount),
+              l10n.termInLicences(licences),
+            ),
+          }),
+        ),
         Text(
           l10n.termFoundInHint,
           style: theme.textTheme.bodySmall?.copyWith(

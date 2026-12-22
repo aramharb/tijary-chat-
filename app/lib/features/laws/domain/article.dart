@@ -5,7 +5,10 @@ enum ArticleNote {
   licenceConditionsMissing,
 
   /// Some licences of the decree were replaced and their new text is missing.
-  licenceListIncomplete;
+  licenceListIncomplete,
+
+  /// One licence of annex 1 is left out, and three have only their title.
+  licenceAnnex1Incomplete;
 
   /// The note for a key of `laws.json`, or null for one this version of the
   /// app does not know.

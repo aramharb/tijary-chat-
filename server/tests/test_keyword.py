@@ -70,6 +70,36 @@ def test_everyday_words_get_the_laws_words():
     assert expand("سؤال") == "سؤال"
 
 
+@pytest.mark.parametrize("question", [
+    "شنوة يصير كان الإدارة ما جاوبتش على مطلب الرخصة؟",
+    "طلبت ترخيص والإدارة ما جاوبتنيش",
+    "الوزارة ماجاوبونيش على الترخيص، شنوة نعمل؟",
+])
+def test_an_administration_that_did_not_answer(question):
+    assert "سكوت" in expand(question)
+    assert {4, 631} & {a["id"] for a, _ in RETRIEVER.search(question, 3)}
+
+
+@pytest.mark.parametrize("question, words", [
+    ("سكرت الحانوت متاعي", "التشطيب"),
+    ("Je veux fermer mon magasin", "التشطيب"),
+    ("Comment demander la radiation ?", "التشطيب"),
+    ("cessation d'activité", "التوقف عن النشاط"),
+    ("نحب نتقيد في السجل", "التسجيل"),
+    ("immatriculation au registre", "التسجيل"),
+    ("dépôt tardif des comptes", "تأخير"),
+])
+def test_everyday_words_of_the_business_register(question, words):
+    assert words in expand(question)
+
+
+def test_closing_a_company_is_its_dissolution_and_not_a_shop_closing():
+    for question in ("كيفاش نسكر الشركة متاعي؟", "Comment fermer mon entreprise ?"):
+        assert "حل الشركة" in expand(question) and "التشطيب" not in expand(question)
+        assert RETRIEVER.search(question, 1)[0][0]["law"] == "مجلة الشركات التجارية"
+    assert "تأخير" not in expand("Retard de paiement d'une facture")
+
+
 def test_prompt_says_when_the_conditions_are_missing():
     article = next(a for a in ARTICLES if "licenceConditionsMissing" in a["notes"])
     content = build_messages([], "سؤال", [(article, 1.0)])[-1]["content"]

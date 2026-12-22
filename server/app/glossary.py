@@ -14,6 +14,14 @@ question on its subject; none is kept for the wording of one question.
 import re
 import unicodedata
 
+# Parts of the patterns below: small words before a noun, "late", and what is filed.
+_OF = "(?:d'|de |du |des |l'|la |le |un |une |mon |ma |son |sa |notre |leur |toute )*"
+_LATE = "(?:retards?|tardi(?:f|ve|vement)|hors d[ée]lais?)"
+_FILING = "(?:d[ée]p[oô]ts?|d[ée]poser|d[ée]clarations?|d[ée]clarer|inscriptions?|immatriculations?|radiations?)"
+# Tunisian for "to close", and what is closed that is not a company.
+_CLOSE = "سكر|سكرت|سكرو|سكرنا|يسكر|يسكرو|تسكر|تتسكر|نسكر|نسكرو|تسكير|غلقت|غلقنا|يغلق|نغلق|نغلقو|أغلق|إغلاق|غلق"
+_SHOP = "(?:ال)?(?:حانوت|محل|متجر|مغازة|مشروع|نشاط|خدمة|باتيندة)[ء-ي]{0,3}"
+
 # (French or Latin forms, Arabic words used by the laws)
 FRENCH = (
     (r"g[ée]rant[es]*|g[ée]rance|gestionnaire", "وكيل تسيير"),
@@ -45,7 +53,6 @@ FRENCH = (
     (r"jort|journal officiel", "الرائد الرسمي"),
     (r"publications?|publicit[ée]|publier", "الإشهار نشر"),
     (r"d[ée]p[oô]ts?|d[ée]poser", "إيداع"),
-    (r"immatriculation|inscription", "ترسيم"),
     (r"primes?|subventions?|aides?", "منحة المنح"),
     (r"investissements?|investir|investisseurs?", "الاستثمار المستثمر"),
     (r"start ?-?ups?", "المؤسسة الناشئة"),
@@ -94,8 +101,15 @@ FRENCH = (
     (r"directeur g[ée]n[ée]ral|dg", "مدير عام"),
     # Business register, self-employed, licences and Commercial Code
     (r"registre national(?: des entreprises)?|registre", "السجل الوطني للمؤسسات"),
-    (r"immatricul[a-z]*|inscrire|s'enregistrer|enregistrement", "التسجيل ترسيم"),
-    (r"radiation|radier|d[ée]sinscri[a-z]*", "التشطيب شطب"),
+    (r"immatricul[a-z]*|inscriptions?|inscrire|s'enregistrer|enregistrement", "التسجيل ترسيم"),
+    (r"radiations?|radier|radi[ée]e?s?|d[ée]sinscri[a-z]*|d[ée]simmatricul[a-z]*", "التشطيب شطب"),
+    # Closing a shop or an activity; closing a company is its dissolution, above
+    (rf"(?:fermer?|fermeture|ferm[ée]) {_OF}(?:boutique|magasin|commerce|local|activit[ée])",
+     "التوقف النهائي عن النشاط التشطيب"),
+    (rf"(?:cessations?|cesser|cess[ée]|arr[eê]ter?|arr[eê]t[ée]) {_OF}activit[ée]s?", "التوقف عن النشاط"),
+    (r"boutiques?|magasins?", "محل تجاري تاجر"),
+    (rf"{_LATE}[^.?!]{{0,25}}(?<![a-z]){_FILING}|{_FILING}[^.?!]{{0,25}}(?<![a-z]){_LATE}",
+     "تأخير بعد الآجال القانونية"),
     (r"extraits?", "مستخرج مضمون من السجل"),
     (r"mise? [aà] jour|mettre [aà] jour|actualis[a-z]*", "تحيين"),
     (r"b[ée]n[ée]ficiaires? effectifs?", "المستفيد الحقيقي"),
@@ -170,7 +184,15 @@ DIALECT = (
     ("يخرج|نخرج|خرج", "انسحاب"),
     ("مات|توفى", "وفاة ورثة"),
     ("يتبطل|تتبطل|باطل", "بطلان"),
-    ("سكرنا|تتسكر|نسكر|نسكرو", "حل الشركة"),
+    (_CLOSE, "حل الشركة"),
+    (f"(?:{_CLOSE}) {_SHOP}", "التوقف النهائي عن النشاط التشطيب"),
+    ("(?:ال)?حانوت[ء-ي]{0,3}|(?:ال)?حوانت", "محل تجاري تاجر"),
+    ("نشطب|نتشطب|يتشطب|تتشطب|يشطبو|يشطبوها|شطبو|شطبوني|شطبونا", "التشطيب شطب"),
+    ("نتسجل|يتسجل|تتسجل|تسجلت|نتقيد|يتقيد|تتقيد|تقيدت|تقييد", "التسجيل ترسيم"),
+    ("(?:ال)?روطار|متأخر|متأخرة|متأخرين|توخرت|وخرت", "تأخير"),
+    ("فات الأجل|فات الوقت|فاتني الأجل|فاتنا الأجل", "بعد الآجال القانونية"),
+    # "Did not answer", as people say it of the administration
+    ("ما ?[يت]?جاوب[ء-ي]{0,6}ش|ما ?رد[ء-ي]{0,4}ش علي[ء-ي]*", "سكوت"),
     ("خدامة|الخدامة|خدام|الخدام", "الأجراء"),
     ("بلاصة|البلاصة", "مقر"),
     ("تخاصمو|خلاف|مشاكل", "نزاع خلاف"),

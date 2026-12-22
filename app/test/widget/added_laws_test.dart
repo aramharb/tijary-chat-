@@ -180,15 +180,20 @@ void main() {
   }
 
   // Numbers of 1, 2 and 3 digits: the badge must hold all of the number.
-  for (final scale in [1.0, 1.5, 2.0]) {
-    testWidgets('number badges are not cut at text scale $scale', (
+  for (final (name, scaler) in const [
+    ('1.0', TextScaler.linear(1)),
+    ('1.5', TextScaler.linear(1.5)),
+    ('2.0', TextScaler.linear(2)),
+    ('2.0 of Android 14', Android14Scale2()),
+  ]) {
+    testWidgets('number badges are not cut at text scale $name', (
       tester,
     ) async {
       const ids = [1, 200, 1089, 1436];
       await pumpApp(
         tester,
         size: const Size(360, 1600),
-        textScale: scale,
+        textScaler: scaler,
         prefs: {
           'bookmarks': [for (final id in ids) '$id'],
         },
@@ -213,7 +218,7 @@ void main() {
               )
               .text,
           textDirection: TextDirection.rtl,
-          textScaler: TextScaler.linear(scale),
+          textScaler: scaler,
         )..layout();
         final box = tester.getSize(badge);
         expect(tester.getSize(text).width, closeTo(needed.width, 0.5));
@@ -243,6 +248,23 @@ void main() {
     expect(note.data, contains('عدد 24 إلى عدد 34 بالملحق عدد 3'));
     expect(note.data, contains('عدد 38 بالملحق عدد 1'));
     expect(note.data, contains('عدد 42 بالملحق عدد 3'));
+  });
+
+  testWidgets('a licence of annex 1 says that its list is incomplete', (
+    tester,
+  ) async {
+    const incomplete = Key('article.note.licenceAnnex1Incomplete');
+    const conditions = Key('article.note.licenceConditionsMissing');
+    await pumpApp(tester, size: const Size(360, 800), textScale: 2);
+    await openArticle(tester, 636); // number 2
+    await see(tester, find.byKey(incomplete));
+    expect(find.byKey(conditions), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await pumpApp(tester, size: const Size(360, 800), textScale: 2);
+    await openArticle(tester, 663); // number 32 keeps its own warning too
+    await see(tester, find.byKey(conditions));
+    await see(tester, find.byKey(incomplete));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('every note is shown on every kind of incomplete entry', (
