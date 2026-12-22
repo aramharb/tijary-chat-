@@ -33,13 +33,13 @@ def test_chat_streams_then_sources_then_done(client):
     assert ev[0]["type"] == "delta"
     assert [e["type"] for e in ev[-2:]] == ["sources", "done"]
     sources = ev[-2]["sources"]
-    assert len(sources) == 5
+    assert 5 <= len(sources) <= 10
     assert all({"id", "article", "chapter", "score"} <= s.keys() for s in sources)
     answer = "".join(e["text"] for e in ev if e["type"] == "delta")
     assert sources[0]["article"] in answer
 
 
-def test_prompt_holds_the_five_articles_shown_as_sources(cfg):
+def test_prompt_holds_exactly_the_articles_shown_as_sources(cfg):
     seen = {}
 
     class Spy:
@@ -50,8 +50,11 @@ def test_prompt_holds_the_five_articles_shown_as_sources(cfg):
     client = create_app(cfg, llm=Spy()).test_client()
     sources = events(ask(client, "ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟"))[-2]["sources"]
     prompt = seen["messages"][-1]["content"]
-    assert len({s["id"] for s in sources}) == 5
-    assert prompt.count("النص القانوني: ") == 5
+    ids = [s["id"] for s in sources]
+    assert 5 < len(ids) <= 10 and len(set(ids)) == len(ids)
+    assert prompt.count("النص القانوني: ") == len(ids)
+    best = client.post("/api/search", json={"query": "ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟"}).json["results"]
+    assert ids[:5] == [a["id"] for a in best]  # the closest first, then their neighbours
     for s in sources:
         assert client.get(f"/api/articles/{s['id']}").json["text"] in prompt
 

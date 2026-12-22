@@ -2,9 +2,31 @@
 
 Flutter app (Android, iOS, web) that answers questions about starting a business in
 Tunisia, from the official texts, and shows which articles each answer used. The
-server finds the 5 closest articles (meaning: text 0.45, chapter explanation 0.20,
-section explanation 0; keyword match 0.35; tuned on 500 test questions with `tool/tune_weights.py`) and the model writes the answer from them. Arabic, right
-to left.
+server finds the closest articles and the model writes the answer from them. Arabic,
+right to left.
+
+## How the articles are found
+
+- **Score.** Meaning (text 0.45, chapter explanation 0.20) plus keyword match 0.35,
+  tuned with `tool/tune_weights.py`.
+- **Long texts** are cut at line or sentence ends into parts of about 400 characters
+  for the meaning search only. An article counts as its best part; the model and the
+  app always get the whole article.
+- **Neighbours.** The chat sends the 5 best articles, then the articles just before and
+  after the strongest ones in the same law, chapter and section, up to 10 articles and
+  7,000 characters of text. All of them are shown as sources.
+- **Follow-ups.** The chat also searches with the previous question plus the latest one,
+  so "and for an SARL?" keeps its topic. This counts for half in a short question (7
+  words or fewer) and for a fifth in a longer one, which limits (but does not remove) the effect
+  of the old topic on a new one.
+
+`POST /api/search` returns only the closest articles, without neighbours or follow-ups.
+
+`python tool/score_search.py --embedder local` (or `hash`) scores the search before and
+after these rules on `data/eval/`; the `tune-weights` workflow runs it. For Gemini, put
+the key in `server/.env` and run it with `--embedder gemini --fetch`: each text is sent
+once and saved in `data/eval/cache/`. When the daily limit stops it, run it again the
+next day.
 
 ## Where an answer comes from
 
@@ -134,18 +156,23 @@ skipped for a while, and a failure still falls back to the next available model.
 Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
 Gemini's and Mistral's free tiers may use prompts to improve their models.
 
-Search uses the local multilingual model first (free, offline). If it can't load or
-fails, it falls back to Gemini `gemini-embedding-001` (with `GEMINI_API_KEY`), then
+Search uses Gemini `gemini-embedding-001` first (with `GEMINI_API_KEY`). While its index
+is being built, or if it fails, reaches its limit or takes more than 4 seconds, the
+local multilingual model (free, offline) answers; without the key it is the first. Then come
 OpenRouter's free Nemotron embed model, then an offline 3-gram index, so search
 always answers. Each model keeps its own cached article vectors, and a question is
 only compared with vectors made by the same model. `EMBED_PROVIDERS=local,gemini,hash`
-changes the order. `GET /api/health` lists the providers in use (never the keys).
+changes the order. With Gemini first, questions go to Google, together with the previous
+question for follow-ups; `EMBED_PROVIDERS=local,hash` keeps the search on the server. `GET /api/health` lists the providers in use (never the keys).
 
-Gemini's free tier embeds at most 100 texts a minute, so the server builds a remote
+Gemini's free tier embeds at most 100 texts a minute and 1,000 a day (a question is 1
+text, a follow-up 2, the index about 360), so the server builds a remote
 index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
-retries included): about 3 minutes for the 221 articles. Until it is ready, search uses
-the next backend. A failed batch is sent again without redoing the finished ones, and
-the finished index is saved in `server/cache/`, so a restart doesn't build it again.
+retries included): about 4 minutes for the 221 articles. Questions share the 100 a minute; past it, the
+next backend answers. Until it is ready, search uses the next backend. Received vectors
+are saved in `server/cache/` after each batch: a restart or the daily limit doesn't lose
+them, the build resumes with the next question after a pause, and when laws are added only
+their texts are sent. More than about 1,000 texts take several days on the free tier.
 
 ## Tests
 

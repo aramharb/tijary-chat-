@@ -31,10 +31,10 @@ resting (they fail without credits or billing, and the chain moves on):
 - Meta: Muse Spark.
 - xAI: Grok (not to be confused with Groq above).
 
-Embeddings: the local multilingual model stays first (free, offline). Remote
-fallbacks: Gemini "gemini-embedding-001" (100 texts/min on the free tier) and
-OpenRouter's free Nemotron embed model. A character 3-gram index is always last,
-so search never stops.
+Embeddings: Gemini "gemini-embedding-001" first (100 texts/min on the free tier,
+where Google may use the texts to improve its products), then the local
+multilingual model (free, offline), OpenRouter's free Nemotron embed model, and a
+character 3-gram index that is always last, so search never stops.
 """
 import os
 from dataclasses import dataclass
@@ -140,7 +140,7 @@ DEFAULT_LLM_ORDER = ("openrouter", "groq", "cerebras", "gemini", "mistral", *PAI
 DEFAULT_MIN_PARAMS_B = 7.0
 SIZES_B = {m.id: m.params_b for spec in CATALOG.values() for m in spec.models if m.params_b}
 # "local" = sentence-transformers on this machine, "hash" = offline 3-gram index.
-DEFAULT_EMBED_ORDER = ("local", "gemini", "openrouter", "hash")
+DEFAULT_EMBED_ORDER = ("gemini", "local", "openrouter", "hash")
 
 
 @dataclass(frozen=True)

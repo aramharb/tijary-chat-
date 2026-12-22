@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL = ""
 # A shorter limit cuts long answers, and a cut answer is thrown away (llm.py).
 DEFAULT_MAX_TOKENS = 3000
-# Gemini's free tier allows 100 texts a minute; the rest is left for questions.
+# Texts a minute sent to build a remote index. Gemini's free tier allows 100 in
+# all; the rest is left for questions (see EMBED_LIMIT_PER_MINUTE in retrieval.py).
 DEFAULT_EMBED_TEXTS_PER_MINUTE = 90
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
 
@@ -70,7 +71,10 @@ class Config:
     fake_embed: bool = False
     laws_path: Path = ROOT / "data" / "laws.json"
     cache_dir: Path = ROOT / "server" / "cache"
-    top_k: int = 5  # articles sent to the model with each question
+    top_k: int = 5  # closest articles, always sent whole to the model
+    # Their neighbours are added in chat up to these totals.
+    max_chat_articles: int = 10
+    max_chat_chars: int = 7000
     max_question_chars: int = 1000
     max_history_turns: int = 6
     rate_per_minute: int = 10

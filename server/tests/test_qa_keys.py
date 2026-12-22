@@ -24,7 +24,7 @@ from app.data import load_articles
 from app.embedder import HashEmbedder, RemoteEmbedder
 from app.main import create_app
 from app.providers import CATALOG, Route, llm_routes
-from app.retrieval import FAILED_BACKEND_REST_S, FIELDS, Retriever
+from app.retrieval import FAILED_BACKEND_REST_S, FIELDS, Retriever, field_parts
 
 SERVER = Path(__file__).resolve().parents[1]
 REPO = SERVER.parent
@@ -391,7 +391,7 @@ def test_index_build_respects_the_limit_and_sends_each_text_once(tmp_path, limit
         assert rounds < 500
     index_requests = list(q.requests)
     accepted = Counter(t for _, texts, ok in index_requests if ok for t in texts)
-    wanted = {a[name] for a in articles for name, _ in FIELDS if (a.get(name) or "").strip()}
+    wanted = {t for a in articles for name, _ in FIELDS for t in field_parts(a, name) if t.strip()}
     assert set(accepted) == wanted and set(accepted.values()) == {1}
     assert all(t.strip() for _, texts, _ in index_requests for t in texts)
     assert q.most_in_any_minute() <= limit

@@ -144,9 +144,13 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             return jsonify(error="rate_limited"), 429
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:]
+        # Searched together with the question, so that a follow-up keeps its topic.
+        previous = next((t["content"] for t in reversed(history) if t["role"] == "user"), "")[: cfg.max_question_chars]
         started = time.monotonic()
         try:
-            retrieved = retriever.search(question, cfg.top_k)
+            retrieved = retriever.search_for_chat(
+                question, previous, cfg.top_k, cfg.max_chat_articles, cfg.max_chat_chars
+            )
         except RuntimeError:
             return jsonify(error="search_unavailable", retryable=True), 503
         llm_messages = build_messages(history, question, retrieved)
