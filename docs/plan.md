@@ -15,8 +15,8 @@ Not created yet.
 | Screen | What it does | Works offline |
 |---|---|---|
 | Chat | Welcome + suggested questions, bubbles, streamed answer, source chips, copy, clear, disclaimer | No (shows an offline state) |
-| Laws | 3 law chips (investment, startups, companies code), search across article / text / explanations, list | Yes |
-| Article | Text, chapter, section, explanations, bookmark, "ask about this article" | Yes |
+| Laws | 7 law chips (investment, startups, companies code, business register, self-employed, licensed activities, Commercial Code), search across article / text / explanations, list | Yes |
+| Article | Text, version and last check date, amending texts, chapter, section, explanations, bookmark, "ask about this article" | Yes |
 | Bookmarks | Saved articles | Yes |
 | About | Disclaimer, privacy note, data source, server status | Yes |
 

@@ -15,30 +15,41 @@ model is asked to quote that passage word for word in «»; when it doesn't, the
 app picks the sentence of the article that shares most words with the answer
 (`lib/features/chat/domain/citations.dart`).
 
-## The texts (221 articles)
+## The texts (1442 entries)
 
-| Text | Articles | Official source |
+| Text | Entries | Copy used |
 |---|---|---|
 | Investment law, law 71 of 2016 (قانون الاستثمار) | 36 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
 | Startups law, law 20 of 2018 (قانون المؤسسات الناشئة) | 20 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Loi2018_20%20start%20up%20Arabe.pdf) |
-| Commercial companies code, books 1 to 3: common rules, partnerships, SARL and SUARL (مجلة الشركات التجارية), amended up to law 47 of 2019 | 165 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| Commercial companies code, all five books, to article 479 (مجلة الشركات التجارية), amended up to law 47 of 2019 | 490 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| National business register, law 52 of 2018 (قانون السجل الوطني للمؤسسات) | 64 | [legislation-securite.tn](https://legislation-securite.tn/ar/latest-laws/%D9%82%D8%A7%D9%86%D9%80%D9%80%D9%88%D9%86-%D8%B9%D8%AF%D8%AF-52-%D9%84%D8%B3%D9%86%D8%A9-2018-%D9%85%D8%A4%D8%B1%D8%AE-%D9%81%D9%8A-29-%D8%A3%D9%83%D8%AA%D9%88%D8%A8%D8%B1-2018-%D9%8A%D8%AA%D8%B9/) |
+| Self-employed regime, decree-law 33 of 2020 (مرسوم المبادر الذاتي), merged with decree-law 79 of 2022 | 12 | [tunisie.gov.tn PDF](https://www.tunisie.gov.tn/cms_viewFile.php?idtf=2159&path=Decret-loi-33.pdf) |
+| Licensed activities, decree 417 of 2018 (أمر الأنشطة الخاضعة لترخيص), merged with decree 317 of 2022: 12 articles and 233 licences | 245 | [tunisie-societe.com PDF](https://www.tunisie-societe.com/417_2018.pdf) |
+| Commercial Code (المجلة التجارية), January 2017 edition merged with law 41 of 2024 | 575 | [WIPO Lex](https://www.wipo.int/wipolex/ar/legislation/details/20000) |
 
 cmf.tn (Conseil du Marché Financier) republishes the Official Journal texts. Each
 article in the app carries its law, the official title and the link above. The short
 chapter and section explanations are written for the app and say so on screen.
 
-Not in the data yet, because legislation.tn could not be reached when it was built:
-the business register law (52 of 2018), the self-employed decree-law (33 of 2020),
-the licensed activities decree (417 of 2018) and the Commercial Code. See
-`data/sources/manifest.json` (`notFound`).
+legislation-securite.tn, tunisie-societe.com and WIPO Lex are not the Official Journal
+either; they host copies of its texts. Repealed articles and licences are left out.
+An article changed by a later text names that text in its own field, never inside the
+law text (ids 1 to 221 keep the notes printed in their source). Each article shows the
+version of its law and the day later changes were last looked for, when that is known.
 
-To rebuild: download the PDFs into a folder, then
-`python tool/extract_sources.py <folder>` and `python tool/build_laws.py`.
+Known gaps, also said in the app: decree 317 of 2022 replaced annex 3 licences 24 to 34
+and the conditions of annex 1 licences 32, 19 bis and 49 bis, and its own annexes could
+not be found. What was searched, what was merged and what is missing is in
+`data/sources/manifest.json` (`checks`, `amendments`, `notFound`).
+
+To rebuild: download the PDFs into a folder, then `python tool/extract_sources.py
+<folder>` (first 221 articles), `python -I tool/extract_more_laws.py <folder>` (the
+others) and `python tool/build_laws.py`. Then `python tool/build_glossary.py`.
 
 - `app/`: the Flutter app. Chat, browse and search the articles offline, bookmarks.
 - `server/`: small Flask server. It finds the closest articles and asks the language
   model. The API key, model and prompt live only here, never in the app.
-- `data/laws.json`: the 221 articles (built by `tool/build_laws.py` from `data/sources/`).
+- `data/laws.json`: the 1442 articles and licences (built by `tool/build_laws.py` from `data/sources/`).
 - `docs/plan.md`: the plan. `docs/test-reports/`: test reports and screenshots.
 - `.claude/agents/`: prompt-engineer, flutter-engineer and tester-engineer.
 
