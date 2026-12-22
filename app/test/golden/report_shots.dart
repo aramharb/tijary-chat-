@@ -19,6 +19,10 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
   'laws': (t) => _tap(t, 'nav.laws'),
   'laws_filter': (t) => _filter(t, 6),
   'article_annex': (t) => _article(t, 663),
+  'article_annex1': (t) => _article(t, 636),
+  'article_amended': (t) => _article(t, 1154),
+  'decree_note': (t) => _see(t, 623, 'article.note.licenceListIncomplete'),
+  'decree_note_end': (t) => _see(t, 623, 'article.lastChecked'),
   'article_bis': (t) => _article(t, 1090),
   'article_long': (t) => _article(t, 798),
   'chat_sources': (t) async {
@@ -27,8 +31,46 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
     await t.pumpAndSettle();
   },
   'bookmarks': (t) => _tap(t, 'nav.bookmarks'),
-  'faq': (t) => _tap(t, 'chat.faqCard'),
+  'faq': (t) async {
+    await _tap(t, 'chat.faqCard');
+    await t.ensureVisible(find.byKey(const Key('faq.how')));
+    await t.pumpAndSettle();
+  },
+  'term': (t) async {
+    await _tap(t, 'nav.glossary');
+    await t.enterText(
+      find.byKey(const Key('glossary.search')),
+      loadGlossary().terms.firstWhere((x) => x.id == _termId).term,
+    );
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.byKey(const Key('glossary.term.$_termId')),
+      200,
+      scrollable: _scrollable('glossary.list'),
+    );
+    await _tap(t, 'glossary.term.$_termId');
+    await t.scrollUntilVisible(
+      find.byKey(const Key('term.articles')),
+      300,
+      scrollable: _scrollable('term.body'),
+    );
+    await t.pumpAndSettle();
+  },
 };
+
+/// A term that most often names licences, not articles.
+const _termId = 'license';
+
+/// Opens an article and scrolls to one of its notes.
+Future<void> _see(WidgetTester tester, int id, String key) async {
+  await _article(tester, id);
+  await tester.scrollUntilVisible(
+    find.byKey(Key(key)),
+    300,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pumpAndSettle();
+}
 
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));
@@ -80,7 +122,7 @@ void main() {
               textScale: scale,
               themeMode: dark ? ThemeMode.dark : ThemeMode.light,
               prefs: const {
-                'bookmarks': ['1', '160', '663', '1090'],
+                'bookmarks': ['1', '200', '663', '1089', '1154'],
               },
             );
             await open(tester);
@@ -94,4 +136,21 @@ void main() {
       }
     }
   }
+  // The larger text setting of Android 14 and later is not a plain factor.
+  testWidgets('bookmarks, Android 14 text scale 2.0', (tester) async {
+    await pumpApp(
+      tester,
+      size: const Size(360, 800),
+      textScaler: const Android14Scale2(),
+      prefs: const {
+        'bookmarks': ['1', '200', '1089', '1154'],
+      },
+    );
+    await _tap(tester, 'nav.bookmarks');
+    expect(tester.takeException(), isNull);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('$_out/bookmarks_360x800_light_android14_2.0.png'),
+    );
+  });
 }
