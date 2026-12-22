@@ -1,6 +1,7 @@
 # Secrets never go in the repo
 .env
 .env.*
+!server/.env.example
 *.key
 
 # Python

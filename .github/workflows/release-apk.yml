@@ -16,6 +16,8 @@ permissions:
 
 env:
   FLUTTER_VERSION: 3.50.3
+  # Key formats: OpenRouter, Groq, Hugging Face, xAI, Meta, Gemini (new and old).
+  SECRET_PATTERN: 'sk-or-|gsk_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9]{20,}|LLM_[0-9]{6,}_[A-Za-z0-9_-]{8,}|AQ\.[A-Za-z0-9_-]{30,}|AIza[A-Za-z0-9_-]{30,}|OPENROUTER'
 
 jobs:
   apk:
@@ -42,7 +44,10 @@ jobs:
           out="tijary-chat-${tag}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$out"
           mkdir -p /tmp/apk && unzip -q "$out" -d /tmp/apk
-          ! grep -rlaE "sk-or-|OPENROUTER" /tmp/apk
+          # grep: 0 = key found, 1 = clean, 2 = could not read the files
+          # (a plain "! grep" would not stop this script when it finds a key)
+          rc=0; grep -rlaE "$SECRET_PATTERN" /tmp/apk || rc=$?
+          test "$rc" -eq 1
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "file=$out" >> "$GITHUB_OUTPUT"
           echo "APK: $(( $(stat -c %s "$out") / 1024 / 1024 )) MB" >> "$GITHUB_STEP_SUMMARY"

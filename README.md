@@ -58,8 +58,7 @@ Type `#offline`, `#error` or `#ratelimit` in the chat to see the error screens.
 cd server
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-export OPENROUTER_API_KEY=...   # set keys in your shell or host, never in a file in git
-export GROQ_API_KEY=...         # optional extra free providers, see below
+cp .env.example .env            # then put your keys in .env, see below
 python run.py                   # http://localhost:3000
 
 cd app
@@ -68,40 +67,68 @@ flutter run --dart-define=API_MODE=live --dart-define=API_BASE_URL=http://10.0.2
 
 `FAKE_LLM=1 FAKE_EMBED=1 python run.py` runs the server with no key and no model download.
 
-### Free AI providers and fallback
+### Keys
+
+`run.py` loads `server/.env`, whatever folder you start it from. Git ignores that
+file; only `server/.env.example`, with empty values, is in the repo. A variable already
+set in the shell or on the host wins over the file, and the file can be missing. Never
+put a key anywhere else in the repo.
+
+### AI providers and fallback
 
 The server tries free providers in order and moves to the next one on a timeout,
 a server error, a rate limit or a broken answer. The question and the history go
 to the next provider unchanged. If an answer breaks halfway, the server sends a
-`reset` event and the app replaces the partial text with the new answer. If every
+`reset` event and the app replaces the partial text with the new answer. An answer cut
+by the length limit counts as broken: the next model answers instead. If every
 provider fails, the app keeps the question and shows a retry button. Questions are
 never written to the logs.
 
 Set at least one key. Each provider is used only when its key is set. The server
-tries the biggest models first and goes down to 7B parameters at least (sizes are
+tries the biggest free models first and goes down to 7B parameters at least (sizes are
 total parameters):
 
 | # | Model | Size | Provider (key) |
 |---|---|---|---|
-| 1 | Kimi K2 | 1T | Groq (`GROQ_API_KEY`) |
-| 2 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
-| 3 | Nemotron 3 Ultra | 550B | OpenRouter |
-| 4 | Llama 4 Maverick | 400B | Groq |
-| 5 | Qwen 3 235B | 235B | Cerebras (`CEREBRAS_API_KEY`) |
-| 6-8 | gpt-oss-120b | 117B | OpenRouter, Groq, Cerebras |
-| 9-10 | Llama 3.3 70B | 70B | Groq, Cerebras |
-| 11-12 | Gemini Flash, Flash-Lite | not published | Google (`GEMINI_API_KEY`) |
-| 13 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
-| 14 | Allam 2 (Arabic) | 7B | Groq |
+| 1 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
+| 2 | Nemotron 3 Ultra | 550B | OpenRouter |
+| 3-4 | gpt-oss-120b | 117B | Groq (`GROQ_API_KEY`), Cerebras (`CEREBRAS_API_KEY`) |
+| 5-6 | Gemini Flash, Flash-Lite | not published | Google (`GEMINI_API_KEY`) |
+| 7 | Gemma 4 31B | 31B | OpenRouter |
+| 8-9 | Qwen 3.8 27B | 27B | Groq, Cerebras |
+| 10 | Gemma 4 26B | 26B | OpenRouter |
+| 11 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
+| 12 | Allam 2 (Arabic) | 7B | Groq |
+| 13 | gpt-oss-120b | 117B | **Paid:** Hugging Face (`HF_TOKEN`) |
+| 14 | Muse Spark 1.3 | not published | **Paid:** Meta (`META_API_KEY`) |
+| 15 | Grok 4.3 | not published | **Paid:** xAI (`XAI_API_KEY`) |
+
+**Paid providers.** Hugging Face, Meta and xAI cost money once the account has billing
+or credits; without them they refuse the question and the server moves on. They are
+used only when every free model has failed or is resting, always in this order, whatever
+`LLM_ORDER` says. If the free models are only busy, a free one is shared. To switch a
+paid provider off, leave its key empty.
+
+- The Hugging Face token needs the permission "Make calls to Inference Providers".
+- Groq and xAI's Grok are two different companies: a Groq key starts with `gsk_`, an
+  xAI key with `xai-`.
+
+**Groq's limits.** The free tier allows 100 requests a day and 8,000 tokens a minute for
+`openai/gpt-oss-120b`, so 1 or 2 questions a minute. After that Groq refuses and the next
+model answers.
+
+**Answer length.** `LLM_MAX_TOKENS` (default 3000) is the longest answer a model may
+write. A lower value uses less of Groq's limit but cuts more answers.
 
 `LLM_MIN_PARAMS_B=30` raises the minimum size. `LLM_PROVIDERS=groq,openrouter`
-limits the providers, and `LLM_ORDER=providers` uses that order instead of size.
+limits the providers, and `LLM_ORDER=providers` uses that order instead of size
+(the paid ones still come last).
 
 When several questions arrive at the same time, each one goes to a different model:
-the first to the biggest free model, the next to the next biggest, and so on. A model
+the first to the biggest available model, the next to the next biggest, and so on. A model
 answers one question at a time (`LLM_MAX_PER_MODEL=2` allows more). If every model is
-busy, the least busy one takes the question. A model that is rate-limited or broken is
-skipped for a while, and a failure still falls back to the next free model.
+busy, the least busy free one takes the question. A model that is rate-limited or broken is
+skipped for a while, and a failure still falls back to the next available model.
 `GET /api/health` shows how many answers each model is streaming (`llm_in_flight`).
 
 Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
@@ -113,6 +140,12 @@ OpenRouter's free Nemotron embed model, then an offline 3-gram index, so search
 always answers. Each model keeps its own cached article vectors, and a question is
 only compared with vectors made by the same model. `EMBED_PROVIDERS=local,gemini,hash`
 changes the order. `GET /api/health` lists the providers in use (never the keys).
+
+Gemini's free tier embeds at most 100 texts a minute, so the server builds a remote
+index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
+retries included): about 3 minutes for the 221 articles. Until it is ready, search uses
+the next backend. A failed batch is sent again without redoing the finished ones, and
+the finished index is saved in `server/cache/`, so a restart doesn't build it again.
 
 ## Tests
 

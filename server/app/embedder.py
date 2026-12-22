@@ -9,6 +9,7 @@ import hashlib
 import logging
 import re
 import time
+from collections import deque
 from collections.abc import Callable
 from typing import Protocol
 
@@ -22,6 +23,38 @@ log = logging.getLogger("legal_chatbot.embed")
 
 class EmbedError(Exception):
     """An embedding call failed. The message never contains the key or any text."""
+
+    def __init__(self, message: str = "", retryable: bool = False):
+        self.retryable = retryable
+        super().__init__(message)
+
+
+class TextBudget:
+    """Allows at most `limit` texts in any minute; take() waits for room.
+
+    The window is a second longer than a minute because requests don't all take
+    the same time to reach the provider.
+    """
+
+    WINDOW_S = 61.0
+
+    def __init__(self, limit: int, clock: Callable[[], float], sleep: Callable[[float], None]):
+        self.limit = max(1, limit)
+        self._clock = clock
+        self._sleep = sleep
+        self._sent: deque[tuple[float, int]] = deque()
+
+    def take(self, n: int) -> None:
+        if n > self.limit:
+            raise ValueError("more texts than the limit allows")
+        while True:
+            now = self._clock()
+            while self._sent and now - self._sent[0][0] >= self.WINDOW_S:
+                self._sent.popleft()
+            if sum(count for _, count in self._sent) + n <= self.limit:
+                self._sent.append((now, n))
+                return
+            self._sleep(max(0.01, self._sent[0][0] + self.WINDOW_S - now))
 
 
 class Embedder(Protocol):
@@ -54,8 +87,10 @@ class SentenceTransformerEmbedder:
 class RemoteEmbedder:
     """An OpenAI-compatible /embeddings endpoint (Gemini, OpenRouter...).
 
-    Sends texts in batches, retries 429 and 5xx with backoff, and raises
-    EmbedError when it gives up. Never logs text.
+    encode() is for questions: it sends texts in batches, retries 429 and 5xx
+    with backoff, and raises EmbedError when it gives up. The article index is
+    built with encode_once(), one request per call, so that retrieval.py can
+    count every try against the provider's limit. Never logs text.
     """
 
     remote = True
@@ -83,35 +118,44 @@ class RemoteEmbedder:
             # The APIs refuse empty strings; empty fields score 0 anyway.
             batch = [t if t.strip() else " " for t in texts[start : start + self.batch_size]]
             rows.extend(self._call(batch))
-        if len(rows) != len(texts):
-            raise EmbedError("wrong number of vectors")
         return np.asarray(rows, dtype=np.float32)
 
+    def encode_once(self, texts: list[str]) -> np.ndarray:
+        """One request, no retry. EmbedError.retryable tells if trying later can help."""
+        return np.asarray(self._request(texts), dtype=np.float32)
+
     def _call(self, batch: list[str]) -> list[list[float]]:
+        attempt = 0
+        while True:
+            try:
+                return self._request(batch)
+            except EmbedError as e:
+                if not e.retryable or attempt >= self.retries:
+                    log.warning("embedding failed: %s %s", self.name, e)
+                    raise
+            self._sleep(min(4.0, 0.5 * 2**attempt))
+            attempt += 1
+
+    def _request(self, batch: list[str]) -> list[list[float]]:
         url = self.route.base_url.rstrip("/") + "/embeddings"
         headers = {"Authorization": f"Bearer {self.route.api_key}", **dict(self.route.headers)}
-        last = "unknown"
-        for attempt in range(self.retries + 1):
-            try:
-                r = self._http.post(
-                    url, headers=headers, json={"model": self.route.model, "input": batch}, timeout=self.timeout_s
-                )
-            except requests.RequestException as e:
-                last = type(e).__name__
-            else:
-                if r.status_code == 200:
-                    try:
-                        data = sorted(r.json()["data"], key=lambda d: d.get("index", 0))
-                        return [d["embedding"] for d in data]
-                    except (ValueError, KeyError, TypeError):
-                        raise EmbedError("bad response") from None
-                last = f"status {r.status_code}"
-                if r.status_code not in (429, 500, 502, 503, 504):
-                    break  # bad key, unknown model...: retrying won't help
-            if attempt < self.retries:
-                self._sleep(min(4.0, 0.5 * 2**attempt))
-        log.warning("embedding failed: %s %s", self.name, last)
-        raise EmbedError(last)
+        try:
+            r = self._http.post(
+                url, headers=headers, json={"model": self.route.model, "input": batch}, timeout=self.timeout_s
+            )
+        except requests.RequestException as e:
+            raise EmbedError(type(e).__name__, retryable=True) from None
+        if r.status_code != 200:
+            # Bad key, unknown model...: retrying won't help.
+            raise EmbedError(f"status {r.status_code}", retryable=r.status_code in (429, 500, 502, 503, 504))
+        try:
+            data = sorted(r.json()["data"], key=lambda d: d.get("index", 0))
+            rows = [d["embedding"] for d in data]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise EmbedError("bad response") from None
+        if len(rows) != len(batch):
+            raise EmbedError("wrong number of vectors")
+        return rows
 
 
 _ARABIC_MARKS = re.compile(r"[\u064B-\u0652\u0670\u0640]")

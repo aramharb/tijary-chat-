@@ -56,7 +56,13 @@ def build_llm(cfg: Config):
         OpenAICompatClient(r, cfg.temperature, cfg.max_tokens, read_timeout_s=cfg.llm_timeout_s)
         for r in cfg.routes()
     ]
-    return LlmChain(clients, ChainSettings(max_concurrent_per_route=cfg.max_concurrent_per_model))
+    defaults = ChainSettings()
+    settings = ChainSettings(
+        max_concurrent_per_route=cfg.max_concurrent_per_model,
+        # Enough tries to reach the last routes (the paid ones) when all others fail.
+        max_attempts=max(defaults.max_attempts, len(clients) * (1 + defaults.retries_per_route)),
+    )
+    return LlmChain(clients, settings)
 
 
 def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None, llm=None) -> Flask:
@@ -69,7 +75,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     by_id = {a["id"]: a for a in articles}
     if embedder is None:
         embedder = build_embedders(cfg)
-    retriever = Retriever(articles, embedder, cfg.cache_dir)
+    retriever = Retriever(articles, embedder, cfg.cache_dir, texts_per_minute=cfg.embed_texts_per_minute)
     if llm is None:
         llm = build_llm(cfg)
     limiter = RateLimiter(cfg.rate_per_minute, cfg.rate_per_day)

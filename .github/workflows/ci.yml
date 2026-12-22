@@ -10,6 +10,8 @@ permissions:
 
 env:
   FLUTTER_VERSION: 3.50.3
+  # Key formats: OpenRouter, Groq, Hugging Face, xAI, Meta, Gemini (new and old).
+  SECRET_PATTERN: 'sk-or-|gsk_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9]{20,}|LLM_[0-9]{6,}_[A-Za-z0-9_-]{8,}|AQ\.[A-Za-z0-9_-]{30,}|AIza[A-Za-z0-9_-]{30,}|OPENROUTER'
 
 jobs:
   app:
@@ -76,7 +78,10 @@ jobs:
           cache: true
       - run: flutter build web --release --dart-define=API_MODE=mock
       - name: No secret in the web build
-        run: '! grep -rlE "sk-or-|OPENROUTER|Bearer " build/web'
+        run: |
+          # grep: 0 = key found, 1 = clean, 2 = could not read the files
+          rc=0; grep -rlaE "$SECRET_PATTERN|Bearer " build/web || rc=$?
+          test "$rc" -eq 1
       - name: Web screenshots
         run: tool/web_screens.sh google-chrome
       - uses: actions/upload-artifact@v4
@@ -107,7 +112,9 @@ jobs:
           echo "arm64 APK: $((size / 1024 / 1024)) MB" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$size" -le $((25 * 1024 * 1024))
           mkdir -p /tmp/apk && unzip -q "$apk" -d /tmp/apk
-          ! grep -rlaE "sk-or-|OPENROUTER" /tmp/apk
+          # grep: 0 = key found, 1 = clean, 2 = could not read the files
+          rc=0; grep -rlaE "$SECRET_PATTERN" /tmp/apk || rc=$?
+          test "$rc" -eq 1
       - uses: actions/upload-artifact@v4
         with:
           name: apk

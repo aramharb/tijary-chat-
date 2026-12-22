@@ -1,5 +1,6 @@
 """Server settings, read from the environment only. No secret has a default."""
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -8,14 +9,49 @@ from .providers import CATALOG, Route, embed_order, embed_route, llm_routes
 ROOT = Path(__file__).resolve().parents[2]
 
 # Fixed on the server: clients can never pick the model (a paid model could be
-# billed to our key otherwise). The free models of each provider are listed in
+# billed to our key otherwise). The models of each provider are listed in
 # providers.py; LLM_MODEL, if set, is tried first on OpenRouter.
 DEFAULT_MODEL = ""
+# A shorter limit cuts long answers, and a cut answer is thrown away (llm.py).
+DEFAULT_MAX_TOKENS = 3000
+# Gemini's free tier allows 100 texts a minute; the rest is left for questions.
+DEFAULT_EMBED_TEXTS_PER_MINUTE = 90
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
 
 
 def _flag(name: str) -> bool:
     return os.environ.get(name, "").strip() in {"1", "true", "yes"}
+
+
+def _positive_int(name: str, default: int) -> int:
+    """The setting's value, or the default if it is empty or not a positive number."""
+    try:
+        value = int(os.environ.get(name, "").strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+
+def load_env_file(path: Path, env=None) -> None:
+    """Adds the KEY=value lines of a .env file to the environment.
+
+    Variables that are already set win, and a missing file is fine. Accepts
+    comments, quotes and a leading "export"; no variable expansion.
+    """
+    env = os.environ if env is None else env
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip().removeprefix("export ")
+        name, found, value = line.partition("=")
+        name, value = name.strip(), value.strip()
+        if not found or not name or name.startswith("#"):
+            continue
+        if value[:1] in {"'", '"'} and value.find(value[0], 1) > 0:
+            value = value[1 : value.find(value[0], 1)]
+        else:
+            value = re.split(r"(?:^|\s)#", value, maxsplit=1)[0].strip()
+        env.setdefault(name, value)
 
 
 @dataclass(frozen=True)
@@ -25,8 +61,9 @@ class Config:
     llm_routes: tuple[Route, ...] = ()
     embed_order: tuple[str, ...] = ("local", "hash")
     embed_routes: tuple[Route, ...] = ()
+    embed_texts_per_minute: int = DEFAULT_EMBED_TEXTS_PER_MINUTE  # building a remote index
     temperature: float = 0.2
-    max_tokens: int = 1200
+    max_tokens: int = DEFAULT_MAX_TOKENS
     llm_timeout_s: int = 45  # longest wait for the next piece of an answer
     max_concurrent_per_model: int = 1  # questions answered by one model at once
     fake_llm: bool = False
@@ -55,6 +92,8 @@ class Config:
             llm_routes=tuple(llm_routes(legacy_model=legacy_model)),
             embed_order=order,
             embed_routes=tuple(r for r in (embed_route(n) for n in order) if r),
+            embed_texts_per_minute=_positive_int("EMBED_TEXTS_PER_MINUTE", DEFAULT_EMBED_TEXTS_PER_MINUTE),
+            max_tokens=_positive_int("LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS),
             max_concurrent_per_model=max(1, int(os.environ.get("LLM_MAX_PER_MODEL", "1"))),
             fake_llm=_flag("FAKE_LLM"),
             fake_embed=_flag("FAKE_EMBED"),
@@ -79,5 +118,5 @@ class Config:
             keys = ", ".join(spec.key_env for spec in CATALOG.values())
             raise SystemExit(
                 f"No AI provider key is set. Set at least one of {keys} in the "
-                "server's environment (never in the code), or run with FAKE_LLM=1."
+                "server's environment or in server/.env (never in the code), or run with FAKE_LLM=1."
             )

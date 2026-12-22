@@ -1,5 +1,5 @@
 """LLM clients: one OpenAI-compatible streaming client, a fallback chain over
-several free providers, and a fake one for tests.
+several providers, and a fake one for tests.
 
 The chain never loses the question: on any failure it sends the same messages
 to the next route. If a stream breaks after some words were sent, it yields
@@ -38,7 +38,14 @@ RESET = _Marker("RESET")  # drop the partial answer, a new one follows
 WAITING = _Marker("WAITING")  # retrying; lets the server keep the stream alive
 
 # Kinds worth trying again on the same route after a short pause.
+# "length" and "stopped" are not: the same model would hit the same limit or
+# filter again.
 TRANSIENT = {"timeout", "network", "server", "cut", "empty"}
+
+# finish_reason values (lower case) that mean the model ended by itself: the
+# OpenAI one, then what some open-model servers send instead. Anything else
+# (content_filter, tool_calls, a new value) is a failed answer.
+NORMAL_END = {"stop", "eos", "eos_token", "stop_sequence", "end_turn"}
 
 
 class LlmError(Exception):
@@ -82,7 +89,7 @@ class OpenAICompatClient:
         self,
         route: Route,
         temperature: float = 0.2,
-        max_tokens: int = 1200,
+        max_tokens: int = 3000,
         connect_timeout_s: float = 10,
         read_timeout_s: float = 45,
         session: requests.Session | None = None,
@@ -97,6 +104,10 @@ class OpenAICompatClient:
     @property
     def label(self) -> str:
         return self.route.label
+
+    @property
+    def paid(self) -> bool:
+        return self.route.paid
 
     def stream(self, messages: list[dict]) -> Iterator[str]:
         url = self.route.base_url.rstrip("/") + "/chat/completions"
@@ -153,10 +164,18 @@ class OpenAICompatClient:
                         chars += len(text)
                         yield text
                     reason = choice.get("finish_reason")
+                    if not reason:
+                        continue
+                    reason = str(reason).lower()
                     if reason == "error":
                         raise LlmError("cut" if chars else "server")
-                    if reason:
-                        finished = True
+                    if reason == "length":
+                        # Cut by the token limit: a legal answer must not stop halfway.
+                        raise LlmError("length")
+                    if reason not in NORMAL_END:
+                        # Stopped by a filter or for an unknown reason.
+                        raise LlmError("stopped")
+                    finished = True
         except requests.Timeout:
             raise LlmError("cut" if chars else "timeout") from None
         except requests.RequestException:
@@ -192,6 +211,9 @@ class LlmChain:
       next one, and so on, instead of queuing on one model.
     - When every route is busy, the least busy one is shared (ties: bigger
       first). Resting routes come last, and are still tried rather than refuse.
+    - A paid route is taken only when every free route has failed for this
+      question or is resting; free routes that are only busy are shared. Paid
+      routes are tried strictly in order, busy or not.
     - The pick and the in-flight count change under one lock, so two
       questions can't take the same free route.
 
@@ -201,7 +223,9 @@ class LlmChain:
     - 429 waits for a short Retry-After, otherwise skips to the next route and
       rests that route for a while, so later questions don't hit it again.
     - 401/402/403/404 rest the route longer (bad key, model withdrawn).
-    - 400 goes to the next route (often a model-specific limit).
+    - 400 goes to the next route (often a model-specific limit), and so does an
+      answer cut by the token limit ("length") or stopped for any reason other
+      than a normal end, such as a content filter ("stopped").
     """
 
     def __init__(
@@ -253,8 +277,9 @@ class LlmChain:
                 if label in tried:
                     continue
                 resting = self._resting_until.get(label, 0.0) > now
-                load = self._in_flight.get(label, 0)
-                key = (resting, load >= cap, load if load >= cap else 0, index)
+                paid = getattr(client, "paid", False)
+                load = 0 if paid else self._in_flight.get(label, 0)
+                key = (resting, paid, load >= cap, load if load >= cap else 0, index)
                 if best_key is None or key < best_key:
                     best, best_key = client, key
             if best is not None:
