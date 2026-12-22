@@ -428,7 +428,11 @@ def test_ci_secret_pattern_finds_every_kind_of_key(tmp_path, workflow):
 
     def found(content):
         (tmp_path / "f.bin").write_bytes(b"\x00\xff\n" + content.encode() + b"\x00")
-        return subprocess.run(["grep", "-rlaE", pattern, str(tmp_path)], capture_output=True).returncode == 0
+        # Pass the regex on stdin to avoid MSYS brace expansion on Windows.
+        result = subprocess.run(["grep", "-rlaE", "-f", "-", "."], cwd=tmp_path,
+                                input=pattern.encode(), capture_output=True)
+        assert result.returncode in (0, 1), result.stderr
+        return result.returncode == 0
 
     for name, key in LOOKALIKES.items():
         assert found(f'x="{key}"'), name

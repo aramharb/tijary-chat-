@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CITE = re.compile(r"(الفصل \d+(?: [^\s()«»]+)?) من (قانون الاستثمار|قانون المؤسسات الناشئة|مجلة الشركات التجارية)")
 QUOTE = re.compile(r"«([^»]+)»")
 
 
@@ -24,6 +23,8 @@ def main():
     by_cite = {}
     for a in laws:
         by_cite.setdefault((a["article"], a["law"]), a)
+    names = "|".join(re.escape(name) for name in sorted({a["law"] for a in laws}, key=len, reverse=True))
+    citation = re.compile(r"(الفصل \d+(?: [^\s()«»]+)?) من (" + names + r")(?!\w)")
 
     problems = []
     themes = {t["id"] for t in faq["themes"]}
@@ -42,14 +43,10 @@ def main():
         cited_ids = set()
         for line in item["answer"].split("\n"):
             cites = []
-            for m in CITE.finditer(line):
+            for m in citation.finditer(line):
                 # "الفصل 3 من هذا القانون" style words are not citations.
                 label, law = m.group(1), m.group(2)
                 art = by_cite.get((label, law))
-                if art is None:
-                    # Try the bare number when the next word was not a suffix.
-                    bare = " ".join(label.split()[:2])
-                    art = by_cite.get((bare, law))
                 if art is None:
                     problems.append(f"{iid}: no article {label} in {law}")
                     continue

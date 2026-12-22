@@ -1,13 +1,11 @@
 """Weighted cosine retrieval over three fields of each article.
 
-Score = 0.45 legal text + 0.20 chapter explanation + 0.00 section explanation
-(cosines) + 0.35 keyword match (BM25 on character 3-grams of the text and its
-chapter and section titles, keyword.py). Tuned on 500 test questions with
-tool/tune_weights.py (the web app used 0.60 / 0.25 / 0.15 with no keywords);
-rerun it after changing the data or the model.
+Each backend uses its own cosine weights and BM25 settings (scoring_profile). The
+fields stored in the cache stay the same when the ranking profile changes. After the
+scores, _order() puts cited articles and definitions first and hides repealed ones.
 
-Long texts are also cut into parts of about 600 characters for the meaning search
-only (split_text); an article's text score is half its whole text, half its best
+For the remote models, long texts are also cut into parts of about 600 characters for
+the meaning search only (split_text); an article's text score is half its whole text, half its best
 part (text_score). Callers always get whole articles, each one once.
 
 search() returns the closest articles. search_for_chat() also searches with the
@@ -16,7 +14,7 @@ articles next to the strongest ones.
 
 Several embedders can back the search, in order (Gemini, the local model,
 another free remote API, then the offline 3-gram index). Each one has its own article vectors,
-cached on disk under a key made of its model name and a hash of the split texts, so
+cached on disk under a key made of its model name and a hash of the data, so
 a question is only ever compared with vectors from the same model. A backend
 builds its vectors the first time it is needed; when it fails (no model
 download, API down, quota), the search moves to the next one.
@@ -34,13 +32,14 @@ import os
 import re
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 
 import numpy as np
 
-from .embedder import EmbedError, Embedder, OverBudget, TextBudget
-from .keyword import KeywordIndex
+from .config import EMBEDDING_MODEL
+from .embedder import EmbedError, Embedder, HashEmbedder, OverBudget, TextBudget
+from .keyword import KeywordIndex, fold
 
 log = logging.getLogger("legal_chatbot.retrieval")
 
@@ -67,6 +66,16 @@ EMBED_LIMIT_PER_MINUTE = 100  # texts, index and questions together (Gemini's fr
 QUESTION_RESERVE = 10  # texts a minute that index building leaves for questions
 INDEX_RETRY_WAIT_S = 60.0
 INDEX_MAX_FAILURES = 5  # in a row, then rest and resume at a later question
+
+
+def scoring_profile(model: str):
+    """Return weights in cache field order, then BM25, and the keyword options."""
+    if model == EMBEDDING_MODEL:
+        return (0.60, 0.0, 0.10, 0.30), {"ngram": 4, "titles": True, "b": 0.85}
+    if model == HashEmbedder.name:
+        return (0.30, 0.30, 0.0, 0.40), {"ngram": 3, "titles": True, "b": 0.85}
+    # Retain the previous mix for unbenchmarked remote embedding models.
+    return tuple(w for _, w in FIELDS) + (KEYWORD_WEIGHT,), KEYWORD
 
 
 _SENTENCE_END = re.compile(r"\n+|(?<=[.؟?!؛;])\s+")
@@ -126,17 +135,22 @@ def _place(article: dict) -> tuple:
 
 
 def add_neighbours(
-    articles: list[dict], best: list[int], max_articles: int = MAX_CHAT_ARTICLES, max_chars: int = MAX_CHAT_CHARS
+    articles: list[dict],
+    best: list[int],
+    max_articles: int = MAX_CHAT_ARTICLES,
+    max_chars: int = MAX_CHAT_CHARS,
+    skip: Collection[int] = (),
 ) -> list[int]:
     """`best` (positions, strongest first), then the articles just before and
-    after them in the same law, chapter and section, while they fit."""
+    after them in the same law, chapter and section, while they fit. `skip`:
+    positions never added (repealed articles)."""
     out = list(best)
     chars = sum(len(articles[i]["text"]) for i in out)
     for i in best:
         for n in (i + 1, i - 1):
             if len(out) >= max_articles:
                 return out
-            if n in out or not 0 <= n < len(articles) or _place(articles[n]) != _place(articles[i]):
+            if n in out or n in skip or not 0 <= n < len(articles) or _place(articles[n]) != _place(articles[i]):
                 continue
             if chars + len(articles[n]["text"]) <= max_chars:
                 out.append(n)
@@ -165,10 +179,24 @@ def _spawn_thread(job: Callable[[], None]) -> None:
 
 
 class _Backend:
-    def __init__(self, embedder: Embedder, budget: TextBudget):
+    def __init__(self, embedder: Embedder, budget: TextBudget, articles: list[dict], split: bool | None):
         self.embedder = embedder
         self.budget = budget
         self.remote = getattr(embedder, "remote", False)
+        self.weights, self.keyword_options = scoring_profile(embedder.name)
+        # The other models search whole texts, as their profiles were tuned, and
+        # keep using the index files that come with the repository.
+        self.split = self.remote if split is None else split
+        # Per field: the texts to embed, and where each article's parts start.
+        self.parts: dict[str, list[str]] = {}
+        self.starts: dict[str, np.ndarray] = {}
+        for name, _ in FIELDS:
+            parts = [field_parts(a, name, self.split) for a in articles]
+            self.parts[name] = [p for ps in parts for p in ps]
+            self.starts[name] = np.cumsum([0] + [len(ps) for ps in parts[:-1]])
+        # New data or a new splitting rule rebuilds the index.
+        layout = [[a["id"] for a in articles], self.parts] if self.split else articles
+        self.data_hash = hashlib.sha256(json.dumps(layout, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         self.building = False  # a background build is running
         self.vectors: dict[str, np.ndarray] = {}  # finished texts of an unfinished remote index
         self.matrices: dict[str, np.ndarray] | None = None
@@ -187,8 +215,30 @@ class Retriever:
         sleep: Callable[[float], None] = time.sleep,
         spawn: Callable[[Callable[[], None]], None] = _spawn_thread,
         texts_per_minute: int = 90,
+        split: bool | None = None,  # None: only for remote models
     ):
         self.articles = articles
+        self.citations = {
+            fold(f"{a['article']} من {a['law']}"): i
+            for i, a in enumerate(articles) if a.get("law") and a.get("article")
+        }
+        self.definitions = {}
+        self.exact_text = {}
+        self.leads = []
+        self.repealed = set()
+        for i, article in enumerate(articles):
+            if (article.get("versionNote") or "").startswith("ملغى "):
+                self.repealed.add(i)
+            body = fold(article.get("text") or "")
+            if body.strip():
+                self.exact_text.setdefault(body.strip(), set()).add(i)
+            body = re.sub(r"^(?:\([^\n]+\)\s*)+", "", body)
+            self.leads.append(body[:160])
+            match = re.match(r"يقصد ب(.{2,60}?) علي معني ", body)
+            if not match:
+                match = re.match(r"([^،.:\n]{3,40}?)،? (?:هي|هو) ", body)
+            if match:
+                self.definitions.setdefault(match[1], set()).add(i)
         self.cache_dir = cache_dir
         self._clock = clock
         self._sleep = sleep
@@ -200,24 +250,19 @@ class Retriever:
         # A higher setting means a paid tier with a higher limit.
         limit = max(EMBED_LIMIT_PER_MINUTE, texts_per_minute)
         index_limit = min(texts_per_minute, limit - QUESTION_RESERVE)
-        self._backends = [_Backend(e, TextBudget(limit, clock, sleep, index_limit)) for e in embedders]
-        # Per field: the texts to embed, and where each article's parts start.
-        self._parts: dict[str, list[str]] = {}
-        self._starts: dict[str, np.ndarray] = {}
-        for name, _ in FIELDS:
-            parts = [field_parts(a, name) for a in articles]
-            self._parts[name] = [p for ps in parts for p in ps]
-            self._starts[name] = np.cumsum([0] + [len(ps) for ps in parts[:-1]])
-        # Made of the split texts: new data or a new splitting rule rebuilds the index.
-        layout = [[a["id"] for a in articles], self._parts, {n: s.tolist() for n, s in self._starts.items()}]
-        self._data_hash = hashlib.sha256(json.dumps(layout, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-        self.keywords = KeywordIndex(articles, **KEYWORD)
+        self._backends = [_Backend(e, TextBudget(limit, clock, sleep, index_limit), articles, split) for e in embedders]
+        self.keywords = {}
+        for b in self._backends:
+            key = tuple(sorted(b.keyword_options.items()))
+            if key not in self.keywords:
+                self.keywords[key] = KeywordIndex(articles, **b.keyword_options)
         self.last_backend: str | None = None
         if warm:
             # Build the first backend that works now, so the first question is fast.
             next(self._usable(), None)
-            # And the first local one, which must be ready to step in when a
-            # remote one is slow, limited or still building its index.
+            # And the vectors of the first local one, which steps in when a remote one
+            # is slow, limited or still building its index. Its model is loaded by the
+            # first question that needs it, or at startup with PRELOAD_LOCAL=1.
             next((b for b in self._backends if not b.remote and self._ensure(b)), None)
 
     # Kept for callers that use a single embedder.
@@ -232,8 +277,11 @@ class Retriever:
     def ready(self) -> list[str]:
         return [b.embedder.name for b in self._backends if b.matrices is not None]
 
+    def _backend(self, embedder: Embedder) -> _Backend:
+        return next(b for b in self._backends if b.embedder is embedder)
+
     def _key(self, embedder: Embedder) -> str:
-        return hashlib.sha256((self._data_hash + embedder.name).encode()).hexdigest()[:16]
+        return hashlib.sha256((self._backend(embedder).data_hash + embedder.name).encode()).hexdigest()[:16]
 
     def _path(self, embedder: Embedder) -> Path | None:
         return self.cache_dir / f"embeddings-{self._key(embedder)}.npz" if self.cache_dir else None
@@ -300,10 +348,6 @@ class Retriever:
                 matrices = self._load(b.embedder)
                 if matrices is None and not b.remote:
                     matrices = self._build(b.embedder)
-                elif not b.remote and hasattr(b.embedder, "load"):
-                    # The vectors came from the disk: load the model now too, not
-                    # during a question that has already waited for a remote API.
-                    b.embedder.load()
                 b.matrices = matrices
                 if matrices is None and may_start:
                     b.building = True
@@ -326,28 +370,32 @@ class Retriever:
                 matrices = {name: z[name] for name, _ in FIELDS}
         except Exception:  # noqa: BLE001
             return None  # a damaged cache file is rebuilt
-        if any(m.shape[0] != len(self._parts[name]) for name, m in matrices.items()):
+        parts = self._backend(embedder).parts
+        if any(m.shape[0] != len(parts[name]) for name, m in matrices.items()):
             return None
         return matrices
 
     def _build(self, embedder: Embedder) -> dict[str, np.ndarray]:
         matrices = {}
         for name, _ in FIELDS:
-            texts = self._parts[name]
+            texts = self._backend(embedder).parts[name]
             m = _normalize(np.asarray(embedder.encode(texts), dtype=np.float32))
             if m.ndim != 2 or m.shape[0] != len(texts):
                 raise ValueError("embedder returned the wrong shape")
             # Empty fields score 0, as in the web app.
             m[[i for i, t in enumerate(texts) if not t.strip()]] = 0.0
             matrices[name] = m
-        self._save(embedder, matrices)
+        try:
+            self._save(embedder, matrices)
+        except OSError as e:
+            log.warning("search index not cached: %s (%s)", embedder.name, type(e).__name__)
         return matrices
 
     def _build_remote(self, b: _Backend) -> None:
         """Background job: embeds the missing texts, then makes the index usable."""
         try:
             self._embed_missing(b)
-            matrices = self._assemble(b.vectors)
+            matrices = self._assemble(b)
             b.matrices = matrices  # from here on, searches use it
             b.vectors = {}
             log.info("search index ready: %s", b.embedder.name)
@@ -365,7 +413,7 @@ class Retriever:
 
     def _embed_missing(self, b: _Backend) -> None:
         # Chapters and sections repeat across articles: each text is sent once.
-        texts = dict.fromkeys(t for name, _ in FIELDS for t in self._parts[name])
+        texts = dict.fromkeys(t for name, _ in FIELDS for t in b.parts[name])
         if not b.vectors:
             b.vectors = self._load_progress(b.embedder, list(texts))
         todo = [t for t in texts if t.strip() and t not in b.vectors]
@@ -396,9 +444,10 @@ class Retriever:
             self._save_progress(b.embedder, b.vectors)
             todo = todo[size:]
 
-    def _assemble(self, vectors: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-        empty = np.zeros_like(next(iter(vectors.values())))  # empty fields score 0
-        return {name: np.stack([vectors.get(t, empty) for t in self._parts[name]]) for name, _ in FIELDS}
+    @staticmethod
+    def _assemble(b: _Backend) -> dict[str, np.ndarray]:
+        empty = np.zeros_like(next(iter(b.vectors.values())))  # empty fields score 0
+        return {name: np.stack([b.vectors.get(t, empty) for t in b.parts[name]]) for name, _ in FIELDS}
 
     def _save(self, embedder: Embedder, matrices: dict[str, np.ndarray]) -> None:
         path = self._path(embedder)
@@ -408,7 +457,7 @@ class Retriever:
     def search(self, query: str, top_k: int = 5) -> list[tuple[dict, float]]:
         """The closest articles, best first."""
         scores = self._scores([query])[0]
-        return self._pick(scores, self._top(scores, top_k))
+        return self._pick(scores, self._order(query, scores)[:top_k])
 
     def search_for_chat(
         self,
@@ -425,11 +474,24 @@ class Retriever:
             scores = merge_follow_up(latest, combined, question)
         else:
             scores = self._scores([question])[0]
-        return self._pick(scores, add_neighbours(self.articles, self._top(scores, top_k), max_articles, max_chars))
+        best = self._order(question, scores)[:top_k]
+        return self._pick(scores, add_neighbours(self.articles, best, max_articles, max_chars, self.repealed))
 
-    @staticmethod
-    def _top(scores: np.ndarray, top_k: int) -> list[int]:
-        return [int(i) for i in np.argsort(-scores, kind="stable")[:top_k]]
+    def _order(self, query: str, scores: np.ndarray) -> list[int]:
+        """Positions of the articles, best first."""
+        # An explicit citation takes precedence over semantic similarity.
+        question = fold(query)
+        order = np.argsort(-scores, kind="stable").tolist()
+        cited = {i for label, i in self.citations.items() if label in question}
+        # Keep archived provisions accessible by citation, out of general answers.
+        order = [i for i in order if i not in self.repealed or i in cited]
+        if cited:
+            order.sort(key=lambda i: i not in cited)
+        else:
+            preferred = self.exact_text.get(question.strip()) or self._subject_matches(question)
+            if preferred:
+                order.sort(key=lambda i: i not in preferred)
+        return order
 
     def _pick(self, scores: np.ndarray, positions: list[int]) -> list[tuple[dict, float]]:
         return [(self.articles[i], float(scores[i])) for i in positions]
@@ -457,10 +519,36 @@ class Retriever:
                 log.warning("search fell back from %s (%s)", b.embedder.name, type(e).__name__)
                 continue
             scores = np.zeros((len(queries), len(self.articles)), dtype=np.float32)
-            for name, weight in FIELDS:
-                scores += weight * text_score(q @ matrices[name].T, self._starts[name])
-            if KEYWORD_WEIGHT:
-                scores += KEYWORD_WEIGHT * np.stack([self.keywords.scores(query) for query in queries])
+            for (name, _), weight in zip(FIELDS, b.weights):
+                if weight:
+                    scores += weight * text_score(q @ matrices[name].T, b.starts[name])
+            if b.weights[-1]:
+                keywords = self.keywords[tuple(sorted(b.keyword_options.items()))]
+                scores += b.weights[-1] * np.stack([keywords.scores(query) for query in queries])
             self.last_backend = b.embedder.name
             return scores
         raise RuntimeError("no embedder could answer") from last_error
+
+    def _subject_matches(self, question: str) -> set[int]:
+        """Prefer the provision defining the subject for narrow definition questions."""
+        subject = re.sub(r"^(?:من هو|ما هو|ما هي|ما تعريف|عرف|كيف نعرف|شنوه|شنو)\s+", "",
+                         question.strip(" ؟?."))
+        if subject != question.strip(" ؟?."):
+            matches = self.definitions.get(subject.removeprefix("ال")) or self.definitions.get(subject)
+            if matches:
+                return matches
+            for term, rows in self.definitions.items():
+                if subject.startswith(term + " و"):
+                    return rows
+        # Shareholder counts are often in the definition of the company form.
+        # A provision for a different legal form can contain the same numbers.
+        if ("مساهم" in question and re.search(r"كم |قداش|عدد|الحد الادني", question)
+                and not re.search(r"نصاب|جلسه|تصويت|حضور", question)):
+            for term, rows in self.definitions.items():
+                if term.startswith(("الشركه ", "شركه ")) and term.removeprefix("ال") in question:
+                    return {i for i in rows if "مساهم" in self.leads[i]}
+        if "رقم معاملات" in question or "رقم المعاملات" in question:
+            for term, rows in self.definitions.items():
+                if term in question:
+                    return {i for i in rows if "معاملات" in self.articles[i]["text"]}
+        return set()

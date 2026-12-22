@@ -2,7 +2,7 @@
 
 The explanations are hand-written. This script only adds, for each term, the
 list of articles whose text contains one of its forms (tool/glossary_match.py),
-so the app can open those articles. Terms found in more than COMMON articles
+so the app can open those articles. Terms found in more than 14% of articles
 are marked "common": the article screen doesn't list them, since they would
 show up almost everywhere.
 """
@@ -16,8 +16,8 @@ from glossary_match import articles_for  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUTS = [ROOT / "data" / "glossary.json", ROOT / "app" / "assets" / "glossary.json"]
-COMMON = 30
-VERIFIED_ON = "2026-12-18"
+COMMON_FRACTION = 0.14
+VERIFIED_ON = "2026-12-22"
 
 
 def build():
@@ -37,7 +37,7 @@ def build():
             term["example"] = e["example"]
         if e["see"]:
             term["see"] = e["see"]
-        if len(ids) > COMMON:
+        if len(ids) > COMMON_FRACTION * len(laws):
             term["common"] = True
         terms.append(term)
     return {"verifiedOn": VERIFIED_ON, "categories": CATEGORIES, "terms": terms}

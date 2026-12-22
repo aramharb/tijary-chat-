@@ -159,6 +159,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get articleSource => 'المصدر الرسمي';
 
   @override
+  String get articleVersionNote => 'تنبيه حول تحيين النص';
+
+  @override
+  String get articleAmendment => 'مصدر التعديل';
+
+  @override
+  String get commercialCodeReference =>
+      'المجلة التجارية، نسخة وزارة العدل لسنة 2019 (للمراجعة فقط)';
+
+  @override
   String get articleExplanationNote =>
       'الشروح من إعداد التطبيق للتبسيط، والنص القانوني وحده هو المرجع.';
 
@@ -201,7 +211,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutScopeBody =>
-      'يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.';
+      'يعرض التطبيق نسخا تاريخية من ثمانية نصوص تونسية تتعلق ببعث المشاريع. لا تشمل الإجابات الآلية المجلة التجارية أو جداول التراخيص الملحقة أو جميع التنقيحات اللاحقة. راجع الملاحق في مصادر أوامر التراخيص وتحقّق من النص الساري في الرائد الرسمي.';
 
   @override
   String get aboutDisclaimerTitle => 'تنبيه';

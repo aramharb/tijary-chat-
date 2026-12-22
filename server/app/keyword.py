@@ -9,7 +9,7 @@ the keyword score runs from 0 to 1 like a cosine.
 """
 import math
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 
 import numpy as np
 
@@ -48,7 +48,10 @@ def fold(text: str) -> str:
     text = _MARKS.sub("", text)
     for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ى", "ي"), ("ة", "ه"), ("ؤ", "و"), ("ئ", "ي")):
         text = text.replace(a, b)
-    return text.lower()
+    return text.lower().translate(_DIGITS)
+
+
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
 
 def stem(word: str) -> str:
@@ -82,30 +85,36 @@ class KeywordIndex:
 
     def __init__(self, articles: list[dict], ngram: int = 0, titles: bool = True,
                  k1: float = 1.5, b: float = 0.75, glossary: bool = True):
-        self.ngram, self.k1, self.b, self.glossary = ngram, k1, b, glossary
-        docs = []
-        for a in articles:
+        self.ngram, self.glossary = ngram, glossary
+        self.size = len(articles)
+        postings = defaultdict(list)
+        lengths = np.zeros(self.size, dtype=np.float32)
+        for i, a in enumerate(articles):
             parts = [a.get("text") or ""]
             if titles:
                 parts += [a.get("chapter") or "", a.get("section") or ""]
-            docs.append(Counter(tokens(" ".join(parts), ngram)))
-        self.docs = docs
-        self.lengths = np.array([sum(d.values()) for d in docs], dtype=np.float32)
-        self.avg = float(self.lengths.mean()) if len(docs) else 1.0
-        df = Counter(t for d in docs for t in d)
-        n = len(docs)
-        self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
+            counts = Counter(tokens(" ".join(parts), ngram))
+            lengths[i] = sum(counts.values())
+            for term, count in counts.items():
+                postings[term].append((i, count))
+        # BM25 contributions depend only on the corpus. Store just nonzero entries.
+        self.postings = {}
+        if postings:
+            norm = k1 * (1 - b + b * lengths / lengths.mean())
+            for term, hits in postings.items():
+                indices, counts = zip(*hits)
+                ids = np.asarray(indices, dtype=np.intp)
+                tf = np.asarray(counts, dtype=np.float32)
+                idf = math.log(1 + (self.size - len(hits) + 0.5) / (len(hits) + 0.5))
+                self.postings[term] = ids, idf * tf * (k1 + 1) / (tf + norm[ids])
 
     def scores(self, query: str) -> np.ndarray:
         """BM25 of every article, divided by the best one (0 to 1)."""
-        out = np.zeros(len(self.docs), dtype=np.float32)
+        out = np.zeros(self.size, dtype=np.float32)
         terms = set(tokens(expand(query) if self.glossary else query, self.ngram))
-        norm = self.k1 * (1 - self.b + self.b * self.lengths / self.avg)
-        for t in terms:
-            idf = self.idf.get(t)
-            if idf is None:
-                continue
-            tf = np.array([d.get(t, 0) for d in self.docs], dtype=np.float32)
-            out += idf * tf * (self.k1 + 1) / (tf + norm)
+        for t in sorted(terms):
+            if t in self.postings:
+                ids, scores = self.postings[t]
+                out[ids] += scores
         best = out.max() if len(out) else 0.0
         return out / best if best > 0 else out

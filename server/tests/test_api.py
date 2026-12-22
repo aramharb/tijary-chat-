@@ -3,7 +3,7 @@ import logging
 
 from app.config import Config
 from app.llm import LlmError
-from app.main import create_app
+from app.main import create_app, retrieval_question
 
 from conftest import FAKE_KEY
 
@@ -22,7 +22,40 @@ def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json["status"] == "ok"
-    assert r.json["articles"] == 221
+    assert r.json["articles"] == 689
+
+
+def test_short_followups_keep_user_topic_without_assistant_claims():
+    topic = "كيف أطعن في قرار المركز الوطني لسجل المؤسسات؟"
+    history = [{"role": "user", "content": topic}, {"role": "assistant", "content": "unknown"}]
+    assert retrieval_question("وما هو الأجل؟", history) == "وما هو الأجل؟ " + topic
+    for new in ("وما هي شروط تأسيس شركة؟", "اشرح الفصل 2 من قانون الاستثمار"):
+        assert retrieval_question(new, history) == new
+    assert retrieval_question("وما هي الوثائق؟", []) == "وما هي الوثائق؟"
+
+
+def test_bad_request_types_return_client_errors(client):
+    for endpoint in ("/api/search", "/api/chat"):
+        assert client.post(endpoint, json=["bad"]).status_code == 400
+    for body in ({"query": []}, {"query": "test", "top_k": "many"}):
+        assert client.post("/api/search", json=body).status_code == 400
+    for message in ({"role": []}, {"role": "user", "content": {}}):
+        assert client.post("/api/chat", json={"messages": [message]}).status_code == 400
+
+
+def test_abstention_does_not_attach_unrelated_sources(cfg):
+    from app.prompt import NO_EVIDENCE
+
+    class Abstain:
+        def stream(self, messages):
+            yield NO_EVIDENCE[:6]
+            yield NO_EVIDENCE[6:] + " unrelated"
+            yield " article"
+
+    client = create_app(cfg, llm=Abstain()).test_client()
+    reply = events(ask(client, "ما هو الطقس؟"))
+    assert reply[-2]["sources"] == []
+    assert "".join(e["text"] for e in reply if e["type"] == "delta") == NO_EVIDENCE
 
 
 def test_chat_streams_then_sources_then_done(client):

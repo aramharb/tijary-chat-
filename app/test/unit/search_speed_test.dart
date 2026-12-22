@@ -4,7 +4,7 @@ import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 import '../support/fixtures.dart';
 
 void main() {
-  test('search over all 221 articles takes under 100 ms', () {
+  test('search over all 689 articles takes under 100 ms', () {
     final articles = loadArticles();
     searchArticles(articles, query: 'warm up');
     final watch = Stopwatch()..start();

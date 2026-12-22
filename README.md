@@ -2,31 +2,33 @@
 
 Flutter app (Android, iOS, web) that answers questions about starting a business in
 Tunisia, from the official texts, and shows which articles each answer used. The
-server finds the closest articles and the model writes the answer from them. Arabic,
-right to left.
+server finds the closest articles and asks the model for a cited answer in Arabic.
+See [retrieval evaluation](docs/retrieval-evaluation.md) for scoring weights,
+measured accuracy and the optional provider configuration.
 
 ## How the articles are found
 
-- **Score.** Meaning (text 0.45, chapter explanation 0.20) plus keyword match 0.35,
-  tuned with `tool/tune_weights.py`.
-- **Long texts** are cut at line or sentence ends into parts of about 600 characters
-  for the meaning search only. An article's score is half its whole text, half its
-  best part; the model and the app always get the whole article.
+- **Score.** Meaning plus keyword match, with weights for each embedding model
+  (`scoring_profile` in `server/app/retrieval.py`). Cited articles and definitions come
+  first; repealed articles appear only when cited.
 - **Neighbours.** The chat sends the 5 best articles, then the articles just before and
   after the strongest ones in the same law, chapter and section, up to 10 articles and
   7,000 characters of text. All of them are shown as sources.
-- **Follow-ups.** The chat also searches with the previous question plus the latest one,
-  so "and for an SARL?" keeps its topic. This counts for half in a short question (7
-  words or fewer) and for a fifth in a longer one, which limits (but does not remove) the effect
-  of the old topic on a new one.
+- **Follow-ups.** A short dependent question ("وما هو الأجل؟") carries the previous one.
+  Other questions that name no article are also searched with the previous one, which
+  counts for half in a short question (7 words or fewer) and for a fifth in a longer
+  one, so "and for an SARL?" keeps its topic.
+- **Long texts.** For remote models such as Gemini, long texts are also cut into parts of
+  about 600 characters. An article's score is half its whole text, half its best part. The
+  local indexes in `server/cache/` use whole texts. The model and the app always get
+  whole articles.
 
 `POST /api/search` returns only the closest articles, without neighbours or follow-ups.
 
-`python tool/score_search.py --embedder local` (or `hash`) scores the search before and
-after these rules on `data/eval/`; the `tune-weights` workflow runs it. For Gemini, put
-the key in `server/.env` and run it with `--embedder gemini --fetch`: each text is sent
-once and saved in `data/eval/cache/`. When the daily limit stops it, run it again the
-next day.
+`python tool/score_search.py --embedder local` (or `hash`) scores what the chat sends on
+`data/eval/`; the `tune-weights` workflow runs it. For Gemini, put the key in
+`server/.env` and run it with `--embedder gemini --fetch`: each text is sent once and
+saved in `data/eval/cache/`. When the daily limit stops it, run it again the next day.
 
 ## Where an answer comes from
 
@@ -37,30 +39,36 @@ model is asked to quote that passage word for word in «»; when it doesn't, the
 app picks the sentence of the article that shares most words with the answer
 (`lib/features/chat/domain/citations.dart`).
 
-## The texts (221 articles)
+## The texts (689 articles)
 
 | Text | Articles | Official source |
 |---|---|---|
-| Investment law, law 71 of 2016 (قانون الاستثمار) | 36 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
+| Investment law, law 71 of 2016 (قانون الاستثمار) | 38 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
 | Startups law, law 20 of 2018 (قانون المؤسسات الناشئة) | 20 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Loi2018_20%20start%20up%20Arabe.pdf) |
-| Commercial companies code, books 1 to 3: common rules, partnerships, SARL and SUARL (مجلة الشركات التجارية), amended up to law 47 of 2019 | 165 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| Commercial companies code, books 1 to 5 (مجلة الشركات التجارية), amended up to law 47 of 2019 | 492 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| National business register, law 52 of 2018 | 64 | legislation-securite.tn |
+| Auto-entrepreneur, decree-law 33 of 2020 and additions | 16 | emploi.gov.tn and finances.gov.tn |
+| Licensing, decree 417 of 2018 | 12 | culture.gov.tn |
+| Licensing amendment, decree 317 of 2022 | 9 | culture.gov.tn |
+| Investment climate, law 47 of 2019 | 38 | jurisitetunisie.com |
 
-cmf.tn (Conseil du Marché Financier) republishes the Official Journal texts. Each
-article in the app carries its law, the official title and the link above. The short
-chapter and section explanations are written for the app and say so on screen.
+These are historical snapshots. The investment law includes additions 15 bis
+and 22 bis from separate sources. Later amendments are incomplete. The licensing annexes ([2018](data/references/licences-2018.pdf) and
+[2022](data/references/licences-2022.pdf)) and the [Commercial Code](data/references/commerce-2019.pdf)
+are available as reference PDFs. Tables and the Commercial Code are excluded
+from automatic answers. Article notes flag selected changes and repeals.
+Article 8 bis of the auto-entrepreneur decree applies to payments from 1 January 2027. New transcriptions
+marked `checked: false` still need manual verification against the JORT.
 
-Not in the data yet, because legislation.tn could not be reached when it was built:
-the business register law (52 of 2018), the self-employed decree-law (33 of 2020),
-the licensed activities decree (417 of 2018) and the Commercial Code. See
-`data/sources/manifest.json` (`notFound`).
-
-To rebuild: download the PDFs into a folder, then
-`python tool/extract_sources.py <folder>` and `python tool/build_laws.py`.
+Run `python tool/build_laws.py` and `python tool/build_glossary.py` from the
+repository root. Source URLs and stable ID ranges are in
+`data/sources/manifest.json`. Only the first three files are regenerated
+by `tool/extract_sources.py`.
 
 - `app/`: the Flutter app. Chat, browse and search the articles offline, bookmarks.
 - `server/`: small Flask server. It finds the closest articles and asks the language
   model. The API key, model and prompt live only here, never in the app.
-- `data/laws.json`: the 221 articles (built by `tool/build_laws.py` from `data/sources/`).
+- `data/laws.json`: the 689 articles (built by `tool/build_laws.py` from `data/sources/`).
 - `docs/plan.md`: the plan. `docs/test-reports/`: test reports and screenshots.
 - `.claude/agents/`: prompt-engineer, flutter-engineer and tester-engineer.
 
@@ -162,17 +170,23 @@ local multilingual model (free, offline) answers; without the key it is the firs
 OpenRouter's free Nemotron embed model, then an offline 3-gram index, so search
 always answers. Each model keeps its own cached article vectors, and a question is
 only compared with vectors made by the same model. `EMBED_PROVIDERS=local,gemini,hash`
-changes the order. With Gemini first, questions go to Google, together with the previous
+changes the order. With Gemini first, set `PRELOAD_LOCAL=1` so the local model is ready to step in at once; otherwise the first question that needs it waits for it to load. With Gemini first, questions go to Google, together with the previous
 question for follow-ups; `EMBED_PROVIDERS=local,hash` keeps the search on the server. `GET /api/health` lists the providers in use (never the keys).
 
 Gemini's free tier embeds at most 100 texts a minute and 1,000 a day (a question is 1
-text, a follow-up 2, the index about 320), so the server builds a remote
+text, a follow-up 2, the index about 1,020), so the server builds a remote
 index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
-retries included): about 4 minutes for the 221 articles. Questions share the 100 a minute; past it, the
+retries included): longer when the daily limit stops it. Questions share the 100 a minute; past it, the
 next backend answers. Until it is ready, search uses the next backend. Received vectors
 are saved in `server/cache/` after each batch: a restart or the daily limit doesn't lose
 them, the build resumes with the next question after a pause, and when laws are added only
 their texts are sent. More than about 1,000 texts take several days on the free tier.
+
+After updating the corpus, run `python tool/build_index.py` from the repository
+root to build and verify the local multilingual and offline indexes. Use
+`--offline-only` to skip the model download. Copy the printed cache files together
+with the matching `data/laws.json` when deploying. Changing the corpus or the
+embedding model creates a different cache key.
 
 ## Tests
 

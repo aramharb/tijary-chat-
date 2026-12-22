@@ -112,7 +112,7 @@ def test_the_local_model_is_ready_before_the_first_question(tmp_path, articles):
     assert r.ready()[:2] == [GEMINI, "local-model"]
     again, api, _ = with_gemini(articles, cache=tmp_path)  # restart: vectors from the disk
     assert again.ready()[:2] == [GEMINI, "local-model"]
-    assert again._backends[1].embedder.loads == 1
+    assert again._backends[1].embedder.loads == 0  # only PRELOAD_LOCAL loads the model early
 
 
 def test_missing_local_model_does_not_stop_the_server(tmp_path, articles):
@@ -241,27 +241,46 @@ def test_split_rule_cases():
 
 
 def test_words_at_the_end_of_a_long_article_find_it(monkeypatch):
-    monkeypatch.setattr(retrieval, "KEYWORD_WEIGHT", 0.0)  # the meaning search alone
+    monkeypatch.setattr(retrieval, "scoring_profile", lambda model: ((1.0, 0.0, 0.0, 0.0), retrieval.KEYWORD))
     filler = "تخضع هذه المؤسسة إلى مراقبة الوزارة المكلفة بالمالية وفق أحكام القانون الجاري به العمل. "
     long = {"id": 1, "text": filler * 18 + "يمنع استيراد الدراجات الهوائية المستعملة."}
     others = [{"id": i, "text": f"يمنع على الوكيل عدد {i} استيراد المعدات الصناعية بأموال الشركة."} for i in range(2, 9)]
     question = "هل يمنع استيراد الدراجات الهوائية المستعملة؟"
-    top = Retriever([*others, long], HashEmbedder()).search(question, 8)
-    assert len({a["id"] for a, _ in top}) == 8
-    scores = {a["id"]: score for a, score in top}
-    assert any(a is long for a, _ in top)  # whole, not a part
-    monkeypatch.setattr(retrieval, "SPLIT_FIELDS", ())
-    old = {a["id"]: score for a, score in Retriever([*others, long], HashEmbedder()).search(question, 8)}
-    assert scores[1] > old[1] and all(scores[i] == pytest.approx(old[i]) for i in range(2, 9))
+    new, old = (
+        {a["id"]: (a, score) for a, score in Retriever([*others, long], HashEmbedder(), split=split).search(question, 8)}
+        for split in (True, False)
+    )
+    assert len(new) == 8 and new[1][0] is long  # each once, whole
+    assert new[1][1] > old[1][1] and all(new[i][1] == pytest.approx(old[i][1]) for i in range(2, 9))
+
+
+def test_only_remote_models_search_split_texts(tmp_path, articles):
+    r, _, _ = with_gemini(articles, cache=tmp_path)
+    assert [b.split for b in r._backends] == [True, False, False]
+    # The local indexes that come with the repository fit the data: nothing to rebuild.
+    shipped = {p.name for p in Config().cache_dir.glob("embeddings-*.npz")}
+    server = Retriever(articles, [SentenceTransformerEmbedder(EMBEDDING_MODEL), HashEmbedder()], Config().cache_dir)
+    assert {server._path(b.embedder).name for b in server._backends} <= shipped
 
 
 def test_new_splitting_rule_rebuilds_the_saved_index(tmp_path, articles, monkeypatch):
-    Retriever(articles, HashEmbedder(), tmp_path)
-    Retriever(articles, HashEmbedder(), tmp_path)
+    Retriever(articles, HashEmbedder(), tmp_path, split=True)
+    Retriever(articles, HashEmbedder(), tmp_path, split=True)
     assert len(list(tmp_path.glob("*.npz"))) == 1
-    monkeypatch.setattr(retrieval, "SPLIT_FIELDS", ())
-    Retriever(articles, HashEmbedder(), tmp_path)
+    monkeypatch.setattr(retrieval.split_text, "__defaults__", (300, 100))
+    Retriever(articles, HashEmbedder(), tmp_path, split=True)
     assert len(list(tmp_path.glob("*.npz"))) == 2
+
+
+def test_repealed_articles_are_not_sent_as_neighbours(articles):
+    r = Retriever(articles, HashEmbedder())
+    repealed = {articles[i]["id"] for i in r.repealed}
+    assert repealed
+    for i in r.repealed:
+        for n in (i - 1, i + 1):
+            if n not in r.repealed:
+                sent = {a["id"] for a, _ in r.search_for_chat(articles[n]["text"][:200])}
+                assert not sent & repealed
 
 
 def test_more_laws_can_be_added(articles):

@@ -5,14 +5,17 @@ Tunisians often ask in French, in dialect, or in Arabic with French words
 matches the law's wording, so a question is expanded with the Arabic terms
 below before it is scored. The original words stay in the question.
 
-Built from general business and legal vocabulary (not from the test
-questions), checked against the words the 221 articles really use.
+The expanded regression cases also exercise registry and business vocabulary.
 """
 import re
 import unicodedata
 
 # (French or Latin forms, Arabic words used by the laws)
 FRENCH = (
+    (r"mise [àa] jour|mettre [àa] jour|actualisation", "تحيين"),
+    (r"changements?|modifications?", "التغييرات"),
+    (r"recours|contester|contestations?", "الطعن"),
+    (r"auto[- ]?entrepreneurs?", "المبادر الذاتي"),
     (r"g[ée]rant[es]*|g[ée]rance|gestionnaire", "وكيل تسيير"),
     (r"associ[ée]s? uniques?", "الشريك الوحيد"),
     (r"associ[ée]e?s?|partenaires?", "الشركاء شريك"),
@@ -99,6 +102,9 @@ FRENCH = (
 
 # Tunisian dialect in Arabic script (or French words in Arabic letters).
 DIALECT = (
+    (r"نطعن|نعترض|نحتج", "الطعن"),
+    (r"نسجل|نسجّل", "التسجيل مطلب تسجيل"),
+    (r"يسير|يسيّر|يدير", "إدارة"),
     ("خلص|يخلص|نخلص|نخلصو|خلاص|ما خلصش", "دفع"),
     ("فلوس", "أموال مبلغ"),
     ("نكري|نكريو|يكري|كراء|نكرو", "تسوغ"),

@@ -89,7 +89,7 @@ def test_index_equals_embedding_everything_at_once(articles):
         def encode(self, texts):
             return self.model.encode(texts)
 
-    plain = Retriever([*articles, {"id": 9999, "text": "نص"}], [Local()])
+    plain = Retriever([*articles, {"id": 9999, "text": "نص"}], [Local()], split=True)
     for name, _ in FIELDS:
         np.testing.assert_allclose(r._backends[0].matrices[name], plain._backends[0].matrices[name], atol=1e-6)
     assert not r._backends[0].matrices["chapterExplanation"][-1].any()  # empty fields score 0
