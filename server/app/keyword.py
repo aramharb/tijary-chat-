@@ -48,10 +48,14 @@ def fold(text: str) -> str:
     text = _MARKS.sub("", text)
     for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ى", "ي"), ("ة", "ه"), ("ؤ", "و"), ("ئ", "ي")):
         text = text.replace(a, b)
-    return text.lower().translate(_DIGITS)
+    return normalize_digits(text.lower())
 
 
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def normalize_digits(text: str) -> str:
+    return text.translate(_DIGITS)
 
 
 def stem(word: str) -> str:

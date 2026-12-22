@@ -344,23 +344,24 @@ def test_follow_up_sends_both_texts_in_one_request(articles):
     assert api.sent == [["كيف يعزل الوكيل؟"]] * 2
 
 
-def test_follow_up_keeps_its_topic_in_chat_only(client, caplog):
-    first = "ما هي منحة المؤسسة الناشئة؟"
+def test_follow_up_keeps_its_topic_in_chat_only(citing_client, caplog):
+    client = citing_client
+    first = "هل يمكن لشريك في SARL أن يبيع حصصه لشخص أجنبي عن الشركة؟"
     history = [{"role": "user", "content": first}, {"role": "assistant", "content": "جواب"}]
-    follow_up = "وشكون يخلصها؟"
+    follow_up = "وفي شركة المفاوضة؟"
 
     def sources(resp):
         return [s["id"] for s in events(resp)[-2]["sources"]]
 
     with caplog.at_level(logging.DEBUG):
-        assert 46 in sources(ask(client, follow_up, history))
-    assert 46 not in sources(ask(client, follow_up))
-    assert 46 not in [a["id"] for a in client.post("/api/search", json={"query": follow_up}).json["results"]]
+        assert 118 in sources(ask(client, follow_up, history))
+    assert 118 not in sources(ask(client, follow_up))
+    assert 118 not in [a["id"] for a in client.post("/api/search", json={"query": follow_up}).json["results"]]
     assert first not in caplog.text and follow_up not in caplog.text
 
 
-def test_the_investment_benefits_question_gets_article_19(client):
-    r = ask(client, "ما هي الامتيازات التي يمنحها قانون الاستثمار؟")
+def test_the_investment_incentives_question_gets_article_19(citing_client):
+    r = ask(citing_client, "ما هي الحوافز في قانون الاستثمار؟")
     assert 19 in [s["id"] for s in events(r)[-2]["sources"]]
 
 

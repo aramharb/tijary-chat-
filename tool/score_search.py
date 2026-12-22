@@ -5,8 +5,9 @@ everyday-wording questions of questions-real.json, expanded.json, and the follow
 pairs of followups.json. Counts of questions, any labelled article is a hit:
 
   top-1, top-3, top-5  the right article is in the first 1, 3, 5
-  sent                 it is among all the articles the chat sends (the 5 best
-                       and their neighbours)
+  sent                 it is among the articles the chat sends: the 5 best and their
+                       neighbours, after the server's scope and evidence filters
+                       (relevance.py); a refused question sends nothing
 
 Each set is scored without and with neighbours, and with whole and split texts.
 Follow-ups compare main.retrieval_question alone with the chat's full rule.
@@ -37,6 +38,7 @@ from app.embedder import EmbedError, RemoteEmbedder, TextBudget  # noqa: E402
 from app.keyword import fold  # noqa: E402
 from app.main import retrieval_question  # noqa: E402
 from app.providers import embed_route  # noqa: E402
+from app.relevance import EvidenceFilter, in_scope  # noqa: E402
 from app.retrieval import INDEX_BATCH, Retriever, add_neighbours, follow_up_text, merge_follow_up  # noqa: E402
 
 TOP = 5
@@ -48,7 +50,7 @@ ARTICLE_19 = (
 )
 
 
-def measure(server, questions, scores, gold, neighbours):
+def measure(server, evidence, questions, scores, gold, neighbours):
     """gold: for each question, the ids of the articles that answer it."""
     ranks, sent = [], []
     for question, row, ids in zip(questions, scores, gold):
@@ -56,10 +58,14 @@ def measure(server, questions, scores, gold, neighbours):
         found = [n for n, i in enumerate(order, 1) if server.articles[i]["id"] in ids]
         ranks.append(found[0] if found else len(order) + 1)
         best = order[:TOP]
-        sent.append(add_neighbours(server.articles, best, skip=server.repealed) if neighbours else best)
+        if neighbours:
+            best = add_neighbours(server.articles, best, skip=server.repealed)
+        kept = evidence.select(question, server._pick(row, best)) if in_scope(question) else []
+        sent.append({a["id"] for a, _ in kept})
     out = {f"top{k}": sum(r <= k for r in ranks) for k in (1, 3, 5)}
-    out["sent"] = sum(any(server.articles[i]["id"] in ids for i in s) for s, ids in zip(sent, gold))
+    out["sent"] = sum(bool(s & ids) for s, ids in zip(sent, gold))
     out["articles_sent"] = round(float(np.mean([len(s) for s in sent])), 1)
+    out["refused"] = sum(not in_scope(q) for q in questions)
     out["n"] = len(ranks)
     return out
 
@@ -72,7 +78,7 @@ def say(title, line):
 
 def show(m):
     return (f"top-1 {m['top1']}, top-3 {m['top3']}, top-5 {m['top5']}, sent {m['sent']} of {m['n']} "
-            f"({m['articles_sent']} articles)")
+            f"({m['articles_sent']} articles, {m['refused']} refused)")
 
 
 def texts_to_fetch(articles, sets, pairs, train):
@@ -149,6 +155,7 @@ def main():
     cache = ROOT / "server" / "cache" if args.embedder != "gemini" else None
     servers = {split: Retriever(articles, embedder, cache, split=split) for split in (False, True)}
     used = args.embedder == "gemini"  # how the server searches with this model
+    evidence = EvidenceFilter(articles)
     report = {"embedder": embedder.name, "sets": {}}
     for name, items in sets.items():
         found = [q for q in items if known(q["question"])]
@@ -163,7 +170,7 @@ def main():
             for neighbours in (False, True):
                 label = f"{'split' if split else 'whole'} texts, {'with' if neighbours else 'no'} neighbours"
                 label += " (server)" if neighbours and split == used else ""
-                m = report["sets"][name][label] = measure(server, texts, rows, gold, neighbours)
+                m = report["sets"][name][label] = measure(server, evidence, texts, rows, gold, neighbours)
                 say(f"{args.embedder} {name}, {label}", show(m))
 
     server = servers[used]
@@ -190,7 +197,7 @@ def main():
         for name, rows in (("latest question or retrieval_question", latest), ("chat rule (server)", merged)):
             for kind in dict.fromkeys(x["kind"] for x in found):
                 m = [i for i, x in enumerate(found) if x["kind"] == kind]
-                entry = measure(server, [carried[i] for i in m], rows[m], [set(found[i]["articleIds"]) for i in m], True)
+                entry = measure(server, evidence, [carried[i] for i in m], rows[m], [set(found[i]["articleIds"]) for i in m], True)
                 report["follow_ups"][f"{name}, {kind}"] = entry
                 say(f"{args.embedder} {kind}, {name}", show(entry))
     else:
@@ -198,7 +205,7 @@ def main():
 
     report["article_19"] = {}
     for question in filter(known, ARTICLE_19):
-        sent = [a["id"] for a, _ in server.search_for_chat(question)]
+        sent = [a["id"] for a, _ in evidence.select(question, server.search_for_chat(question))]
         report["article_19"][question] = sent
         say(f"{args.embedder} article 19", f"{question} sent {sent} {'found' if 19 in sent else 'STILL MISSED'}")
 

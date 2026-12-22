@@ -17,6 +17,7 @@ from app.config import EMBEDDING_MODEL, load_env_file
 from app.data import load_articles
 from app.embedder import HashEmbedder, SentenceTransformerEmbedder
 from app.retrieval import Retriever
+from app.relevance import EvidenceFilter, in_scope
 
 
 def vector_path(model, questions):
@@ -59,19 +60,29 @@ def benchmark(model):
     texts = [q["question"] for group in groups.values() for q in group]
     engine = Retriever(articles, BatchedQueries(model, texts), ROOT / "server" / "cache")
     available = {a["id"] for a in articles}
+    evidence = EvidenceFilter(articles)
     report = {}
     for name, rows in groups.items():
         ranks = []
+        accepted = retained = filtered_hits = 0
         for row in rows:
             valid = set(row.get("articleIds") or [row["articleId"]])
             if not valid <= available:
                 raise ValueError(f"Unknown reference in {name} question {row['id']}")
             hits = engine.search(row["question"], len(articles))
+            if in_scope(row["question"]):
+                accepted += 1
+                kept = evidence.select(row["question"], hits[:3])
+                retained += len(kept)
+                filtered_hits += any(a["id"] in valid for a, _ in kept)
             ranks.append(next((i for i, (a, _) in enumerate(hits, 1) if a["id"] in valid), 0))
         report[name] = {
             "n": len(rows),
             "top1": ranks.count(1),
             "top3": sum(0 < rank <= 3 for rank in ranks),
+            "in_scope": accepted,
+            "articles_after_filter": retained,
+            "top3_after_filter": filtered_hits,
             "mrr": round(sum(1 / rank for rank in ranks if rank) / len(rows), 4),
         }
     return report

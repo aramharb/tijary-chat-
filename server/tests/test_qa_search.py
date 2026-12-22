@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
 import pytest
+from conftest import CiteAll
 from test_api import ask, events
 
 from app import retrieval
@@ -147,7 +148,7 @@ def test_order_from_the_environment(monkeypatch, key, setting, expected):
 def test_chat_waits_little_then_uses_the_local_model(gemini, tmp_path, articles, caplog, mode, least, most, tries):
     client = server(gemini, tmp_path)
     wait_for(lambda: backend(client) == GEMINI)
-    question = articles[12]["text"][:200]
+    question = articles[0]["text"][:200]
     assert events(ask(client, question))[-1]["type"] == "done"
     assert backend(client) == GEMINI
     gemini.mode, before = mode, len(gemini.requests)
@@ -157,7 +158,7 @@ def test_chat_waits_little_then_uses_the_local_model(gemini, tmp_path, articles,
         waited = time.monotonic() - started
     print(f"QA wait, {mode}: {waited:.2f} s")
     assert least <= waited <= most
-    assert ev[-1]["type"] == "done" and ev[-2]["sources"][0]["id"] == articles[12]["id"]
+    assert ev[-1]["type"] == "done" and ev[-2]["sources"][0]["id"] == articles[0]["id"]
     assert backend(client) == Local.name
     assert len(gemini.requests) - before == tries
     started = time.monotonic()  # the next question does not wait again
@@ -172,9 +173,9 @@ def test_chat_answers_at_once_while_the_index_builds(gemini, tmp_path, articles,
     client = server(gemini, tmp_path)
     wait_for(lambda: gemini.requests)
     started = time.monotonic()
-    ev = events(ask(client, articles[12]["text"][:200]))
+    ev = events(ask(client, articles[0]["text"][:200]))
     assert time.monotonic() - started < 0.5
-    assert ev[-2]["sources"][0]["id"] == articles[12]["id"] and backend(client) == Local.name
+    assert ev[-2]["sources"][0]["id"] == articles[0]["id"] and backend(client) == Local.name
 
 
 # ---------- 3. the limit ----------
@@ -458,37 +459,33 @@ def test_five_very_long_articles_are_sent_alone_and_whole():
     assert check_neighbours(laws, [3, 6, 9, 12, 15]) == [3, 6, 9, 12, 15]
 
 
-class Recorder:
-    label = "recorder"
-
-    def __init__(self):
-        self.prompts = []
-
-    def stream(self, messages):
-        self.prompts.append(messages[-1]["content"])
-        yield "جواب"
-
-
 def test_sources_are_exactly_what_the_ai_received(tmp_path, articles):
-    llm = Recorder()
+    llm = CiteAll()
     cfg = Config(fake_llm=True, fake_embed=True, cache_dir=tmp_path, rate_per_minute=1000)
     client = create_app(cfg, llm=llm).test_client()
     history = [{"role": "user", "content": "كيف يعزل الوكيل؟"}, {"role": "assistant", "content": "جواب"}]
     by_id = {a["id"]: a for a in articles}
+    asked = 0
     for n, a in enumerate(articles[::9]):
+        prompts = len(llm.prompts)
         sources = events(ask(client, a["text"][:150], history if n % 2 else ()))[-2]["sources"]
+        if len(llm.prompts) == prompts:  # refused before the AI: off topic or no evidence
+            assert not sources
+            continue
+        asked += 1
         blocks = llm.prompts[-1]
         at = [blocks.index(f"النص القانوني: {by_id[s['id']]['text']}") for s in sources]
         assert at == sorted(at) and blocks.count("النص القانوني: ") == len(sources)
+    assert asked > 40
 
 
 # ---------- 6 and 7. follow-ups are for the chat only ----------
 
 
-def test_sarl_follow_up_and_new_topic(client):
+def test_sarl_follow_up_and_new_topic(citing_client):
     def sources(question, previous=None):
         history = [{"role": "user", "content": previous}, {"role": "assistant", "content": "جواب"}] if previous else []
-        return [s["id"] for s in events(ask(client, question, history))[-2]["sources"]]
+        return [s["id"] for s in events(ask(citing_client, question, history))[-2]["sources"]]
 
     # "How is the manager of a general partnership removed?" then "and for an SARL?"
     laws = {a["id"]: a for a in load_articles(Config().laws_path)}
@@ -505,9 +502,9 @@ def test_search_returns_only_top_k_and_ignores_history(client):
     for k in (1, 3, 5, 10, 20):
         r = client.post("/api/search", json={"query": query, "top_k": k, "previous": "المؤسسة الناشئة",
                                              "messages": [{"role": "user", "content": "المؤسسة الناشئة"}]}).json["results"]
-        assert [a["id"] for a in r] == ids[:k]
+        assert [a["id"] for a in r] == ids[: len(r)] and 1 <= len(r) <= k  # weak ones are filtered out
         assert [a["score"] for a in r] == sorted((a["score"] for a in r), reverse=True)
-    assert len(client.post("/api/search", json={"query": query}).json["results"]) == 5
+    assert len(client.post("/api/search", json={"query": query}).json["results"]) <= 5
 
 
 # ---------- 9. more laws ----------
@@ -531,6 +528,4 @@ def test_server_with_a_much_larger_data_file(gemini, tmp_path, articles):
     sources = events(ask(client, "هل تربية النحل في الواحات تخضع لترخيص مسبق؟"))[-2]["sources"]
     ids = [s["id"] for s in sources]
     assert ids[0] == 5019 and 5020 not in ids  # 20 starts the next chapter
-    texts = {a["id"]: a["text"] for a in [*articles, *more]}
-    assert 5018 in ids or sum(len(texts[i]) for i in [*ids[:5], 5018]) > 7000  # no room beside the 5 best
     assert client.get("/api/articles/19").json == next(a for a in articles if a["id"] == 19)

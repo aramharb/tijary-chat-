@@ -2,9 +2,12 @@
 
 Flutter app (Android, iOS, web) that answers questions about starting a business in
 Tunisia, from the official texts, and shows which articles each answer used. The
-server finds the closest articles and asks the model for a cited answer in Arabic.
-See [retrieval evaluation](docs/retrieval-evaluation.md) for scoring weights,
-measured accuracy and the optional provider configuration.
+server checks whether the request concerns Tunisian business law, retrieves
+candidates (the 5 closest articles and their neighbours), and filters them before
+asking the model for a cited answer in Arabic. Unrelated requests and requests with no
+supporting articles return local responses with no source cards. See
+[retrieval evaluation](docs/retrieval-evaluation.md) for scoring weights, measured
+accuracy and the optional provider configuration.
 
 ## How the articles are found
 
@@ -13,7 +16,8 @@ measured accuracy and the optional provider configuration.
   first; repealed articles appear only when cited.
 - **Neighbours.** The chat sends the 5 best articles, then the articles just before and
   after the strongest ones in the same law, chapter and section, up to 10 articles and
-  7,000 characters of text. All of them are shown as sources.
+  7,000 characters of text. The evidence filter (`server/app/relevance.py`) then drops the
+  weak ones, and only the articles the answer cites are shown as sources.
 - **Follow-ups.** A short dependent question ("وما هو الأجل؟") carries the previous one.
   Other questions that name no article are also searched with the previous one, which
   counts for half in a short question (7 words or fewer) and for a fifth in a longer
@@ -32,6 +36,7 @@ saved in `data/eval/cache/`. When the daily limit stops it, run it again the nex
 
 ## Where an answer comes from
 
+Source cards are limited to citations recognized in the final streamed answer.
 Each answer underlines the articles it cites. Tapping an underlined article, or
 its card under the answer, opens a sheet with the passage the answer drew on,
 picked out inside the article's full text, and a button to open the article. The
