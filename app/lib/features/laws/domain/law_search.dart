@@ -35,6 +35,7 @@ List<Article> searchArticles(
             a.chapter ?? '',
             a.section ?? '',
             a.text,
+            a.versionNote ?? '',
             a.chapterExplanation ?? '',
             a.sectionExplanation ?? '',
           ].join(' '),
@@ -51,13 +52,19 @@ List<Article> rankByKeywords(
   String question, {
   int limit = 5,
 }) {
-  final words = foldArabic(question)
+  final folded = foldArabic(question);
+  final words = folded
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
       .where((w) => w.length > 2)
       .map((w) => w.startsWith('ال') && w.length > 4 ? w.substring(2) : w)
       .toSet();
   final scored = <(Article, int)>[];
   for (final a in articles) {
+    if (a.law != null && folded.contains(foldArabic(a.citation))) {
+      scored.add((a, words.length + 1));
+      continue;
+    }
+    if (a.versionNote?.startsWith('ملغى ') ?? false) continue;
     final text = foldArabic(
       '${a.citation} ${a.chapter ?? ''} ${a.section ?? ''} ${a.text}',
     );
@@ -69,6 +76,7 @@ List<Article> rankByKeywords(
   if (picked.length < limit) {
     for (final a in articles) {
       if (picked.length >= limit) break;
+      if (a.versionNote?.startsWith('ملغى ') ?? false) continue;
       if (!picked.contains(a)) picked.add(a);
     }
   }

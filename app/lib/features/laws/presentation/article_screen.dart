@@ -66,6 +66,8 @@ class _ArticleBody extends StatelessWidget {
       children: [
         _ArticleHeader(article: article, chapter: chapter),
         const SizedBox(height: 16),
+        if (article.versionNote case final note?)
+          _Field(label: l10n.articleVersionNote, value: note, boxed: true),
         _Field(label: l10n.articleText, value: article.text, emphasis: true),
         _ArticleTerms(articleId: article.id),
         if (article.chapterExplanation case final e?)
@@ -96,6 +98,8 @@ class _ArticleBody extends StatelessWidget {
           ),
         if (article.source case final url?)
           _Field(label: l10n.articleSource, value: url, isAddress: true),
+        for (final url in article.amendmentSources)
+          _Field(label: l10n.articleAmendment, value: url, isAddress: true),
         const SizedBox(height: 8),
         FilledButton.icon(
           key: const Key('article.ask'),
@@ -241,7 +245,9 @@ class _Field extends StatelessWidget {
     final body = isAddress
         ? SelectableText(
             value,
-            key: const Key('article.source'),
+            key: label == AppLocalizations.of(context).articleSource
+                ? const Key('article.source')
+                : ValueKey(value),
             textDirection: TextDirection.ltr,
             style: theme.textTheme.bodySmall,
           )

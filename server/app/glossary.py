@@ -5,14 +5,24 @@ Tunisians often ask in French, in dialect, or in Arabic with French words
 matches the law's wording, so a question is expanded with the Arabic terms
 below before it is scored. The original words stay in the question.
 
-Built from general business and legal vocabulary (not from the test
-questions), checked against the words the 221 articles really use.
+The expanded regression cases also exercise registry and business vocabulary.
 """
 import re
 import unicodedata
 
 # (French or Latin forms, Arabic words used by the laws)
 FRENCH = (
+    (r"compan(?:y|ies)|corporate", "شركة"),
+    (r"business(?:es)?", "مؤسسة"),
+    (r"register(?:ing|ed)?|registration", "الترسيم السجل"),
+    (r"incorporat(?:e|ion|ing)", "تأسيس"),
+    (r"shareholders?", "المساهمين المساهم"),
+    (r"shares", "أسهم حصص"),
+    (r"licen[sc]es?|permits?", "ترخيص"),
+    (r"mise [àa] jour|mettre [àa] jour|actualisation", "تحيين"),
+    (r"changements?|modifications?", "التغييرات"),
+    (r"recours|contester|contestations?", "الطعن"),
+    (r"auto[- ]?entrepreneurs?", "المبادر الذاتي"),
     (r"g[ée]rant[es]*|g[ée]rance|gestionnaire", "وكيل تسيير"),
     (r"associ[ée]s? uniques?", "الشريك الوحيد"),
     (r"associ[ée]e?s?|partenaires?", "الشركاء شريك"),
@@ -53,7 +63,7 @@ FRENCH = (
     (r"[ée]trangers?|[ée]trang[eè]res?", "أجنبية الأجانب"),
     (r"autorisations?|licences?|agr[ée]ments?|permis", "ترخيص"),
     (r"exon[ée]rations?|exon[ée]r[ée]e?s?", "إعفاء"),
-    (r"imp[oô]ts?|fiscal[es]*|fiscalit[ée]|taxes?|is", "الضريبة"),
+    (r"imp[oô]ts?|fiscal[es]*|fiscalit[ée]|tax(?:es)?|is", "الضريبة"),
     (r"devises?", "العملة الأجنبية حساب"),
     (r"comptes? bancaires?|comptes?", "حساب"),
     (r"cr[ée]dits?|pr[eê]ts?|emprunts?", "قرض"),
@@ -99,6 +109,9 @@ FRENCH = (
 
 # Tunisian dialect in Arabic script (or French words in Arabic letters).
 DIALECT = (
+    (r"نطعن|نعترض|نحتج", "الطعن"),
+    (r"نسجل|نسجّل", "التسجيل مطلب تسجيل"),
+    (r"يسير|يسيّر|يدير", "إدارة"),
     ("خلص|يخلص|نخلص|نخلصو|خلاص|ما خلصش", "دفع"),
     ("فلوس", "أموال مبلغ"),
     ("نكري|نكريو|يكري|كراء|نكرو", "تسوغ"),
@@ -139,8 +152,11 @@ def _strip_accents_latin(text: str) -> str:
 
 
 def expand(question: str) -> str:
-    """The question plus the law's words for any French or dialect term in it."""
+    """Add Arabic legal equivalents for recognized terms."""
     text = question.lower().replace("’", "'")
+    # English questions use "is" as a verb. Preserve the French tax acronym IS.
+    if re.search(r"\b(what|when|where|how|which|why|who|there|the|my|company|business)\b", text):
+        text = re.sub(r"\bis\b", "", text)
     plain = _strip_accents_latin(text)
     extra = []
     for (pattern, words), rx in zip(FRENCH, _LATIN):

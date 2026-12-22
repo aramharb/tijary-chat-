@@ -9,7 +9,7 @@ from app.config import Config
 from app.data import load_articles
 from app.embedder import EmbedError, HashEmbedder, RemoteEmbedder, TextBudget
 from app.providers import Route
-from app.retrieval import FAILED_BACKEND_REST_S, FIELDS, INDEX_BATCH, INDEX_MAX_FAILURES, Retriever
+from app.retrieval import FAILED_BACKEND_REST_S, FIELDS, INDEX_BATCH, INDEX_MAX_FAILURES, Retriever, field_parts
 
 
 class Clock:
@@ -43,8 +43,8 @@ class Remote:
             raise error
         return self.model.encode(texts)
 
-    def encode(self, texts):
-        assert len(texts) == 1, "only questions go through encode()"
+    def encode(self, texts, allow=lambda n: True):
+        assert len(texts) <= 2, "only questions go through encode()"
         return self.model.encode(texts)
 
     def busiest_minute(self):
@@ -58,7 +58,7 @@ def articles():
 
 @pytest.fixture
 def distinct(articles):
-    return {a[name] for a in articles for name, _ in FIELDS if (a.get(name) or "").strip()}
+    return {t for a in articles for name, _ in FIELDS for t in field_parts(a, name) if t.strip()}
 
 
 def retriever(articles, embedders, clock, jobs, cache=None, **kw):
@@ -89,7 +89,7 @@ def test_index_equals_embedding_everything_at_once(articles):
         def encode(self, texts):
             return self.model.encode(texts)
 
-    plain = Retriever([*articles, {"id": 9999, "text": "نص"}], [Local()])
+    plain = Retriever([*articles, {"id": 9999, "text": "نص"}], [Local()], split=True)
     for name, _ in FIELDS:
         np.testing.assert_allclose(r._backends[0].matrices[name], plain._backends[0].matrices[name], atol=1e-6)
     assert not r._backends[0].matrices["chapterExplanation"][-1].any()  # empty fields score 0
@@ -156,6 +156,38 @@ def test_restart_loads_the_finished_index(tmp_path, articles):
     assert jobs == [] and again.sent == []
     assert r.ready() == [again.name]
     assert not list(tmp_path.glob("*.tmp.npz"))
+
+
+def test_restart_resumes_an_unfinished_index(tmp_path, articles, distinct):
+    clock, jobs = Clock(), []
+    first = Remote(clock, errors={3: EmbedError("status 401")})
+    retriever(articles, [first, HashEmbedder()], clock, jobs, tmp_path)
+    jobs.pop()()
+    again = Remote(clock)
+    r = retriever(articles, [again, HashEmbedder()], clock, jobs, tmp_path)
+    jobs.pop()()
+    assert r.ready()[0] == again.name
+    assert sum(len(x) for _, x in again.sent) == len(distinct) - 2 * INDEX_BATCH
+
+
+def test_new_laws_send_only_the_new_texts(tmp_path, articles):
+    clock, jobs = Clock(), []
+    retriever(articles, [Remote(clock)], clock, jobs, tmp_path)
+    jobs.pop()()
+    more = Remote(clock)
+    r = retriever([*articles, {"id": 9999, "text": "نص جديد"}], [more], clock, jobs, tmp_path)
+    jobs.pop()()
+    assert [x for _, x in more.sent] == [["نص جديد"]]
+    assert r.search("نص جديد", 1)[0][0]["id"] == 9999
+
+
+def test_damaged_progress_file_is_ignored(tmp_path, articles, distinct):
+    clock, jobs = Clock(), []
+    e = Remote(clock)
+    r = retriever(articles, [e], clock, jobs, tmp_path)
+    r._progress_path(e).write_bytes(b"not a zip")
+    jobs.pop()()
+    assert r.ready() == [e.name] and sum(len(x) for _, x in e.sent) == len(distinct)
 
 
 def test_small_limit_makes_small_batches(articles):

@@ -24,7 +24,7 @@ from app.data import load_articles
 from app.embedder import HashEmbedder, RemoteEmbedder
 from app.main import create_app
 from app.providers import CATALOG, Route, llm_routes
-from app.retrieval import FAILED_BACKEND_REST_S, FIELDS, Retriever
+from app.retrieval import FAILED_BACKEND_REST_S, FIELDS, Retriever, field_parts
 
 SERVER = Path(__file__).resolve().parents[1]
 REPO = SERVER.parent
@@ -199,7 +199,7 @@ CUT = [("نصف ", None), ("جواب", "length")]
 def test_every_free_model_is_asked_before_hugging_face_meta_xai(providers, tmp_path, extra):
     p = providers(lambda provider, model: FULL if provider == "xai" else 402)
     app, labels = app_for(p, tmp_path, {**ALL_KEYS, **extra})
-    ev = events(ask(app.test_client(), "سؤال"))
+    ev = events(ask(app.test_client(), "ما شروط تأسيس شركة؟"))
     assert p.calls == labels
     names = [label.split(":")[0] for label in p.calls]
     assert names[-3:] == ["huggingface", "meta", "xai"]
@@ -244,7 +244,7 @@ def ask_together(app, n):
     out = [None] * n
 
     def job(i):
-        out[i] = events(ask(app.test_client(), "سؤال", device=f"d{i}"))
+        out[i] = events(ask(app.test_client(), "ما شروط تأسيس شركة؟", device=f"d{i}"))
 
     threads = [threading.Thread(target=job, args=(i,)) for i in range(n)]
     for t in threads:
@@ -270,7 +270,7 @@ def test_cut_answer_is_reset_and_replaced(providers, tmp_path):
 
     p = providers(reply)
     app, labels = app_for(p, tmp_path)
-    ev = events(ask(app.test_client(), "سؤال"))
+    ev = events(ask(app.test_client(), "ما شروط تأسيس شركة؟"))
     assert [e["type"] for e in ev] == ["delta", "delta", "reset", "delta", "delta", "sources", "done"]
     assert shown(ev) == "جواب كامل"
     assert p.calls == labels[:2]  # no second try on the model that cut it
@@ -279,7 +279,7 @@ def test_cut_answer_is_reset_and_replaced(providers, tmp_path):
 def test_all_answers_cut_ends_with_the_retryable_error(providers, tmp_path):
     p = providers(lambda provider, model: CUT)
     app, labels = app_for(p, tmp_path)
-    ev = events(ask(app.test_client(), "سؤال"))
+    ev = events(ask(app.test_client(), "ما شروط تأسيس شركة؟"))
     assert p.calls == labels
     assert ev[-1] == {"type": "error", "code": "llm_failed", "retryable": True}
     assert not {"done", "sources"} & {e["type"] for e in ev}
@@ -300,7 +300,7 @@ def test_filtered_answer_is_reset_and_replaced(providers, tmp_path, filtered):
 
     p = providers(reply)
     app, labels = app_for(p, tmp_path)
-    ev = events(ask(app.test_client(), "سؤال"))
+    ev = events(ask(app.test_client(), "ما شروط تأسيس شركة؟"))
     types = [e["type"] for e in ev]
     assert types[0] == "delta" and types.count("reset") == 1
     assert types[types.index("reset"):] == ["reset", "delta", "delta", "sources", "done"]
@@ -313,7 +313,7 @@ def test_filtered_answer_with_one_route_is_a_retryable_error(providers, tmp_path
     p = providers(lambda provider, model: filtered)
     app, labels = app_for(p, tmp_path, {"XAI_API_KEY": FAKE})
     assert len(labels) == 1
-    ev = events(ask(app.test_client(), "سؤال"))
+    ev = events(ask(app.test_client(), "ما شروط تأسيس شركة؟"))
     assert p.calls == labels
     assert ev[0]["type"] == "delta"
     assert ev[-1] == {"type": "error", "code": "llm_failed", "retryable": True}
@@ -323,7 +323,7 @@ def test_filtered_answer_with_one_route_is_a_retryable_error(providers, tmp_path
 def test_normal_stop_is_kept_on_the_first_route(providers, tmp_path):
     p = providers(lambda provider, model: FULL)
     app, labels = app_for(p, tmp_path)
-    ev = events(ask(app.test_client(), "سؤال"))
+    ev = events(ask(app.test_client(), "ما شروط تأسيس شركة؟"))
     assert [e["type"] for e in ev] == ["delta", "delta", "sources", "done"]
     assert shown(ev) == "جواب كامل" and p.calls == labels[:1]
 
@@ -391,7 +391,7 @@ def test_index_build_respects_the_limit_and_sends_each_text_once(tmp_path, limit
         assert rounds < 500
     index_requests = list(q.requests)
     accepted = Counter(t for _, texts, ok in index_requests if ok for t in texts)
-    wanted = {a[name] for a in articles for name, _ in FIELDS if (a.get(name) or "").strip()}
+    wanted = {t for a in articles for name, _ in FIELDS for t in field_parts(a, name) if t.strip()}
     assert set(accepted) == wanted and set(accepted.values()) == {1}
     assert all(t.strip() for _, texts, _ in index_requests for t in texts)
     assert q.most_in_any_minute() <= limit
@@ -428,7 +428,11 @@ def test_ci_secret_pattern_finds_every_kind_of_key(tmp_path, workflow):
 
     def found(content):
         (tmp_path / "f.bin").write_bytes(b"\x00\xff\n" + content.encode() + b"\x00")
-        return subprocess.run(["grep", "-rlaE", pattern, str(tmp_path)], capture_output=True).returncode == 0
+        # Pass the regex on stdin to avoid MSYS brace expansion on Windows.
+        result = subprocess.run(["grep", "-rlaE", "-f", "-", "."], cwd=tmp_path,
+                                input=pattern.encode(), capture_output=True)
+        assert result.returncode in (0, 1), result.stderr
+        return result.returncode == 0
 
     for name, key in LOOKALIKES.items():
         assert found(f'x="{key}"'), name

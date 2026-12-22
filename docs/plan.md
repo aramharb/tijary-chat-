@@ -35,6 +35,7 @@ Flutter app ──HTTPS──► our server (server/) ──► OpenRouter LLM
   temperature, adds a system message, sends the last 6 messages, streams the answer and
   returns the source articles.
 - Embeddings are saved once to a file instead of being rebuilt at every start.
+- Search: Gemini first, then the local model; long texts split; chat sends the 5 best articles plus neighbours (10 at most).
 - Rate limit per device, closed CORS, no question text in logs.
 - The old keys stay compromised: they should be revoked on OpenRouter and are never copied.
 

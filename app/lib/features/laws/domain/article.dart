@@ -9,6 +9,8 @@ final class Article {
     this.law,
     this.lawTitle,
     this.source,
+    this.versionNote,
+    this.amendmentSources = const [],
     this.chapter,
     this.section,
     this.chapterExplanation,
@@ -22,6 +24,9 @@ final class Article {
     law: json['law'] as String?,
     lawTitle: json['lawTitle'] as String?,
     source: json['source'] as String?,
+    versionNote: json['versionNote'] as String?,
+    amendmentSources:
+        (json['amendmentSources'] as List?)?.cast<String>() ?? const [],
     chapter: json['chapter'] as String?,
     section: json['section'] as String?,
     chapterExplanation: json['chapterExplanation'] as String?,
@@ -31,6 +36,8 @@ final class Article {
   final int id;
   final String article;
   final String text;
+  final String? versionNote;
+  final List<String> amendmentSources;
 
   /// Short name of the law, such as قانون الاستثمار.
   final String? law;

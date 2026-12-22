@@ -54,9 +54,11 @@ def main():
         if "http" in d or "http" in t.get("example", ""):
             problems.append(f"{tid}: link in text")
 
+    linked = {a for t in data["terms"] for a in t["articleIds"]}
+    if missing := set(laws) - linked:
+        problems.append(f"articles without terms: {sorted(missing)}")
     for p in problems:
         print(p)
-    linked = {a for t in data["terms"] for a in t["articleIds"]}
     print(f"{len(data['terms'])} terms checked, {len(linked)} articles linked, {len(problems)} problem(s)")
     return 1 if problems else 0
 
