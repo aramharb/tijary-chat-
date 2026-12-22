@@ -44,7 +44,7 @@ from app.config import EMBEDDING_MODEL  # noqa: E402
 from app.embedder import HashEmbedder, SentenceTransformerEmbedder  # noqa: E402
 from app.keyword import KeywordIndex  # noqa: E402
 from app.providers import CATALOG  # noqa: E402
-from app.retrieval import FIELDS, KEYWORD, KEYWORD_WEIGHT, _normalize, best_part, field_parts  # noqa: E402
+from app.retrieval import FIELDS, KEYWORD, KEYWORD_WEIGHT, _normalize, field_parts, text_score  # noqa: E402
 
 FIELD_NAMES = [name for name, _ in FIELDS] + ["keyword"]
 OLD_WEIGHTS = (0.60, 0.25, 0.15, 0.0)  # before tuning (web app)
@@ -104,7 +104,7 @@ def field_similarities(embedder, articles, texts, split=True):
         parts = [p for ps in per_article for p in ps]
         m = _normalize(np.asarray(embedder.encode(parts), dtype=np.float32))
         m[[i for i, t in enumerate(parts) if not t.strip()]] = 0.0
-        sims.append(best_part(q @ m.T, np.cumsum([0] + [len(ps) for ps in per_article[:-1]])))
+        sims.append(text_score(q @ m.T, np.cumsum([0] + [len(ps) for ps in per_article[:-1]])))
     return np.stack(sims)  # (3, Q, A)
 
 

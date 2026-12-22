@@ -6,7 +6,7 @@ R = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(R / "server"), str(R / "tool")]
 import score_search as s
 from app.keyword import KeywordIndex
-from app.retrieval import KEYWORD, _normalize, best_part, follow_up_text, merge_follow_up, split_text
+from app.retrieval import KEYWORD, _normalize, follow_up_text, merge_follow_up, split_text
 rd = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 if sys.argv[1:] == ["hash"]:
     from app.embedder import HashEmbedder
@@ -30,9 +30,10 @@ for f in (R / "data/laws.json", "/tmp/laws2.json"):
         parts[size] = (V([p for x in ps for p in x]), np.cumsum([0] + [len(x) for x in ps[:-1]]), np.array([len(x) for x in ps]))
     def prep(texts):
         q = V(texts); k = np.stack([kw.scores(t) for t in texts])
-        return q, .2 * q @ chap.T + .35 * k, {z: best_part(q @ p[0].T, p[1]) for z, p in parts.items()}, q @ whole.T
+        return q, .2 * q @ chap.T + .35 * k, {z: np.maximum.reduceat(q @ p[0].T, p[1], axis=-1) for z, p in parts.items()}, q @ whole.T
     rules = {"whole": lambda b, w: w}
     for z in parts:
+        rules[f"{z} SERVER"] = lambda b, w, z=z: .5 * w + .5 * np.maximum(w, b[z])
         n = np.log(parts[z][2])
         rules[f"{z} max"] = lambda b, w, z=z: b[z]
         for l in (.3, .5, .7): rules[f"{z} blend{l}"] = lambda b, w, z=z, l=l: l * b[z] + (1 - l) * w

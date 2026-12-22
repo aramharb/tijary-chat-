@@ -6,9 +6,9 @@ chapter and section titles, keyword.py). Tuned on 500 test questions with
 tool/tune_weights.py (the web app used 0.60 / 0.25 / 0.15 with no keywords);
 rerun it after changing the data or the model.
 
-Long texts are cut into parts of about 400 characters for the meaning search
-only (split_text); an article's text score is its best part. Callers always get
-whole articles, each one once.
+Long texts are also cut into parts of about 600 characters for the meaning search
+only (split_text); an article's text score is half its whole text, half its best
+part (text_score). Callers always get whole articles, each one once.
 
 search() returns the closest articles. search_for_chat() also searches with the
 previous question, so that "and for an SARL?" keeps its topic, and adds the
@@ -49,9 +49,9 @@ FIELDS = (("text", 0.45), ("chapterExplanation", 0.20), ("sectionExplanation", 0
 KEYWORD_WEIGHT = 0.35
 KEYWORD = {"ngram": 3, "titles": True}
 SPLIT_FIELDS = ("text",)
-PART_CHARS = 400
+PART_CHARS = 600
 # A text this much longer than a part stays whole, so no part is a tiny leftover.
-PART_SLACK = 100
+PART_SLACK = 150
 # Chat: the best articles plus their neighbours, up to these limits.
 MAX_CHAT_ARTICLES = 10
 MAX_CHAT_CHARS = 7000
@@ -93,14 +93,18 @@ def split_text(text: str, size: int = PART_CHARS, slack: int = PART_SLACK) -> li
 
 
 def field_parts(article: dict, name: str, split: bool = True) -> list[str]:
-    """What is embedded for one field of an article: at least one text."""
+    """What is embedded for one field of an article: the whole text, then its
+    parts if it is long."""
     text = article.get(name) or ""
-    return split_text(text) if split and name in SPLIT_FIELDS else [text]
+    parts = split_text(text) if split and name in SPLIT_FIELDS else []
+    return [text, *parts] if len(parts) > 1 else [text]
 
 
-def best_part(similarities: np.ndarray, starts: np.ndarray) -> np.ndarray:
-    """One score per article (last axis): the best of its parts."""
-    return np.maximum.reduceat(similarities, starts, axis=-1)
+def text_score(similarities: np.ndarray, starts: np.ndarray) -> np.ndarray:
+    """One score per article (last axis): the mean of its whole text and of its
+    best part. The best part alone ranked everyday questions worse, because long
+    articles get more chances to match; parts of 400 characters did too."""
+    return (similarities[..., starts] + np.maximum.reduceat(similarities, starts, axis=-1)) / 2
 
 
 def follow_up_text(previous: str, question: str) -> str:
@@ -454,7 +458,7 @@ class Retriever:
                 continue
             scores = np.zeros((len(queries), len(self.articles)), dtype=np.float32)
             for name, weight in FIELDS:
-                scores += weight * best_part(q @ matrices[name].T, self._starts[name])
+                scores += weight * text_score(q @ matrices[name].T, self._starts[name])
             if KEYWORD_WEIGHT:
                 scores += KEYWORD_WEIGHT * np.stack([self.keywords.scores(query) for query in queries])
             self.last_backend = b.embedder.name
