@@ -199,7 +199,7 @@ def main():
         "train": int(train.sum()),
         "test": int((~train).sum()),
         "fields": FIELD_NAMES,
-        "split_texts": not args.no_split,
+        "split_texts": args.split or args.embedder == "gemini",
         "step": args.step,
         "mixes_tried": len(results),
         "embed_seconds": round(embed_s, 1),
