@@ -13,7 +13,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CITE = re.compile(r"(الفصل \d+(?: [^\s()«»]+)?) من (قانون الاستثمار|قانون المؤسسات الناشئة|مجلة الشركات التجارية)")
+LAWS = "|".join((
+    "قانون الاستثمار", "قانون المؤسسات الناشئة", "مجلة الشركات التجارية", "قانون السجل الوطني للمؤسسات",
+    "مرسوم المبادر الذاتي", "أمر الأنشطة الخاضعة لترخيص", "المجلة التجارية",
+))
+LABEL = r"النشاط عدد \d+(?: مكرر)? بالملحق عدد \d+|الفصل \d+(?: (?!من )[^\s()«»]+){0,2}"
+CITE = re.compile(rf"({LABEL}) من ({LAWS})")
 QUOTE = re.compile(r"«([^»]+)»")
 
 
@@ -46,10 +51,6 @@ def main():
                 # "الفصل 3 من هذا القانون" style words are not citations.
                 label, law = m.group(1), m.group(2)
                 art = by_cite.get((label, law))
-                if art is None:
-                    # Try the bare number when the next word was not a suffix.
-                    bare = " ".join(label.split()[:2])
-                    art = by_cite.get((bare, law))
                 if art is None:
                     problems.append(f"{iid}: no article {label} in {law}")
                     continue

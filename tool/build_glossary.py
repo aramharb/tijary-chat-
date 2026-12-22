@@ -2,8 +2,8 @@
 
 The explanations are hand-written. This script only adds, for each term, the
 list of articles whose text contains one of its forms (tool/glossary_match.py),
-so the app can open those articles. Terms found in more than COMMON articles
-are marked "common": the article screen doesn't list them, since they would
+so the app can open those articles. Terms found in more than COMMON of the
+articles are marked "common": the article screen doesn't list them, since they would
 show up almost everywhere.
 """
 import json
@@ -16,7 +16,10 @@ from glossary_match import articles_for  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUTS = [ROOT / "data" / "glossary.json", ROOT / "app" / "assets" / "glossary.json"]
-COMMON = 30
+# Share of the articles: of all of them, or of the first three laws (ids 1 to
+# FIRST_LAWS), so that adding laws does not bring those words back there.
+FIRST_LAWS = 221
+COMMON = 30 / FIRST_LAWS
 VERIFIED_ON = "2026-12-18"
 
 
@@ -37,7 +40,7 @@ def build():
             term["example"] = e["example"]
         if e["see"]:
             term["see"] = e["see"]
-        if len(ids) > COMMON:
+        if len(ids) > COMMON * len(laws) or sum(i <= FIRST_LAWS for i in ids) > COMMON * FIRST_LAWS:
             term["common"] = True
         terms.append(term)
     return {"verifiedOn": VERIFIED_ON, "categories": CATEGORIES, "terms": terms}
