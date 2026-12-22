@@ -1,8 +1,76 @@
 # Test report, 22 December 2026: the added laws
 
-Two rounds. Round 2 tests the fixes in 676f091 and 0f1ae0a; round 1 is kept below it as written.
+Three rounds. Round 3 is the current state. Rounds 1 and 2 are kept below it as written.
+
+# Round 3
+
+Narrow test of the fixes in 60dbb2a. All checks ran locally (Linux), with the mock app or
+`FAKE_LLM=1 FAKE_EMBED=1`. No real model, no emulator.
+
+## Result
+
+PASS on the fixes, the data and the automated tests. No high bug is open. One medium bug stays open:
+BUG-6, search often misses the right business register article (2 of 10 fresh questions in the top 3).
+
+## Checks
+
+| Check | Result | Evidence |
+|---|---|---|
+| BUG-1, numbers 138, 410, 456, 739 on Laws and Bookmarks | pass | all whole in 20 pictures looked at: scale 2.0 and Android 14 at 2.0, light and dark. Kept: `badges_*` |
+| GAP-3, note on annex 1 number 2 and on number 32, scale 2.0 | pass | whole in light and dark, no overflow. Kept: `licence_note_*`, `licence_32_note_*` |
+| BUG-8, the reported question | pass | id 631 is 1st (was 80th); see the open bugs for other wordings |
+| BUG-9, الترخيص الإداري | pass | "يرد في 43 فصلا و191 ترخيصا", the same as counted in the data. `term_360x800_light_1.0.png` |
+| All 1443 entries against e05fe62 | pass | only `notes` changed, on exactly the 89 annex 1 licences |
+| `data/laws.json` and `app/assets/laws.json` | pass | byte for byte identical |
+| Ids 1 to 221 against origin/main | pass | label, law and text: 0 differences |
+| flutter analyze | pass | 0 issues |
+| flutter test | pass | 246 passed |
+| Server tests | pass | 127 passed |
+| `check_faq.py`, `check_glossary.py` | pass | 26 questions, 382 terms, 0 problems |
+
+## Search (hash embedder)
+
+| Questions | Round 2, top-3 | Now, top-3 | Now, top-5 |
+|---|---|---|---|
+| 500 generated, old laws | 0.832 (416) | 0.832 (416) | 0.874 |
+| 199 everyday, old laws | 0.709 (141) | 0.709 (141) | 0.764 |
+| 62 new | 0.597 (37) | 0.613 (38) | 0.694 |
+| 10 ordinary company questions, fresh | 0.500 (5) | 0.500 (5) | 0.500 |
+| 10 business register questions, fresh | 0.200 (2) | 0.200 (2) | 0.200 |
+| 14 register questions of round 2 | 0.214 (3) | 0.357 (5) | 0.429 |
+
+- The 20 fresh questions were written before any scoring and before reading the new word list. The 14 of
+  round 2 were known to the engineer, so their gain is not an independent score: on fresh questions the
+  new words gain nothing.
+- No question of the three sets left the top 3. No company question gets a licence in its top 3.
+- The sets of 10 are small, and only the listed articles count as right.
+
+## Open bugs
+
+- BUG-6 (medium): 8 of 10 fresh register questions miss. For example "شنية العقوبة كي واحد يزور شهادة من
+  السجل؟" (id 603 is 6th), "هل يجب على الحرفي أن يكون له رقم في السجل الوطني للمؤسسات؟" (id 553 is 12th) and
+  "كان ما خلصتش ضرايبي عامين، ينجموا يفسخوني من السجل؟" (id 587 is 30th). The model gets 3 articles, so it
+  would answer without the right one. Adding words question by question does not carry over; measure
+  the real embedding model before more of it.
+- BUG-8 (low, remainder): the fix covers "ما جاوبتش". Of 5 other wordings only the formal Arabic one is in
+  the top 3, as before; "الإدارة ساكتة على مطلب الرخصة" and "البلدية ما ردتش على مطلب الترخيص متاعي" miss
+  (id 631 is 91st and 30th).
+- BUG-10 (low, new): the new shop words can bring up an unrelated licence. "نحب نحل فرع ثاني لحانوتي في بلاصة
+  أخرى، يلزمني نعلم السجل؟" now gets id 748 (foreign trader's card) first. The right article, id 581, was
+  40th before and is 37th now. Seen once in 20 questions.
+- BUG-7 (low): demo mode only, not retested.
+
+## Not tested in round 3
+
+Android emulator, real phone (the Android 14 scaling is a table written from memory of Android's source),
+bold text setting, APK size and its secrets, cold start, frame times, iOS, web build, the real embedding
+model, a real model.
+
+17 pictures are kept, all made again in this round, with `app/test/golden/report_shots.dart`.
 
 # Round 2
+
+Its `bookmarks_*` pictures were replaced by `badges_*` in round 3, and the others were made again.
 
 All checks ran locally (Linux), mock app or `FAKE_LLM=1 FAKE_EMBED=1`. No real model, no emulator.
 

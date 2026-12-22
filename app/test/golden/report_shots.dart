@@ -21,6 +21,8 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
   'article_annex': (t) => _article(t, 663),
   'article_annex1': (t) => _article(t, 636),
   'article_amended': (t) => _article(t, 1154),
+  'licence_note': (t) => _see(t, 636, _annex1Note),
+  'licence_32_note': (t) => _see(t, 663, _annex1Note),
   'decree_note': (t) => _see(t, 623, 'article.note.licenceListIncomplete'),
   'decree_note_end': (t) => _see(t, 623, 'article.lastChecked'),
   'article_bis': (t) => _article(t, 1090),
@@ -57,6 +59,11 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
     await t.pumpAndSettle();
   },
 };
+
+const _annex1Note = 'article.note.licenceAnnex1Incomplete';
+
+/// Articles 138, 410, 456 and 739: the numbers of three digits to look at.
+const _threeDigits = {138: 200, 410: 1089, 456: 1154, 739: 1436};
 
 /// A term that most often names licences, not articles.
 const _termId = 'license';
@@ -136,21 +143,76 @@ void main() {
       }
     }
   }
-  // The larger text setting of Android 14 and later is not a plain factor.
-  testWidgets('bookmarks, Android 14 text scale 2.0', (tester) async {
-    await pumpApp(
-      tester,
-      size: const Size(360, 800),
-      textScaler: const Android14Scale2(),
-      prefs: const {
-        'bookmarks': ['1', '200', '1089', '1154'],
-      },
-    );
-    await _tap(tester, 'nav.bookmarks');
-    expect(tester.takeException(), isNull);
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('$_out/bookmarks_360x800_light_android14_2.0.png'),
-    );
-  });
+  // Number badges on Laws and Bookmarks at the largest text size. That setting
+  // is not a plain factor from Android 14 on.
+  for (final (scale, scaler) in const [
+    ('2.0', TextScaler.linear(2)),
+    ('android14_2.0', Android14Scale2()),
+  ]) {
+    for (final dark in [false, true]) {
+      Future<void> shoot(
+        WidgetTester tester,
+        String screen,
+        Size size,
+        Future<void> Function() open,
+      ) async {
+        await pumpApp(
+          tester,
+          size: size,
+          textScaler: scaler,
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          prefs: {
+            'bookmarks': [for (final id in _threeDigits.values) '$id'],
+          },
+        );
+        await open();
+        expect(tester.takeException(), isNull);
+        final theme = dark ? 'dark' : 'light';
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile(
+            '$_out/${screen}_${size.width.toInt()}x${size.height.toInt()}'
+            '_${theme}_$scale.png',
+          ),
+        );
+      }
+
+      testWidgets('badges, bookmarks, dark $dark, $scale', (tester) async {
+        await shoot(
+          tester,
+          'badges_bookmarks',
+          const Size(360, 1200),
+          () => _tap(tester, 'nav.bookmarks'),
+        );
+        for (final id in _threeDigits.values) {
+          expect(find.byKey(Key('laws.article.$id')), findsOneWidget);
+        }
+      });
+      for (final MapEntry(key: number, value: id) in _threeDigits.entries) {
+        testWidgets('badges, laws, $number, dark $dark, $scale', (
+          tester,
+        ) async {
+          await shoot(
+            tester,
+            'badges_laws_$number',
+            const Size(360, 800),
+            () async {
+              await _tap(tester, 'nav.laws');
+              await tester.enterText(
+                find.byKey(const Key('laws.search')),
+                'الفصل $number',
+              );
+              await tester.pumpAndSettle();
+              await tester.scrollUntilVisible(
+                find.byKey(Key('laws.article.$id')),
+                200,
+                scrollable: _scrollable('laws.list'),
+              );
+              await tester.pumpAndSettle();
+            },
+          );
+        });
+      }
+    }
+  }
 }
