@@ -18,6 +18,15 @@ SYSTEM_PROMPT = (
 )
 
 
+# What the model must know about a text that could not be obtained in full.
+NOTES = {
+    "licenceConditionsMissing": "عُوّضت شروط هذا الترخيص سنة 2022 ونصها المحيّن غير متوفر هنا: لا تذكر أي شرط، "
+    "وأحل السائل إلى الرائد الرسمي عدد 43 لسنة 2022.",
+    "licenceListIncomplete": "القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 "
+    "ونصها الجديد غير متوفر هنا.",
+}
+
+
 def _label(article: dict) -> str:
     law = article.get("law")
     return f"{article['article']} من {law}" if law else article["article"]
@@ -33,6 +42,9 @@ def format_articles(retrieved: list[tuple[dict, float]]) -> str:
             lines.append(f"الباب: {article['chapter']}")
         if article.get("section"):
             lines.append(f"القسم: {article['section']}")
+        if article.get("version"):
+            lines.append(f"نسخة النص: {article['version']}")
+        lines += [f"تنبيه: {NOTES[n]}" for n in article.get("notes") or [] if n in NOTES]
         lines.append(f"النص القانوني: {article['text']}")
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)

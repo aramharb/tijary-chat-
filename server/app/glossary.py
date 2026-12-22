@@ -6,7 +6,7 @@ matches the law's wording, so a question is expanded with the Arabic terms
 below before it is scored. The original words stay in the question.
 
 Built from general business and legal vocabulary (not from the test
-questions), checked against the words the 221 articles really use.
+questions), checked against the words the laws really use.
 """
 import re
 import unicodedata
@@ -89,6 +89,41 @@ FRENCH = (
     (r"ventes?|vendre", "تفويت بيع"),
     (r"conseil d'administration", "مجلس الإدارة"),
     (r"directeur g[ée]n[ée]ral|dg", "مدير عام"),
+    # Business register, self-employed, licences and Commercial Code
+    (r"registre national(?: des entreprises)?|registre", "السجل الوطني للمؤسسات"),
+    (r"immatricul[a-z]*|inscrire|s'enregistrer|enregistrement", "التسجيل ترسيم"),
+    (r"radiation|radier|d[ée]sinscri[a-z]*", "التشطيب شطب"),
+    (r"extraits?", "مستخرج مضمون من السجل"),
+    (r"mise? [aà] jour|mettre [aà] jour|actualis[a-z]*", "تحيين"),
+    (r"b[ée]n[ée]ficiaires? effectifs?", "المستفيد الحقيقي"),
+    (r"auto-? ?entrepreneurs?|auto-? ?entreprenariat", "المبادر الذاتي"),
+    (r"contributions?|cotisations?", "المساهمة"),
+    (r"chiffres? d'affaires?", "رقم المعاملات"),
+    (r"s[ée]curit[ée] sociale|cnss", "الضمان الاجتماعي"),
+    (r"cahiers? des? charges", "كراس شروط"),
+    (r"caf[ée]s?|restaurants?", "مقهى مطعم"),
+    (r"pharmacies?|pharmaciens?", "صيدلية"),
+    (r"h[oô]tels?|h[ée]bergement|touris[a-z]*", "سياحي إيواء"),
+    (r"grandes? surfaces?|supermarch[ée]s?|centres? commercia(?:l|ux)", "المساحات التجارية الكبرى"),
+    (r"[ée]coles?|cr[eè]ches?|jardins? d'enfants", "مؤسسة تربوية خاصة أطفال"),
+    (r"boulang[a-z]*", "خباز مخبز"),
+    (r"transports?|taxis?|louages?", "نقل"),
+    (r"commer[cç]ants?", "تاجر"),
+    (r"fonds de commerce", "أصل تجاري"),
+    (r"nantissements?|gages?|garanties?", "رهن ضمان"),
+    (r"g[ée]rance libre|location-? ?g[ée]rance", "وكالة حرة"),
+    (r"ch[eè]ques?|ch[ée]quiers?", "شيك"),
+    (r"sans provision|provisions?", "رصيد"),
+    (r"lettres? de change|traites?", "كمبيالة"),
+    (r"billets? [aà] ordre", "سند للأمر"),
+    (r"endossements?|endosser", "تظهير"),
+    (r"aval|avaliste", "ضمان الدفع"),
+    (r"courtiers?|courtage", "سمسار"),
+    (r"livres? comptables?|comptabilit[ée]", "محاسبة دفاتر"),
+    (r"convocations?|convoquer", "استدعاء"),
+    (r"administrateurs?", "عضو مجلس الإدارة"),
+    (r"groupes? de soci[ée]t[ée]s|holdings?|filiales?", "تجمع الشركات الشركة القابضة"),
+    (r"scissions?", "انقسام"),
     # Arabizi (Tunisian in Latin letters)
     (r"ch?a?ri?ka|ch?e?ri?ka|chrika|chirka", "شركة"),
     (r"flous", "أموال مبلغ"),
@@ -120,12 +155,43 @@ DIALECT = (
     ("السوسيتي|سوسيتي|الشريكة", "شركة"),
     ("البريم|بريم", "منحة"),
     ("الكونجي|كونجي", "عطلة"),
-    ("فلّس|فلس|تفلس", "تسوية قضائية"),
+    ("فلّس|فلس|تفلس", "تسوية قضائية تفليس"),
+    ("كوشة|الكوشة|كواش", "خباز مخبز"),
+    ("قهوة|القهوة", "مقهى"),
+    ("لواج|اللواج|تاكسي|التاكسي", "نقل سيارة أجرة"),
+    ("فارماسي|الفارماسي", "صيدلية"),
+    ("شاك|الشاك|شيكات|الشيكات", "شيك"),
+    ("الترات|ترات|تريتة", "كمبيالة"),
+    ("المرابيح|مرابيح", "الأرباح"),
+    ("ينحي|نحيو|ننحيو", "عزل"),
+    ("ما جاوبش|ما جاوبتش|ما جاوبونيش", "سكوت الإدارة رد"),
+)
+
+# Everyday Arabic words for which the laws use another term.
+ARABIC = (
+    ("المسير|مسير|المسيرين|المدير|مدير الشركة", "وكيل"),
+    ("القانون الأساسي|قانون أساسي", "العقد التأسيسي"),
+    ("إقالة|تنحية|طرد", "عزل"),
+    ("تغيير|تعديل", "تنقيح"),
+    ("بمفردي|وحدي|شخص واحد|بروحي", "الشخص الواحد الشريك الوحيد"),
+    ("شركة مساهمة|شركة المساهمة|شركات المساهمة", "شركة خفية الاسم"),
+    ("مساهمة عينية|معدات|سيارة", "حصص عينية"),
+    ("بخبرتي|خبرتي|بعملي|بمجهودي", "حصة عمل"),
+    ("إعلان|الإعلان", "إشهار"),
+    ("ستارت أب|الستارت أب|ستارتب", "المؤسسة الناشئة"),
+    ("إفلاس|الإفلاس|مفلس|مفلسة", "تفليس تسوية قضائية"),
+    ("شكوى|الشكوى", "عريضة"),
+    ("غرامة|غرامات", "خطية"),
+    ("اندماج|دمج", "إدماج"),
+    ("مدرسة|مدارس", "مؤسسة تربوية"),
+    ("محل تجاري|المحل التجاري", "أصل تجاري"),
+    ("بيع الشركة", "إحالة"),
+    ("المستودع|مخزن", "محل"),
 )
 
 _LATIN = [re.compile(rf"(?<![a-z])(?:{p})(?![a-z])") for p, _ in FRENCH]
 _ARABIC_LETTER = "\u0621-\u064A"
-_DIALECT = [re.compile(rf"(?<![{_ARABIC_LETTER}])(?:و|ب|ل|ف)?(?:{p})(?![{_ARABIC_LETTER}])") for p, _ in DIALECT]
+_DIALECT = [re.compile(rf"(?<![{_ARABIC_LETTER}])(?:و|ب|ل|ف)?(?:{p})(?![{_ARABIC_LETTER}])") for p, _ in DIALECT + ARABIC]
 
 
 def _strip_accents_latin(text: str) -> str:
@@ -147,7 +213,7 @@ def expand(question: str) -> str:
         # Patterns allow accents; also try them on the unaccented text.
         if rx.search(text) or rx.search(plain):
             extra.append(words)
-    for (_, words), rx in zip(DIALECT, _DIALECT):
+    for (_, words), rx in zip(DIALECT + ARABIC, _DIALECT):
         if rx.search(question):
             extra.append(words)
     return question + (" " + " ".join(extra) if extra else "")

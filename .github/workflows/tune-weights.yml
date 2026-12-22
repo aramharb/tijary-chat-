@@ -43,6 +43,7 @@ jobs:
           python tool/score_search.py --embedder local
           python tool/score_search.py --embedder hash
           python tool/score_search.py --embedder local --questions data/eval/questions.json --out data/eval/report-500-local.json
+          python tool/score_search.py --embedder local --questions data/eval/questions-new-laws.json --out data/eval/report-new-laws-local.json
       - uses: actions/upload-artifact@v4
         with:
           name: tune-weights-report
