@@ -33,10 +33,27 @@ def test_chat_streams_then_sources_then_done(client):
     assert ev[0]["type"] == "delta"
     assert [e["type"] for e in ev[-2:]] == ["sources", "done"]
     sources = ev[-2]["sources"]
-    assert len(sources) == 3
+    assert len(sources) == 5
     assert all({"id", "article", "chapter", "score"} <= s.keys() for s in sources)
     answer = "".join(e["text"] for e in ev if e["type"] == "delta")
     assert sources[0]["article"] in answer
+
+
+def test_prompt_holds_the_five_articles_shown_as_sources(cfg):
+    seen = {}
+
+    class Spy:
+        def stream(self, messages):
+            seen["messages"] = messages
+            yield "ok"
+
+    client = create_app(cfg, llm=Spy()).test_client()
+    sources = events(ask(client, "ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟"))[-2]["sources"]
+    prompt = seen["messages"][-1]["content"]
+    assert len({s["id"] for s in sources}) == 5
+    assert prompt.count("النص القانوني: ") == 5
+    for s in sources:
+        assert client.get(f"/api/articles/{s['id']}").json["text"] in prompt
 
 
 def test_client_model_is_ignored(cfg):
@@ -123,6 +140,11 @@ def test_search_and_article(client):
     first = r.json["results"][0]
     assert client.get(f"/api/articles/{first['id']}").json["text"] == first["text"]
     assert client.get("/api/articles/9999").status_code == 404
+
+
+def test_search_returns_five_articles_by_default(client):
+    r = client.post("/api/search", json={"query": "الشركة ذات المسؤولية المحدودة"})
+    assert len(r.json["results"]) == 5
 
 
 def test_no_cors_unless_configured(client, tmp_path):

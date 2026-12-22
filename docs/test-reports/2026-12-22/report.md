@@ -63,7 +63,7 @@ server. The tests caught all 12.
   plain `[DONE]`), and treat the rest as a failure. Confirmed with
   a fake response, not seen live. Fix: only a known normal end (`stop` and four
   equivalents) is accepted. Tests: `test_providers.py`, and 5 in `test_qa_keys.py`.
-- **BUG-2** (search quality, not caused by this change). The live answer says no article
+- **BUG-2, fixed for this question later the same day, see the last section** (search quality, not caused by this change). The live answer says no article
   sets the minimum number of partners. Article 90 does: two or more, or one for a
   single-person company. It ranked 4th (0.7292 against 0.7313 for 3rd) and only 3
   articles are sent. Measured with the offline search only; the local and Gemini models
@@ -87,3 +87,34 @@ server. The tests caught all 12.
 ## Screenshots
 
 None: no screen changed.
+
+## Later the same day: 5 articles instead of 3
+
+The server now sends the model the 5 closest articles (it was 3). The demo mode shows 5
+sources, and the About and FAQ texts say five. Uncommitted work on
+`claude/project-thread-2al3l2`. The rows marked "main" were run by the main session and
+not repeated by the tester.
+
+| Check | Run by | Result | Evidence |
+|---|---|---|---|
+| Server tests | main | pass | 173 passed |
+| `flutter gen-l10n`, format, analyze | main | pass | no diff, clean, 0 issues |
+| App tests without pictures | main | pass | 154 passed |
+| Reference pictures updated | tester | pass | 18 of 52 changed, only in `chat_answer`, `chat_citations`, `citation`, `faq`, `about`; second run without the update flag: 52 passed |
+| All 18 compared by eye with the old ones | tester | pass | no overflow, no wrongly cut text, right to left correct, also at text scale 2.0 |
+| Five source cards | tester | pass | temporary test, not kept: 360x800 at scale 2.0 (light and dark), 412x915, 768x1024. All 5 inside the screen width, at least 48 dp high, the 5th opens its article, disclaimer visible at the end |
+| Live question of BUG-2 | main | pass | correct answer from article 90; sources 93, 117, 97, 90, 96; 11.7 s with nemotron on OpenRouter |
+
+**BUG-2 is fixed for that question.** Search can still miss the right article for others.
+On a sample of 50 questions, the right article was included:
+
+| Search | 3 articles | 5 articles |
+|---|---|---|
+| Basic (offline) | 38 of 50 | 44 of 50 |
+| Gemini | 42 of 50 | 44 of 50 |
+
+To know: when an answer ends, the chat stops above the last sources. The 5th card and the
+disclaimer need a scroll, and no reference picture shows them. The chat already stopped
+before the end with 3 articles.
+
+Not run for this change: Android emulator, APK, web build.

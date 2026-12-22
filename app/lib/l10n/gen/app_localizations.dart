@@ -412,7 +412,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In ar, this message translates to:
-  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب ثلاثة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
+  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب خمسة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
   String get aboutBody;
 
   /// No description provided for @aboutScopeTitle.
@@ -556,7 +556,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqHowStep2.
   ///
   /// In ar, this message translates to:
-  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول إلى سؤالك.'**
+  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب خمسة فصول إلى سؤالك.'**
   String faqHowStep2(String articles);
 
   /// No description provided for @faqHowTheArticles.

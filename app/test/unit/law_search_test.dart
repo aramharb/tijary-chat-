@@ -67,8 +67,8 @@ void main() {
   test('keyword ranking always returns the asked number of articles', () {
     expect(
       rankByKeywords(articles, 'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟'),
-      hasLength(3),
+      hasLength(5),
     );
-    expect(rankByKeywords(articles, '???'), hasLength(3));
+    expect(rankByKeywords(articles, '???'), hasLength(5));
   });
 }

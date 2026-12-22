@@ -6,9 +6,9 @@ import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 
 /// Demo backend for mock mode, tests and screenshots: no server, no key.
 ///
-/// It picks 2 articles by keywords and streams a fixed demo answer that names
-/// them, marked as a demo. Words in the question trigger failures, for tests:
-/// `#offline`, `#error` and `#ratelimit`.
+/// It picks 5 articles by keywords, as many as the server, and streams a fixed
+/// demo answer that names them, marked as a demo. Words in the question trigger
+/// failures, for tests: `#offline`, `#error` and `#ratelimit`.
 class FakeChatApi implements ChatApi {
   FakeChatApi(
     this._articles, {

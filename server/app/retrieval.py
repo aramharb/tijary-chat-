@@ -243,7 +243,7 @@ class Retriever:
             np.savez(tmp, model=np.array(embedder.name), **matrices)
             os.replace(tmp, path)  # never leave a half-written cache
 
-    def search(self, query: str, top_k: int = 3) -> list[tuple[dict, float]]:
+    def search(self, query: str, top_k: int = 5) -> list[tuple[dict, float]]:
         last_error: Exception | None = None
         for b in self._usable():
             try:

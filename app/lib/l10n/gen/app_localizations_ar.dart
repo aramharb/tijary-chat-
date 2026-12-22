@@ -194,7 +194,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutBody =>
-      'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب ثلاثة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.';
+      'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب خمسة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.';
 
   @override
   String get aboutScopeTitle => 'ما يغطيه التطبيق';
@@ -275,7 +275,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String faqHowStep2(String articles) {
-    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب ثلاثة فصول إلى سؤالك.';
+    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب خمسة فصول إلى سؤالك.';
   }
 
   @override

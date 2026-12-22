@@ -59,7 +59,7 @@ void main() {
       of: find.byKey(const Key('chat.sources')),
       matching: find.byType(SourceExcerptCard),
     );
-    expect(card, findsNWidgets(3));
+    expect(card, findsNWidgets(5));
     await tester.tap(card.first);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('citation.sheet')), findsOneWidget);

@@ -2,7 +2,7 @@
 
 Flutter app (Android, iOS, web) that answers questions about starting a business in
 Tunisia, from the official texts, and shows which articles each answer used. The
-server finds the 3 closest articles (meaning: text 0.45, chapter explanation 0.20,
+server finds the 5 closest articles (meaning: text 0.45, chapter explanation 0.20,
 section explanation 0; keyword match 0.35; tuned on 500 test questions with `tool/tune_weights.py`) and the model writes the answer from them. Arabic, right
 to left.
 

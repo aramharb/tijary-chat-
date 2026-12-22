@@ -49,7 +49,7 @@ List<Article> searchArticles(
 List<Article> rankByKeywords(
   List<Article> articles,
   String question, {
-  int limit = 3,
+  int limit = 5,
 }) {
   final words = foldArabic(question)
       .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))

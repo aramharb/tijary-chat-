@@ -14,7 +14,7 @@ a business in Tunisia and the laws that cover it, built from the owner's web pro
   and `tool/build_laws.py` into `laws.json` (fields: id, law, lawTitle, source,
   article, chapter, section, text, chapterExplanation, sectionExplanation).
   Not yet included: RNE law 2018-52, decree-law 2020-33, decree 2018-417, Commercial Code.
-- How an answer is made: the question goes to our own API server, which finds the 3
+- How an answer is made: the question goes to our own API server, which finds the 5
   closest articles (multilingual embeddings, weighted cosine 0.60 / 0.25 / 0.15),
   puts them in an Arabic prompt and asks an LLM. The answer comes back with its sources.
 - UI language: Arabic, right to left. Every answer ends with the "information only,

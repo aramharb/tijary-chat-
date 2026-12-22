@@ -228,7 +228,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final answer = c.read(chatProvider).messages.last;
     expect(answer.status, isA<Done>());
-    expect(answer.sources, hasLength(3));
+    expect(answer.sources, hasLength(5));
     for (final s in answer.sources) {
       expect(answer.text, contains(s.citation));
     }
