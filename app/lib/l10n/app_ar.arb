@@ -48,6 +48,14 @@
       }
     }
   },
+  "licencesCount": "{count, plural, =0{لا توجد تراخيص} =1{ترخيص واحد} =2{ترخيصان} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}",
+  "@licencesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lawsResults": "{count, plural, =0{لا توجد نتائج} =1{نتيجة واحدة} =2{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}",
   "@lawsResults": {
     "placeholders": {
@@ -81,7 +89,7 @@
     }
   },
   "licenceConditionsMissing": "لم يتوفر لدينا النص المحيّن لشروط هذا الترخيص. يُرجى مراجعة الرائد الرسمي عدد 43 لسنة 2022.",
-  "licenceListIncomplete": "القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد.",
+  "licenceListIncomplete": "القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد. ولم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.",
   "lawsEmpty": "لا توجد نتائج لهذا البحث.",
   "lawsLoadError": "تعذّر تحميل النصوص.",
   "articleChapter": "الجزء",
@@ -90,7 +98,7 @@
   "articleText": "النص القانوني",
   "articleChapterExplanation": "شرح الجزء",
   "articleSectionExplanation": "شرح الجزء الفرعي",
-  "articleSource": "المصدر الرسمي",
+  "articleSource": "مصدر النص",
   "articleExplanationNote": "الشروح من إعداد التطبيق للتبسيط، والنص القانوني وحده هو المرجع.",
   "articleBookmark": "حفظ الفصل",
   "articleUnbookmark": "إزالة من المحفوظات",
@@ -142,7 +150,7 @@
   "faqLoadError": "تعذّر تحميل الأسئلة الشائعة.",
   "faqHowTitle": "كيف يعمل المساعد؟",
   "faqHowStep1": "تكتب سؤالك في المحادثة.",
-  "faqHowStep2": "يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول إلى سؤالك.",
+  "faqHowStep2": "يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول أو تراخيص إلى سؤالك.",
   "@faqHowStep2": {
     "placeholders": {
       "articles": {
@@ -150,7 +158,18 @@
       }
     }
   },
-  "faqHowTheArticles": "الفصول القانونية",
+  "faqHowArticlesAndLicences": "{articles} و{licences}",
+  "@faqHowArticlesAndLicences": {
+    "placeholders": {
+      "articles": {
+        "type": "String"
+      },
+      "licences": {
+        "type": "String"
+      }
+    }
+  },
+  "faqHowTheArticles": "الفصول والتراخيص",
   "faqHowStep3": "يصوغ الذكاء الاصطناعي إجابة تذكر تلك الفصول. اضغط على أي فصل مسطّر لترى المقطع الذي اعتمدت عليه الإجابة، وتحقّق منه بنفسك.",
   "faqVerifiedNote": "أجوبة هذه الصفحة لا يكتبها الذكاء الاصطناعي: كُتبت يدويا من نصوص الفصول، وكل عبارة بين «» منقولة حرفيا من الفصل المذكور معها. آخر مراجعة: {date}.",
   "@faqVerifiedNote": {

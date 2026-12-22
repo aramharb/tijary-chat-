@@ -84,6 +84,10 @@ final class Article {
   /// What is known to be missing from the text or from its law.
   final List<ArticleNote> notes;
 
+  /// Whether this is a licence of an annex (labelled النشاط عدد ...) and not an
+  /// article.
+  bool get isLicence => article.startsWith('النشاط عدد');
+
   /// What the filter chips group by: the law, or the chapter when a dataset
   /// has a single law.
   String? get group => law ?? chapter;

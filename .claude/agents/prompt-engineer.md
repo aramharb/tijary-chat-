@@ -41,7 +41,7 @@ Done means: the owner can read the prompt in under a minute and answer "OK" or c
 
 ### Product (summary)
 
-- Arabic RTL chatbot on starting a business in Tunisia: 1442 entries from the investment law 2016-71, the startups law 2018-20, the commercial companies code, the business register law 2018-52, the self-employed decree-law 2020-33, the licensed activities decree 2018-417 and the Commercial Code.
+- Arabic RTL chatbot on starting a business in Tunisia: 1443 entries from the investment law 2016-71, the startups law 2018-20, the commercial companies code, the business register law 2018-52, the self-employed decree-law 2020-33, the licensed activities decree 2018-417 and the Commercial Code.
 - Answers come from our server (retrieval + LLM) with cited articles; the key stays on
   the server.
 - Offline law browser, bookmarks, article detail.

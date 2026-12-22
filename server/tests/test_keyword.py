@@ -1,12 +1,17 @@
+import numpy as np
+import pytest
+
 from app.config import Config
 from app.data import load_articles
+from app.embedder import HashEmbedder
 from app.glossary import expand
-from app.keyword import ANNEX_LABEL, KeywordIndex, company_types
+from app.keyword import ANNEX_LABEL, KeywordIndex, company_types, tokens
 from app.prompt import build_messages
-from app.retrieval import KEYWORD
+from app.retrieval import KEYWORD, Retriever
 
 ARTICLES = load_articles(Config().laws_path)
 INDEX = KeywordIndex(ARTICLES, **KEYWORD)
+RETRIEVER = Retriever(ARTICLES, HashEmbedder())
 
 
 def best(question, n=3):
@@ -28,8 +33,29 @@ def test_new_laws_are_found_in_french_and_dialect():
 
 def test_licence_entries_count_less_outside_licence_questions():
     annex = [a["article"].startswith(ANNEX_LABEL) for a in ARTICLES]
-    assert INDEX._off_topic("هل توجد منحة للمناطق الأقل نموا؟").tolist() == annex
-    assert not INDEX._off_topic("كيف أحصل على رخصة صيدلية؟").any()
+    none = np.zeros(len(ARTICLES))
+    assert INDEX._off_topic("هل توجد منحة للمناطق الأقل نموا؟", none).tolist() == annex
+    assert not INDEX._off_topic("كيف أحصل على رخصة صيدلية؟", none).any()
+
+
+@pytest.mark.parametrize("question, wanted", [
+    ("ما هي شروط فتح شركة تأمين؟", 651),
+    ("نحب نحل مكتب صرف عملة، شنوة المطلوب؟", 663),
+    ("Comment devenir courtier en assurances ?", 654),
+    ("كيف أصبح وسيطا لدى الديوانة؟", 715),
+    ("ما المطلوب لفتح محل بيع التبغ؟", 723),
+    ("Comment ouvrir un hôtel ?", 717),
+    ("نحب نفتح جامعة خاصة للتعليم العالي", 689),
+])
+def test_a_licence_is_found_when_the_question_does_not_say_licence(question, wanted):
+    assert wanted in [a["id"] for a, _ in RETRIEVER.search(question, 3)]
+
+
+def test_a_licence_named_by_the_question_is_not_off_topic():
+    question = "ما هي شروط فتح شركة تأمين؟"
+    off = INDEX._off_topic(question, INDEX._titles.scores(set(tokens(question))))
+    by_id = {a["id"]: x for a, x in zip(ARTICLES, off)}
+    assert by_id[651] == 0 and by_id[638] == 1  # insurance companies, solar power
 
 
 def test_company_type_of_the_question():

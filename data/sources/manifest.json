@@ -210,7 +210,7 @@
      "source": "https://arp.tn/document/download/103168"
     }
    ],
-   "checks": "Searched on 2026-12-22 for changes after the January 2017 edition: law 2024-41 found and merged; nothing else found. Article 465 is left out (repealed by law 2016-71) and article 456 is withheld until the owner confirms which of the two is meant.",
+   "checks": "Searched on 2026-12-22 for changes after the January 2017 edition: law 2024-41 found and merged; nothing else found. Article 465 is left out: law 2016-71 (article 36) repeals it, and the edition used marks it as repealed. Article 456 is in force and included.",
    "explanations": {
     "الكتاب الأول": "من هو التاجر وما هي الأعمال التجارية، وواجب مسك الدفاتر التجارية والمحاسبة.",
     "الكتاب الأول / العنوان الأول": "تعريف التاجر والأنشطة التجارية، ومن يحق له تعاطي التجارة.",
@@ -312,7 +312,7 @@
   },
   {
    "law": "ملاحق الأمر الرئاسي عدد 317 لسنة 2022 المتعلق بتنقيح الأمر الحكومي عدد 417 لسنة 2018",
-   "why": "The copies found hold the decree without its two annexes (JORT no. 43 of 2022). Annex 1 no. 32, 19 مكرر and 49 مكرر therefore show only their title, and annex 3 no. 24 to 34 are left out."
+   "why": "The copies found hold the decree without its two annexes (JORT no. 43 of 2022). Annex 1 no. 32, 19 مكرر and 49 مكرر therefore show only their title, and annex 3 no. 24 to 34 are left out. Annex 1 no. 38 and annex 3 no. 42 are left out too: the decree removes each of them for some cases only (articles 5 and 6), and the 2018 text does not tell these cases apart, so what remains in force is not clear."
   }
  ]
 }

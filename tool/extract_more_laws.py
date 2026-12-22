@@ -716,8 +716,6 @@ def commercial(folder: Path) -> list[Article]:
         n = number_of(a.label)
         if n in (351, 406) or 359 <= n <= 370:
             print(f"  left out, repealed by law 2024-41, art. 3: {a.label}")
-        elif n == 456:
-            print("  left out, 456: the owner lists it as repealed by law 2016-71; the source and that law name 465")
         else:
             out.append(a)
         if a.label == "الفصل 410 سادسا":

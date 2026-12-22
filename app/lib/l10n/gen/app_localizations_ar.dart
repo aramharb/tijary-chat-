@@ -132,6 +132,21 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String licencesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ترخيص',
+      many: '$count ترخيصا',
+      few: '$count تراخيص',
+      two: 'ترخيصان',
+      one: 'ترخيص واحد',
+      zero: 'لا توجد تراخيص',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String lawsResults(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -167,7 +182,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get licenceListIncomplete =>
-      'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد.';
+      'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد. ولم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.';
 
   @override
   String get lawsEmpty => 'لا توجد نتائج لهذا البحث.';
@@ -194,7 +209,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get articleSectionExplanation => 'شرح الجزء الفرعي';
 
   @override
-  String get articleSource => 'المصدر الرسمي';
+  String get articleSource => 'مصدر النص';
 
   @override
   String get articleExplanationNote =>
@@ -313,11 +328,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String faqHowStep2(String articles) {
-    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب ثلاثة فصول إلى سؤالك.';
+    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب ثلاثة فصول أو تراخيص إلى سؤالك.';
   }
 
   @override
-  String get faqHowTheArticles => 'الفصول القانونية';
+  String faqHowArticlesAndLicences(String articles, String licences) {
+    return '$articles و$licences';
+  }
+
+  @override
+  String get faqHowTheArticles => 'الفصول والتراخيص';
 
   @override
   String get faqHowStep3 =>

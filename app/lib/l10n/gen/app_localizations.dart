@@ -295,6 +295,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{لا توجد فصول} =1{فصل واحد} =2{فصلان} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
   String lawsCount(int count);
 
+  /// No description provided for @licencesCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا توجد تراخيص} =1{ترخيص واحد} =2{ترخيصان} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}'**
+  String licencesCount(int count);
+
   /// No description provided for @lawsResults.
   ///
   /// In ar, this message translates to:
@@ -328,7 +334,7 @@ abstract class AppLocalizations {
   /// No description provided for @licenceListIncomplete.
   ///
   /// In ar, this message translates to:
-  /// **'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد.'**
+  /// **'القائمة غير كاملة: التراخيص من عدد 24 إلى عدد 34 بالملحق عدد 3 عُوّضت سنة 2022 ولم يتوفر لدينا نصها الجديد. ولم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.'**
   String get licenceListIncomplete;
 
   /// No description provided for @lawsEmpty.
@@ -382,7 +388,7 @@ abstract class AppLocalizations {
   /// No description provided for @articleSource.
   ///
   /// In ar, this message translates to:
-  /// **'المصدر الرسمي'**
+  /// **'مصدر النص'**
   String get articleSource;
 
   /// No description provided for @articleExplanationNote.
@@ -592,13 +598,19 @@ abstract class AppLocalizations {
   /// No description provided for @faqHowStep2.
   ///
   /// In ar, this message translates to:
-  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول إلى سؤالك.'**
+  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول أو تراخيص إلى سؤالك.'**
   String faqHowStep2(String articles);
+
+  /// No description provided for @faqHowArticlesAndLicences.
+  ///
+  /// In ar, this message translates to:
+  /// **'{articles} و{licences}'**
+  String faqHowArticlesAndLicences(String articles, String licences);
 
   /// No description provided for @faqHowTheArticles.
   ///
   /// In ar, this message translates to:
-  /// **'الفصول القانونية'**
+  /// **'الفصول والتراخيص'**
   String get faqHowTheArticles;
 
   /// No description provided for @faqHowStep3.

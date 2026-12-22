@@ -10,8 +10,8 @@ from app.retrieval import FIELDS, Retriever
 
 def test_articles_have_unique_ids():
     articles = load_articles(Config().laws_path)
-    assert len(articles) == 1442
-    assert len({a["id"] for a in articles}) == 1442
+    assert len(articles) == 1443
+    assert len({a["id"] for a in articles}) == 1443
     assert all(a["source"].startswith("https://") for a in articles)
 
 

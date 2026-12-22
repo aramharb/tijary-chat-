@@ -27,6 +27,9 @@ Future<void> _open(WidgetTester tester, String id) async {
         )
         .first,
   );
+  // The tile can still be half under the bottom bar.
+  await tester.ensureVisible(tile);
+  await tester.pumpAndSettle();
   await tester.tap(find.descendant(of: tile, matching: find.byType(ListTile)));
   await tester.pumpAndSettle();
 }
@@ -39,7 +42,8 @@ void main() {
     await _openFaq(tester);
     expect(find.byType(FaqScreen), findsOneWidget);
     expect(find.byKey(const Key('faq.how')), findsOneWidget);
-    expect(find.textContaining('1442 فصل'), findsOneWidget);
+    // Licences are not articles: they are counted apart.
+    expect(find.textContaining('1210 فصول و233 ترخيصا'), findsOneWidget);
     expect(find.byKey(const Key('faq.verifiedNote')), findsOneWidget);
     expect(
       find.byKey(const Key('faq.item.sarl-partners-count')),

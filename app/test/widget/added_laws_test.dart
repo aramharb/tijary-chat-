@@ -1,7 +1,9 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_chatbot/features/chat/data/chat_api.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
+import 'package:legal_chatbot/features/laws/presentation/article_tile.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fixtures.dart';
@@ -39,10 +41,13 @@ const _perLaw = {
   'قانون السجل الوطني للمؤسسات': 64,
   'مرسوم المبادر الذاتي': 12,
   'أمر الأنشطة الخاضعة لترخيص': 245,
-  'المجلة التجارية': 575,
+  'المجلة التجارية': 576,
 };
 
 void main() {
+  // The real letters, so widths are those of the phone.
+  setUpAll(loadAppFonts);
+
   final articles = loadArticles();
   Article byId(int id) => articles.firstWhere((a) => a.id == id);
   Finder scrollableOf(String key) => find
@@ -173,6 +178,72 @@ void main() {
       });
     }
   }
+
+  // Numbers of 1, 2 and 3 digits: the badge must hold all of the number.
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('number badges are not cut at text scale $scale', (
+      tester,
+    ) async {
+      const ids = [1, 200, 1089, 1436];
+      await pumpApp(
+        tester,
+        size: const Size(360, 1600),
+        textScale: scale,
+        prefs: {
+          'bookmarks': [for (final id in ids) '$id'],
+        },
+      );
+      await tap(tester, 'nav.bookmarks');
+      for (final (id, number) in [
+        (1, '1'),
+        (200, '138'),
+        (1089, '410'),
+        (1436, '739'),
+      ]) {
+        final badge = find.descendant(
+          of: find.byKey(Key('laws.article.$id')),
+          matching: find.byType(ArticleNumberBadge),
+        );
+        final text = find.descendant(of: badge, matching: find.text(number));
+        expect(text, findsOneWidget);
+        final needed = TextPainter(
+          text: tester
+              .renderObject<RenderParagraph>(
+                find.descendant(of: text, matching: find.byType(RichText)),
+              )
+              .text,
+          textDirection: TextDirection.rtl,
+          textScaler: TextScaler.linear(scale),
+        )..layout();
+        final box = tester.getSize(badge);
+        expect(tester.getSize(text).width, closeTo(needed.width, 0.5));
+        expect(box.width, greaterThanOrEqualTo(needed.width));
+        expect(box.height, greaterThanOrEqualTo(needed.height));
+        expect(box.shortestSide, greaterThanOrEqualTo(44));
+        needed.dispose();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the decree names every licence left out as unclear', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openArticle(tester, 623);
+    final note = tester.widget<Text>(
+      await see(
+        tester,
+        find.descendant(
+          of: find.byKey(const Key('article.note.licenceListIncomplete')),
+          matching: find.byType(Text),
+        ),
+      ),
+    );
+    expect(note.data, contains('عدد 24 إلى عدد 34 بالملحق عدد 3'));
+    expect(note.data, contains('عدد 38 بالملحق عدد 1'));
+    expect(note.data, contains('عدد 42 بالملحق عدد 3'));
+  });
 
   testWidgets('every note is shown on every kind of incomplete entry', (
     tester,

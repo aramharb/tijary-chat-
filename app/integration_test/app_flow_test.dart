@@ -91,7 +91,7 @@ void main() {
         .first;
     for (final (chip, count, id, query, name) in [
       (5, 245, 663, 'فتح مكاتب صرف', '10_licence'),
-      (6, 575, 1090, 'الفصل 410 مكرر', '11_article_bis'),
+      (6, 576, 1090, 'الفصل 410 مكرر', '11_article_bis'),
     ]) {
       await tester.enterText(find.byKey(const Key('laws.search')), '');
       await tester.pumpAndSettle();

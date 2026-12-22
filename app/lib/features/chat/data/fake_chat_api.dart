@@ -6,7 +6,7 @@ import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 
 /// Demo backend for mock mode, tests and screenshots: no server, no key.
 ///
-/// It picks 2 articles by keywords and streams a fixed demo answer that names
+/// It picks 3 articles by keywords and streams a fixed demo answer that names
 /// them, marked as a demo. Words in the question trigger failures, for tests:
 /// `#offline`, `#error` and `#ratelimit`.
 class FakeChatApi implements ChatApi {
@@ -19,9 +19,8 @@ class FakeChatApi implements ChatApi {
   final Duration wordDelay;
 
   // Demo fixture text, shown only in mock mode.
-  static const _intro =
-      '(إجابة تجريبية) بالاعتماد على الفصول التالية من المجلة:';
-  static const _outro = 'يرجى الرجوع إلى نص كل فصل للتفاصيل.';
+  static const _intro = '(إجابة تجريبية) بالاعتماد على النصوص التالية:';
+  static const _outro = 'يرجى الرجوع إلى النصوص كاملة للتفاصيل.';
 
   @override
   Stream<ChatEvent> ask({

@@ -8,9 +8,9 @@ import '../support/fixtures.dart';
 void main() {
   final articles = loadArticles();
 
-  test('1442 articles with unique ids, each with its law and source', () {
-    expect(articles, hasLength(1442));
-    expect(articles.map((a) => a.id).toSet(), hasLength(1442));
+  test('1443 articles with unique ids, each with its law and source', () {
+    expect(articles, hasLength(1443));
+    expect(articles.map((a) => a.id).toSet(), hasLength(1443));
     expect(articles.every((a) => a.law != null && a.lawTitle != null), isTrue);
     expect(
       articles.every((a) => a.source?.startsWith('https://') ?? false),
@@ -103,5 +103,21 @@ void main() {
       hasLength(3),
     );
     expect(rankByKeywords(articles, '???'), hasLength(3));
+  });
+
+  test('the demo answers a company question from the companies code', () {
+    for (final question in [
+      'ما هي شروط تأسيس شركة ذات مسؤولية محدودة؟',
+      'كيف أؤسس شركة خفية الاسم؟',
+    ]) {
+      final picked = rankByKeywords(articles, question);
+      expect({for (final a in picked) a.law}, {'مجلة الشركات التجارية'});
+    }
+  });
+
+  test('licences are told apart from articles', () {
+    final licences = articles.where((a) => a.isLicence);
+    expect(licences, hasLength(233));
+    expect({for (final a in licences) a.law}, {'أمر الأنشطة الخاضعة لترخيص'});
   });
 }

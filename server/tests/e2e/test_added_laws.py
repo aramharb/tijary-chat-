@@ -72,10 +72,10 @@ def api():
 def test_health_counts_every_entry(api):
     status, text = api.call("GET", "/api/health")
     assert status == 200
-    assert json.loads(text)["articles"] == len(ARTICLES) == 1442
+    assert json.loads(text)["articles"] == len(ARTICLES) == 1443
 
 
-@pytest.mark.parametrize("article_id", [1, 221, 222, 546, 547, 610, 611, 622, 623, 635, 867, 868, 1090, 1442])
+@pytest.mark.parametrize("article_id", [1, 221, 222, 546, 547, 610, 611, 622, 623, 635, 867, 868, 1090, 1154, 1443])
 def test_first_and_last_entry_of_each_law_are_served_word_for_word(api, article_id):
     status, text = api.call("GET", f"/api/articles/{article_id}")
     assert status == 200

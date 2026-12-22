@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
 
@@ -54,8 +56,9 @@ List<Article> searchArticles(
       .toList(growable: false);
 }
 
-/// Simple keyword ranking used by the demo (mock) answer: articles whose text
-/// shares the most words with [question], best first.
+/// Simple keyword ranking used by the demo (mock) answer, best first. A word
+/// of [question] counts more the fewer articles have it, and less in a long
+/// article, which holds many words by chance.
 List<Article> rankByKeywords(
   List<Article> articles,
   String question, {
@@ -66,13 +69,26 @@ List<Article> rankByKeywords(
       .where((w) => w.length > 2)
       .map((w) => w.startsWith('ال') && w.length > 4 ? w.substring(2) : w)
       .toSet();
-  final scored = <(Article, int)>[];
-  for (final a in articles) {
-    final text = foldArabic(
-      '${a.citation} ${a.chapter ?? ''} ${a.section ?? ''} ${a.text}',
-    );
-    final score = words.where(text.contains).length;
-    if (score > 0) scored.add((a, score));
+  final texts = [
+    for (final a in articles)
+      foldArabic(
+        '${a.citation} ${a.chapter ?? ''} ${a.section ?? ''} ${a.text}',
+      ),
+  ];
+  final weights = {
+    for (final w in words)
+      w: math.log(
+        1 + articles.length / (1 + texts.where((t) => t.contains(w)).length),
+      ),
+  };
+  final average =
+      texts.fold(0, (sum, t) => sum + t.length) / math.max(1, texts.length);
+  final scored = <(Article, double)>[];
+  for (final (i, a) in articles.indexed) {
+    final found = words
+        .where(texts[i].contains)
+        .fold(0.0, (sum, w) => sum + weights[w]!);
+    if (found > 0) scored.add((a, found / (1 + texts[i].length / average)));
   }
   scored.sort((x, y) => y.$2.compareTo(x.$2));
   final picked = scored.take(limit).map((e) => e.$1).toList();

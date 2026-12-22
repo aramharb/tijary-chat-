@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:legal_chatbot/app/routes.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
@@ -65,20 +67,30 @@ class ArticleTile extends StatelessWidget {
   }
 }
 
-/// The article's number in a small square, so a list is quick to scan.
+/// The article's number in a small square, so a list is quick to scan. The
+/// square grows with the text size, so a number is never cut.
 class ArticleNumberBadge extends StatelessWidget {
   const ArticleNumberBadge({required this.article, super.key});
 
   final Article article;
 
+  static const double _side = 44;
+
+  /// Room for a number of three digits at text scale 1.0.
+  static const double _numberWidth = 34;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final side = math.max(
+      _side,
+      MediaQuery.textScalerOf(context).scale(_numberWidth),
+    );
     final number = RegExp(r'\d+').firstMatch(article.article)?.group(0) ?? '§';
     return Container(
-      width: 44,
-      height: 44,
+      width: side,
+      height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: scheme.primaryContainer,

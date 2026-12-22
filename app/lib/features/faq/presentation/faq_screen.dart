@@ -121,11 +121,17 @@ class _HowItWorks extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final count = ref.watch(articlesProvider).value?.length;
+    final entries = ref.watch(articlesProvider).value;
+    final licences = entries?.where((a) => a.isLicence).length ?? 0;
     final steps = [
       l10n.faqHowStep1,
       l10n.faqHowStep2(
-        count == null ? l10n.faqHowTheArticles : l10n.lawsCount(count),
+        entries == null
+            ? l10n.faqHowTheArticles
+            : l10n.faqHowArticlesAndLicences(
+                l10n.lawsCount(entries.length - licences),
+                l10n.licencesCount(licences),
+              ),
       ),
       l10n.faqHowStep3,
     ];

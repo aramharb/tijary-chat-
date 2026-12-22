@@ -8,15 +8,16 @@ A Flutter mobile app (Android and iOS) that answers questions in Arabic about st
 a business in Tunisia and the laws that cover it, built from the owner's web project `aramharb/tunisian-law-regulation-chatbot`
 (Angular + Flask RAG). Working name: "Legal Chatbot" (final name and package id: owner).
 
-- Data: 1442 entries from 7 texts, each with its law, official title and source link:
+- Data: 1443 entries from 7 texts, each with its law, official title and source link:
   investment law 2016-71 (36), startups law 2018-20 (20), commercial companies code
   (490), business register law 2018-52 (64), self-employed decree-law 2020-33 (12),
   licensed activities decree 2018-417 (12 articles and 233 annex licences, labelled
-  "النشاط عدد N بالملحق عدد M"), Commercial Code (575). Built by `tool/extract_sources.py`,
+  "النشاط عدد N بالملحق عدد M"), Commercial Code (576). Built by `tool/extract_sources.py`,
   `tool/extract_more_laws.py` and `tool/build_laws.py` into `laws.json` (fields: id, law,
   lawTitle, source, article, chapter, section, text, chapterExplanation,
   sectionExplanation, version, lastChecked, amendedBy, notes). Ids 1 to 221 never change.
-  Missing: the annexes of decree 2022-317 (see `notFound` in `data/sources/manifest.json`).
+  Missing: the annexes of decree 2022-317, and annex 1 no. 38 and annex 3 no. 42 of
+  decree 2018-417, which it removes only in part (see `notFound` in `data/sources/manifest.json`).
 - How an answer is made: the question goes to our own API server, which finds the 3
   closest articles (multilingual embeddings, weighted cosine 0.60 / 0.25 / 0.15),
   puts them in an Arabic prompt and asks an LLM. The answer comes back with its sources.

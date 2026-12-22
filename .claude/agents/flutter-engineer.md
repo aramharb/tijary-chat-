@@ -48,7 +48,7 @@ clean, tests pass, strings are in Arabic, RTL is correct, and no secret is in th
 
 ### Product (summary)
 
-- Arabic RTL chatbot on 1442 entries of Tunisian business law (investment, startups, companies code, business register, self-employed, licensed activities, Commercial Code).
+- Arabic RTL chatbot on 1443 entries of Tunisian business law (investment, startups, companies code, business register, self-employed, licensed activities, Commercial Code).
 - Answer = server retrieval (top 5) + LLM, streamed, with source articles.
 - Offline law browser (bundled `laws.json`), article detail, bookmarks.
 - Disclaimer on every answer and on the About screen.

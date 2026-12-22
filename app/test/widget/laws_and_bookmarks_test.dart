@@ -12,7 +12,7 @@ void main() {
   testWidgets('laws list shows all entries and the 7 laws', (tester) async {
     await pumpApp(tester);
     await openLaws(tester);
-    expect(find.text('1442 نتيجة'), findsOneWidget);
+    expect(find.text('1443 نتيجة'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('laws.chapter.6')),
       300,
@@ -31,7 +31,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('laws.search')), 'الوكيل');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.list')), findsOneWidget);
-    expect(find.text('1442 نتيجة'), findsNothing);
+    expect(find.text('1443 نتيجة'), findsNothing);
     await tester.enterText(find.byKey(const Key('laws.search')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.empty')), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('laws.chapter.0')));
     await tester.pumpAndSettle();
-    expect(find.text('1442 نتيجة'), findsNothing);
+    expect(find.text('1443 نتيجة'), findsNothing);
   });
 
   testWidgets('bookmark an article and find it in Bookmarks', (tester) async {

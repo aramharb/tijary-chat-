@@ -22,7 +22,7 @@ def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json["status"] == "ok"
-    assert r.json["articles"] == 1442
+    assert r.json["articles"] == 1443
 
 
 def test_chat_streams_then_sources_then_done(client):
