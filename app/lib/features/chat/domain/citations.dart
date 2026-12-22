@@ -1,5 +1,6 @@
 import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
+import 'package:legal_chatbot/features/chat/domain/law_reference.dart';
 
 /// A piece of an answer: plain text, bold text, or a reference to one of the
 /// answer's sources.
@@ -23,14 +24,17 @@ final class CitationPart extends AnswerPart {
 
 /// Splits [answer] into parts. `**words**` become bold, and every mention of a
 /// source, with or without its law ("الفصل 97" alone counts when only one
-/// source has that label), becomes a [CitationPart].
+/// source has that label), becomes a [CitationPart]. A label followed by the
+/// name of another law ("الفصل 97 من قانون آخر") stays plain.
 List<AnswerPart> parseAnswer(String answer, List<Source> sources) {
   final pieces = answer.split('**');
   final parts = <AnswerPart>[];
   for (final (i, piece) in pieces.indexed) {
     if (piece.isEmpty) continue;
     final bold = i.isOdd && i < pieces.length - 1;
-    parts.addAll(_citations(piece, sources, bold: bold));
+    // The law can come after the end of the bold: "**الفصل 97** من قانون ...".
+    final after = pieces.skip(i + 1).join();
+    parts.addAll(_citations(piece, sources, after: after, bold: bold));
   }
   return parts;
 }
@@ -38,6 +42,7 @@ List<AnswerPart> parseAnswer(String answer, List<Source> sources) {
 List<AnswerPart> _citations(
   String text,
   List<Source> sources, {
+  required String after,
   required bool bold,
 }) {
   final matches = <({int start, int end, Source source})>[];
@@ -50,7 +55,9 @@ List<AnswerPart> _citations(
       if (at < 0) return;
       final end = at + needle.length;
       from = end;
-      if (!_labelGoesOn(text, end) && !taken(at, end)) {
+      if (!_labelGoesOn(text, end) &&
+          !taken(at, end) &&
+          !_ofOtherLaw(text.substring(end) + after, source)) {
         matches.add((start: at, end: end, source: source));
       }
     }
@@ -108,6 +115,11 @@ const _labelSuffixes = {
   'عاشرا',
 };
 
+/// Whether [after], what follows a label like the one of [source], names
+/// another law.
+bool _ofOtherLaw(String after, Source source) =>
+    source.law != null && namesOtherLaw(after, source.law!);
+
 bool _isDigit(int c) => (c >= 0x30 && c <= 0x39) || (c >= 0x660 && c <= 0x669);
 
 /// The lines of [answer] that mention [source]: what the answer took from it.
@@ -121,11 +133,13 @@ String answerContextFor(String answer, Source source) {
 }
 
 bool _mentions(String line, Source source) {
-  // The label alone is enough: the full citation starts with it.
+  // The label is enough, unless another law's name follows it.
   var at = line.indexOf(source.article);
   while (at >= 0) {
     final end = at + source.article.length;
-    if (!_labelGoesOn(line, end)) return true;
+    if (!_labelGoesOn(line, end) && !_ofOtherLaw(line.substring(end), source)) {
+      return true;
+    }
     at = line.indexOf(source.article, end);
   }
   return false;
