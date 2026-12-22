@@ -13,8 +13,10 @@ import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
 /// lines (`: waiting`) only keep the connection alive and are skipped.
 Stream<ChatEvent> parseSse(Stream<List<int>> bytes) async* {
   final buffer = StringBuffer();
+  // bind, not transform: Dio sends a Stream<Uint8List>, and transform() would
+  // reject the decoder at run time.
   await for (final line
-      in bytes.transform(utf8.decoder).transform(const LineSplitter())) {
+      in utf8.decoder.bind(bytes).transform(const LineSplitter())) {
     if (line.startsWith('data:')) {
       buffer.write(line.substring(5).trimLeft());
       continue;
