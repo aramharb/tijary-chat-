@@ -1,16 +1,21 @@
 """Builds data/laws.json (and the app copy) from official texts.
 
 Input: data/sources/manifest.json lists each law, its official title, the address
-of the official text, the text file made from it by tool/extract_sources.py
-(data/sources/<file>, UTF-8), and short explanations of its parts written for
-the app.
+of the official text, the text file made from it by tool/extract_sources.py or
+tool/extract_more_laws.py (data/sources/<file>, UTF-8), its version, the day
+someone last looked for changes (null when unknown), and short explanations of
+its parts written for the app. A law may span two entries with the same name.
 
 In a text file, "@ <heading> | <title>" starts a part (الكتاب، العنوان،
 الباب، الفرع، القسم), a line that is only "الفصل <n>" (with مكرر, ثالثا...)
-starts an article, and the lines after it are the article's paragraphs. The
+or "النشاط عدد <n> بالملحق عدد <m>" (a licence of an annex) starts an article,
+and the lines after it are the article's paragraphs. Right after that line, "~
+<text>" names the texts that amended it and "! <key>" is a note the app words
+itself (NOTES below). Neither is part of the law's text. The
 first kind of heading in a law is its chapter; deeper headings make the section.
 Explanations are keyed by heading labels joined with " / ", for example
-"الكتاب الثالث / العنوان الثاني". Run: python tool/build_laws.py
+"الكتاب الثالث / العنوان الثاني"; the empty key explains articles that stand
+under no heading. Run: python tool/build_laws.py
 """
 import json
 import re
@@ -21,8 +26,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "data" / "sources"
 OUTPUTS = [ROOT / "data" / "laws.json", ROOT / "app" / "assets" / "laws.json"]
 
-ARTICLE = re.compile(r"^الفصل (\d+)(?: (مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا))?$")
-PART = re.compile(r"^@ (\S+ \S+) \| (.*)$")
+SUFFIX = "(?:مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)"
+ARTICLE = re.compile(rf"^(?:الفصل \d+(?: {SUFFIX}(?: مكرر)?)?|النشاط عدد \d+(?: مكرر)? بالملحق عدد \d+)$")
+PART = re.compile(r"^@ (\S+ [^|]+?) \| (.*)$")
+NOTES = {"licenceConditionsMissing", "licenceListIncomplete"}  # keys of app_ar.arb
 
 
 def parse(text: str) -> list[dict]:
@@ -41,7 +48,13 @@ def parse(text: str) -> list[dict]:
             heads.append((label, title))
             continue
         if m := ARTICLE.match(line):
-            out.append({"article": line, "heads": list(heads), "lines": []})
+            out.append({"article": line, "heads": list(heads), "lines": [], "amendedBy": None, "notes": []})
+        elif out and line.startswith("~ "):
+            out[-1]["amendedBy"] = line[2:].strip()
+        elif out and line.startswith("! "):
+            if line[2:] not in NOTES:
+                raise SystemExit(f"unknown note {line[2:]} in {out[-1]['article']}")
+            out[-1]["notes"].append(line[2:])
         elif out and line.strip():
             out[-1]["lines"].append(line.strip())
     return out
@@ -78,9 +91,20 @@ def build() -> list[dict]:
                 "chapter": _name(heads[0]) if heads else None,
                 "section": " / ".join(_name(h) for h in heads[1:]) or None,
                 "text": "\n".join(a["lines"]),
-                "chapterExplanation": notes.get(chapter_key) if chapter_key else None,
+                "chapterExplanation": notes.get(chapter_key or ""),
                 "sectionExplanation": notes.get(section_key) if section_key else None,
+                "version": law["version"],
+                "lastChecked": law["lastChecked"],
+                "amendedBy": a["amendedBy"],
+                "notes": a["notes"],
             })
+            if not a["lines"]:
+                raise SystemExit(f"no text: {a['article']} of {law['law']}")
+        labels = [a["article"] for a in found]
+        if len(set(labels)) != len(labels):
+            raise SystemExit(f"the same label twice in {path.name}")
+        if unknown := sorted(notes.keys() - used - {""}):
+            raise SystemExit(f"{path.name}: explanations for parts that do not exist: {unknown}")
         missing = sorted(used - notes.keys())
         if missing:
             print(f"{law['law']}: no explanation for {missing}", file=sys.stderr)
