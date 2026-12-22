@@ -9,9 +9,9 @@ right to left.
 
 - **Score.** Meaning (text 0.45, chapter explanation 0.20) plus keyword match 0.35,
   tuned with `tool/tune_weights.py`.
-- **Long texts** are cut at line or sentence ends into parts of about 400 characters
-  for the meaning search only. An article counts as its best part; the model and the
-  app always get the whole article.
+- **Long texts** are cut at line or sentence ends into parts of about 600 characters
+  for the meaning search only. An article's score is half its whole text, half its
+  best part; the model and the app always get the whole article.
 - **Neighbours.** The chat sends the 5 best articles, then the articles just before and
   after the strongest ones in the same law, chapter and section, up to 10 articles and
   7,000 characters of text. All of them are shown as sources.
@@ -166,7 +166,7 @@ changes the order. With Gemini first, questions go to Google, together with the 
 question for follow-ups; `EMBED_PROVIDERS=local,hash` keeps the search on the server. `GET /api/health` lists the providers in use (never the keys).
 
 Gemini's free tier embeds at most 100 texts a minute and 1,000 a day (a question is 1
-text, a follow-up 2, the index about 360), so the server builds a remote
+text, a follow-up 2, the index about 320), so the server builds a remote
 index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
 retries included): about 4 minutes for the 221 articles. Questions share the 100 a minute; past it, the
 next backend answers. Until it is ready, search uses the next backend. Received vectors

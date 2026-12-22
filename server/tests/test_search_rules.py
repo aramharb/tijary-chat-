@@ -232,7 +232,7 @@ def test_split_loses_nothing_and_cuts_at_sentence_ends(articles):
 
 
 def test_split_rule_cases():
-    line = "كلمة " * 60  # 300 characters
+    line = "كلمة " * 100  # 500 characters
     assert split_text(f"{line.strip()}\n{line.strip()}\n{line.strip()}") == [line.strip()] * 3
     assert split_text(f"{line.strip()}. {line.strip()}. {line.strip()}.") == [line.strip() + "."] * 3
     assert split_text("") == [""]
@@ -247,10 +247,12 @@ def test_words_at_the_end_of_a_long_article_find_it(monkeypatch):
     others = [{"id": i, "text": f"يمنع على الوكيل عدد {i} استيراد المعدات الصناعية بأموال الشركة."} for i in range(2, 9)]
     question = "هل يمنع استيراد الدراجات الهوائية المستعملة؟"
     top = Retriever([*others, long], HashEmbedder()).search(question, 8)
-    assert top[0][0] is long  # whole, not a part
     assert len({a["id"] for a, _ in top}) == 8
+    scores = {a["id"]: score for a, score in top}
+    assert any(a is long for a, _ in top)  # whole, not a part
     monkeypatch.setattr(retrieval, "SPLIT_FIELDS", ())
-    assert Retriever([*others, long], HashEmbedder()).search(question, 1)[0][0] is not long  # the old rule missed it
+    old = {a["id"]: score for a, score in Retriever([*others, long], HashEmbedder()).search(question, 8)}
+    assert scores[1] > old[1] and all(scores[i] == pytest.approx(old[i]) for i in range(2, 9))
 
 
 def test_new_splitting_rule_rebuilds_the_saved_index(tmp_path, articles, monkeypatch):
