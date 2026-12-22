@@ -15,30 +15,36 @@ model is asked to quote that passage word for word in «»; when it doesn't, the
 app picks the sentence of the article that shares most words with the answer
 (`lib/features/chat/domain/citations.dart`).
 
-## The texts (221 articles)
+## The texts (689 articles)
 
 | Text | Articles | Official source |
 |---|---|---|
-| Investment law, law 71 of 2016 (قانون الاستثمار) | 36 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
+| Investment law, law 71 of 2016 (قانون الاستثمار) | 38 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
 | Startups law, law 20 of 2018 (قانون المؤسسات الناشئة) | 20 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Loi2018_20%20start%20up%20Arabe.pdf) |
-| Commercial companies code, books 1 to 3: common rules, partnerships, SARL and SUARL (مجلة الشركات التجارية), amended up to law 47 of 2019 | 165 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| Commercial companies code, books 1 to 5 (مجلة الشركات التجارية), amended up to law 47 of 2019 | 492 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| National business register, law 52 of 2018 | 64 | legislation-securite.tn |
+| Auto-entrepreneur, decree-law 33 of 2020 and additions | 16 | emploi.gov.tn and finances.gov.tn |
+| Licensing, decree 417 of 2018 | 12 | culture.gov.tn |
+| Licensing amendment, decree 317 of 2022 | 9 | culture.gov.tn |
+| Investment climate, law 47 of 2019 | 38 | jurisitetunisie.com |
 
-cmf.tn (Conseil du Marché Financier) republishes the Official Journal texts. Each
-article in the app carries its law, the official title and the link above. The short
-chapter and section explanations are written for the app and say so on screen.
+These are historical snapshots. The investment law includes additions 15 bis
+and 22 bis from separate sources. Later amendments are incomplete. The licensing annexes ([2018](data/references/licences-2018.pdf) and
+[2022](data/references/licences-2022.pdf)) and the [Commercial Code](data/references/commerce-2019.pdf)
+are available as reference PDFs. Tables and the Commercial Code are excluded
+from automatic answers. Article notes flag selected changes and repeals.
+Article 8 bis of the auto-entrepreneur decree applies to payments from 1 January 2027. New transcriptions
+marked `checked: false` still need manual verification against the JORT.
 
-Not in the data yet, because legislation.tn could not be reached when it was built:
-the business register law (52 of 2018), the self-employed decree-law (33 of 2020),
-the licensed activities decree (417 of 2018) and the Commercial Code. See
-`data/sources/manifest.json` (`notFound`).
-
-To rebuild: download the PDFs into a folder, then
-`python tool/extract_sources.py <folder>` and `python tool/build_laws.py`.
+Run `python tool/build_laws.py` and `python tool/build_glossary.py` from the
+repository root. Source URLs and stable ID ranges are in
+`data/sources/manifest.json`. Only the first three files are regenerated
+by `tool/extract_sources.py`.
 
 - `app/`: the Flutter app. Chat, browse and search the articles offline, bookmarks.
 - `server/`: small Flask server. It finds the closest articles and asks the language
   model. The API key, model and prompt live only here, never in the app.
-- `data/laws.json`: the 221 articles (built by `tool/build_laws.py` from `data/sources/`).
+- `data/laws.json`: the 689 articles (built by `tool/build_laws.py` from `data/sources/`).
 - `docs/plan.md`: the plan. `docs/test-reports/`: test reports and screenshots.
 - `.claude/agents/`: prompt-engineer, flutter-engineer and tester-engineer.
 
@@ -143,9 +149,15 @@ changes the order. `GET /api/health` lists the providers in use (never the keys)
 
 Gemini's free tier embeds at most 100 texts a minute, so the server builds a remote
 index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
-retries included): about 3 minutes for the 221 articles. Until it is ready, search uses
+retries included): the time depends on the number of distinct fields. Until it is ready, search uses
 the next backend. A failed batch is sent again without redoing the finished ones, and
 the finished index is saved in `server/cache/`, so a restart doesn't build it again.
+
+After updating the corpus, run `python tool/build_index.py` from the repository
+root to build and verify the local multilingual and offline indexes. Use
+`--offline-only` to skip the model download. Copy the printed cache files together
+with the matching `data/laws.json` when deploying. Changing the corpus or the
+embedding model creates a different cache key.
 
 ## Tests
 

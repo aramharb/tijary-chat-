@@ -81,7 +81,11 @@ class SentenceTransformerEmbedder:
                 self._model = SentenceTransformer(self.name)
             except Exception as e:  # noqa: BLE001 (any load failure skips this embedder)
                 raise EmbedError(f"local model unavailable: {type(e).__name__}") from None
-        return self._model.encode(texts, convert_to_numpy=True, show_progress_bar=False)
+        # Repeated chapter descriptions only need to be encoded once.
+        unique = list(dict.fromkeys(texts))
+        vectors = self._model.encode(unique, convert_to_numpy=True, show_progress_bar=False)
+        by_text = dict(zip(unique, vectors, strict=True))
+        return np.asarray([by_text[t] for t in texts])
 
 
 class RemoteEmbedder:

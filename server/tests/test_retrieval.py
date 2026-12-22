@@ -10,9 +10,31 @@ from app.retrieval import FIELDS, Retriever
 
 def test_articles_have_unique_ids():
     articles = load_articles(Config().laws_path)
-    assert len(articles) == 221
-    assert len({a["id"] for a in articles}) == 221
-    assert all(a["source"].startswith("https://cmf.tn/") for a in articles)
+    assert len(articles) == 689
+    assert len({a["id"] for a in articles}) == 689
+    assert all(a["source"].startswith("https://") for a in articles)
+
+
+def test_version_notes_reach_the_chat_prompt():
+    articles = {a["id"]: a for a in load_articles(Config().laws_path)}
+    for article_id, warning in ((621, "ملغى"), (680, "1 جانفي 2027"), (614, "الفصل 67")):
+        a = articles[article_id]
+        assert warning in a["versionNote"]
+        assert a["versionNote"] in build_messages([], "?", [(a, 1.0)])[-1]["content"]
+        assert all(url.startswith("https://") for url in a["amendmentSources"])
+
+
+def test_exact_citations_include_amendments(tmp_path):
+    articles = load_articles(Config().laws_path)
+    retriever = Retriever(articles, HashEmbedder(), tmp_path)
+    results = retriever.search("من هو المبادر الذاتي؟", 20)
+    assert results[0][0]["id"] == 614
+    assert not {621, 624, 625}.intersection(a["id"] for a, _ in results)
+    assert retriever.search("الفصل 12 من مرسوم المبادر الذاتي", 1)[0][0]["id"] == 624
+    for article_id in (15, 677, 678, 679, 680, 689, 548, 612, 626, 638, 676):
+        a = next(row for row in articles if row["id"] == article_id)
+        query = f"اشرح لي {a['article']} من {a['law']}."
+        assert retriever.search(query, 1)[0][0] == a
 
 
 def test_embeddings_are_cached(tmp_path):
@@ -29,6 +51,14 @@ def test_embeddings_are_cached(tmp_path):
     Retriever(articles, Counting(), tmp_path)
     assert first == 3 and len(calls) == 3  # second start reads the cache
     assert list(tmp_path.glob("embeddings-*.npz"))
+
+
+def test_local_search_survives_unwritable_cache(tmp_path):
+    blocked = tmp_path / "file"
+    blocked.write_text("occupied")
+    articles = load_articles(Config().laws_path)[:3]
+    retriever = Retriever(articles, HashEmbedder(), blocked)
+    assert retriever.search(articles[0]["text"], 1)[0][0] == articles[0]
 
 
 def test_exact_article_text_ranks_first(tmp_path):

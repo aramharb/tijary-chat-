@@ -69,6 +69,12 @@ class AboutScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Text(l10n.aboutVersion(appVersion), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 16),
+          Text(l10n.commercialCodeReference, style: theme.textTheme.titleSmall),
+          const SelectableText(
+            'https://www.justice.gov.tn/fileadmin/medias/references_juridiques/codes_juridiques/CommerceArabe.pdf',
+            textDirection: TextDirection.ltr,
+          ),
         ],
       ),
     );

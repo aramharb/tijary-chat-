@@ -21,6 +21,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -29,7 +30,7 @@ from pathlib import Path
 import numpy as np
 
 from .embedder import EmbedError, Embedder, TextBudget
-from .keyword import KeywordIndex
+from .keyword import KeywordIndex, fold
 
 log = logging.getLogger("legal_chatbot.retrieval")
 
@@ -79,6 +80,19 @@ class Retriever:
         texts_per_minute: int = 90,
     ):
         self.articles = articles
+        self.citations = {
+            fold(f"{a['article']} من {a['law']}"): i
+            for i, a in enumerate(articles) if a.get("law") and a.get("article")
+        }
+        self.definitions = {}
+        self.repealed = set()
+        for i, article in enumerate(articles):
+            if (article.get("versionNote") or "").startswith("ملغى "):
+                self.repealed.add(i)
+            body = fold(article.get("text", ""))
+            match = re.match(r"يقصد ب(.{2,60}?) علي معني ", body)
+            if match:
+                self.definitions.setdefault(match[1], set()).add(i)
         self.cache_dir = cache_dir
         self._clock = clock
         self._sleep = sleep
@@ -178,7 +192,10 @@ class Retriever:
             # Empty fields score 0, as in the web app.
             m[[i for i, t in enumerate(texts) if not t.strip()]] = 0.0
             matrices[name] = m
-        self._save(embedder, matrices)
+        try:
+            self._save(embedder, matrices)
+        except OSError as e:
+            log.warning("search index not cached: %s (%s)", embedder.name, type(e).__name__)
         return matrices
 
     def _build_remote(self, b: _Backend) -> None:
@@ -261,7 +278,19 @@ class Retriever:
                 scores += weight * (matrices[name] @ q)
             if KEYWORD_WEIGHT:
                 scores += KEYWORD_WEIGHT * self.keywords.scores(query)
-            order = np.argsort(-scores, kind="stable")[:top_k]
+            # An explicit citation takes precedence over semantic similarity.
+            question = fold(query)
+            order = np.argsort(-scores, kind="stable").tolist()
+            cited = {i for label, i in self.citations.items() if label in question}
+            # Keep archived provisions accessible by citation, out of general answers.
+            order = [i for i in order if i not in self.repealed or i in cited]
+            if cited:
+                order.sort(key=lambda i: i not in cited)
+            elif match := re.fullmatch(r"(?:من هو|ما هو|ما هي|ما تعريف|عرف)\s+(.+)", question.strip(" ؟?.")):
+                definitions = self.definitions.get(match[1])
+                if definitions:
+                    order.sort(key=lambda i: i not in definitions)
+            order = order[:top_k]
             self.last_backend = b.embedder.name
             return [(self.articles[i], float(scores[i])) for i in order]
         raise RuntimeError("no embedder could answer") from last_error

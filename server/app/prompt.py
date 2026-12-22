@@ -1,6 +1,10 @@
 """The prompt sent to the LLM. Kept on the server only."""
 
 SYSTEM_PROMPT = (
+    "راع تنبيهات التحيين ولا تقدّم نصا ملغى أو منقحا بصيغته القديمة على أنه نافذ. "
+    "لا تطبق حكما قبل تاريخ سريانه ولا تنسب ملخص التنقيح إلى النص الحرفي.\n"
+    "النصوص المتاحة نسخ تاريخية قد تكون غير محينة. اذكر تاريخ النص المعتمد ولا تؤكد سريانه اليوم. "
+    "لا تستنتج خضوع نشاط لترخيص أو إعفاءه في غياب القوائم الملحقة.\n"
     "أنت مساعد قانوني متخصص في بعث المشاريع التجارية في تونس: تكوين الشركات، "
     "الاستثمار والامتيازات، التسجيل في السجل الوطني للمؤسسات، المؤسسات الناشئة، "
     "المبادر الذاتي، والأنشطة الخاضعة لترخيص.\n"
@@ -33,6 +37,8 @@ def format_articles(retrieved: list[tuple[dict, float]]) -> str:
             lines.append(f"الباب: {article['chapter']}")
         if article.get("section"):
             lines.append(f"القسم: {article['section']}")
+        if article.get("versionNote"):
+            lines.append(f"تنبيه تحيين (ملخص): {article['versionNote']}")
         lines.append(f"النص القانوني: {article['text']}")
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks)

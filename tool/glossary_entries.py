@@ -19,6 +19,36 @@ CATEGORIES = [
 ]
 
 ENTRIES = [
+    dict(
+        id='repealed-provision', term='ألغي بالقانون', fr='Abrogé par la loi', cat='legal',
+        definition='تعني أن المشرع ألغى الحكم بنص لاحق. يبيّن الرقم والتاريخ القانون الذي ألغاه.',
+        example='', forms=['ألغي بالقانون'], see=[],
+    ),
+    dict(
+        id='economic-interest-group', term='تجمع المصالح الاقتصادية', fr="Groupement d’intérêt économique", cat='company',
+        definition='إطار يجمع أشخاصا يتعاونون لتيسير نشاطهم الاقتصادي أو تطويره مع بقاء نشاط كل عضو مستقلا.',
+        example='', forms=['تجمعا للمصالح الاقتصادية', 'تجمع المصالح الاقتصادية'], see=[],
+    ),
+    dict(
+        id='company-group', term='تجمع الشركات', fr='Groupe de sociétés', cat='company',
+        definition='مجموعة شركات تربطها علاقات سيطرة وتحتفظ كل شركة فيها بشخصيتها القانونية.',
+        example='', forms=['تجمع الشركات'], see=[],
+    ),
+    dict(
+        id='registry-judge', term='قاضي السجلات', fr='Juge des registres', cat='admin',
+        definition='قاض ينظر في الطعون الموجهة ضد قرارات المركز الوطني لسجل المؤسسات.',
+        example='', forms=['قاضي السجلات'], see=[],
+    ),
+    dict(
+        id='stay-prosecution', term='إيقاف التتبع', fr='Suspension des poursuites', cat='legal',
+        definition='وقف سير الإجراءات المتخذة ضد الشخص عند تحقق الشروط التي حددها القانون.',
+        example='', forms=['يوقف التتبع'], see=[],
+    ),
+    dict(
+        id='registered-persons', term='الأشخاص المسجلون', fr='Personnes immatriculées', cat='admin',
+        definition='الأشخاص الطبيعيون أو المعنويون الذين أدرجت بياناتهم في السجل.',
+        example='', forms=['الأشخاص المسجلين', 'الأشخاص المسجلون'], see=[],
+    ),
     # ------------------------------------------------------------ legal
     dict(
         id='natural-person',

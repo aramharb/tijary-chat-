@@ -46,12 +46,12 @@ class FakeChatApi implements ChatApi {
     final lines = [
       _intro,
       for (final a in picked)
-        '**${a.citation}**: ${_quote(_firstSentence(a.text))}',
+        '**${a.citation}**: ${a.versionNote ?? _quote(_firstSentence(a.text))}',
       _outro,
     ];
     final words = lines.join('\n\n').split(' ');
     for (var i = 0; i < words.length; i++) {
-      await Future<void>.delayed(wordDelay);
+      if (wordDelay > Duration.zero) await Future<void>.delayed(wordDelay);
       yield TextDelta(i == 0 ? words[i] : ' ${words[i]}');
     }
     yield SourcesEvent([

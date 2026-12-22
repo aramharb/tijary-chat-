@@ -108,12 +108,17 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     @app.post("/api/search")
     def search():
         body = request.get_json(silent=True) or {}
+        if not isinstance(body, dict) or not isinstance(body.get("query", ""), str):
+            return jsonify(error="bad_query"), 400
         query = str(body.get("query") or "").strip()
         if not query:
             return jsonify(error="empty_query"), 400
         if len(query) > cfg.max_question_chars:
             return jsonify(error="too_long"), 413
-        top_k = max(1, min(int(body.get("top_k") or cfg.top_k), 20))
+        try:
+            top_k = max(1, min(int(body.get("top_k") or cfg.top_k), 20))
+        except (TypeError, ValueError, OverflowError):
+            return jsonify(error="bad_top_k"), 400
         try:
             results = retriever.search(query, top_k)
         except RuntimeError:
@@ -123,13 +128,16 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     @app.post("/api/chat")
     def chat():
         body = request.get_json(silent=True) or {}
+        if not isinstance(body, dict):
+            return jsonify(error="no_messages"), 400
         # Any "model" field from the client is ignored on purpose.
         messages = body.get("messages")
         if not isinstance(messages, list) or not messages:
             return jsonify(error="no_messages"), 400
         turns = []
         for m in messages:
-            if not isinstance(m, dict) or m.get("role") not in {"user", "assistant"}:
+            if (not isinstance(m, dict) or m.get("role") not in ("user", "assistant")
+                    or not isinstance(m.get("content", ""), str)):
                 return jsonify(error="bad_message"), 400
             content = str(m.get("content") or "").strip()
             if len(content) > cfg.max_question_chars * 4:

@@ -22,7 +22,16 @@ def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json["status"] == "ok"
-    assert r.json["articles"] == 221
+    assert r.json["articles"] == 689
+
+
+def test_bad_request_types_return_client_errors(client):
+    for endpoint in ("/api/search", "/api/chat"):
+        assert client.post(endpoint, json=["bad"]).status_code == 400
+    for body in ({"query": []}, {"query": "test", "top_k": "many"}):
+        assert client.post("/api/search", json=body).status_code == 400
+    for message in ({"role": []}, {"role": "user", "content": {}}):
+        assert client.post("/api/chat", json={"messages": [message]}).status_code == 400
 
 
 def test_chat_streams_then_sources_then_done(client):

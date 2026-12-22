@@ -178,7 +178,16 @@ def lay_out(raw: str, start: str, end: str, words: dict[str, str]) -> str:
             flush()
     flush()
     text = "\n".join(fix(l) if not l.startswith("@") else l for l in out)
-    return text + "\n"
+    return clean_notes(text) + "\n"
+
+
+def clean_notes(text: str) -> str:
+    """Restore boundaries lost around RTL amendment notes in the CMF PDF."""
+    text = (text.replace("الأداءاتوبمتوسط", "الأداءات وبمتوسط")
+            .replace("الدنياالمشار", "الدنيا المشار").replace("تعيينه.يمكن", "تعيينه. يمكن"))
+    text = re.sub(r"\)\.?\s*((?:كما تمّ تنقيحها|أضيفت|نقحت) بالقانون عدد 47 [^()\n]+الاستثمار)\(",
+                  r" (\1)", text)
+    return re.sub(r"(?m)^((?:أضيف|نقح)[^()\n]{1,180}?)\( *(20\d\d)? +", r"(\1\2)\n", text)
 
 
 NOTE_START = re.compile(r"^[)\s–-]*(نقح|أضيف|ألغي|كما ت)")

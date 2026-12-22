@@ -51,7 +51,12 @@ List<AnswerPart> _citations(
       from = end;
       // "الفصل 9" must not match inside "الفصل 97".
       final nextIsDigit = end < text.length && _isDigit(text.codeUnitAt(end));
-      if (!nextIsDigit && !taken(at, end)) {
+      final hasSuffix =
+          needle == source.article &&
+          RegExp(r'\s+(مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)')
+                  .matchAsPrefix(text, end) !=
+              null;
+      if (!nextIsDigit && !hasSuffix && !taken(at, end)) {
         matches.add((start: at, end: end, source: source));
       }
     }
