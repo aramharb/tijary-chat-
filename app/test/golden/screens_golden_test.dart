@@ -75,6 +75,8 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
     await _tap(t, 'nav.laws');
     await _tap(t, 'laws.article.1');
   },
+  'article_annex': (t) => _openFound(t, 'فتح مكاتب صرف', 663),
+  'article_bis': (t) => _openFound(t, 'الفصل 410 مكرر', 1090),
   'glossary': (t) => _tap(t, 'nav.glossary'),
   'term': (t) async {
     await _tap(t, 'nav.glossary');
@@ -91,6 +93,15 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
   'bookmarks': (t) => _tap(t, 'nav.bookmarks'),
   'about': (t) => _tap(t, 'nav.about'),
 };
+
+/// Searches the laws for [query] and opens the article [id] it finds.
+Future<void> _openFound(WidgetTester tester, String query, int id) async {
+  await _tap(tester, 'nav.laws');
+  await tester.enterText(find.byKey(const Key('laws.search')), query);
+  await tester.pumpAndSettle();
+  await _scrollTo(tester, 'laws.list', 'laws.article.$id');
+  await _tap(tester, 'laws.article.$id');
+}
 
 /// Scrolls the list keyed [listKey] until the widget keyed [key] is built.
 Future<void> _scrollTo(WidgetTester tester, String listKey, String key) async {
