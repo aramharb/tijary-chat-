@@ -1,6 +1,7 @@
 """Flask app: /api/chat (streamed), /api/search, /api/articles/<id>, /api/health."""
 import json
 import logging
+import re
 import time
 
 from flask import Flask, Response, jsonify, request, stream_with_context
@@ -9,12 +10,29 @@ from flask_cors import CORS
 from .config import EMBEDDING_MODEL, Config
 from .data import load_articles
 from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransformerEmbedder
+from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
-from .prompt import build_messages
+from .prompt import NO_EVIDENCE, build_messages
 from .ratelimit import RateLimiter
 from .retrieval import Retriever
 
 log = logging.getLogger("legal_chatbot")
+
+
+def retrieval_question(question: str, history: list[dict]) -> str:
+    """Carry the previous user topic into short dependent follow-ups only."""
+    if not history or len(question.split()) > 8:
+        return question
+    text = fold(question).strip(" ؟?.")
+    if "الفصل" in text or not re.fullmatch(
+        r"(?:و?ما هي |و?ما هو |و?ما |و?قداش |و?شنوه |و?كم |و?ماذا عن |و?هل |و)?"
+        r"(?:الاجل|المده|الكلفه|التكلفه|المعاليم|الوثائق|الشروط|الاجراءات|العقوبه|الاستثناءات|"
+        r"الخطوات|المصاريف|الثمن|هذا|ذلك)(?: المطلوبه| اللازمه| في هذه الحاله| قانوني| اجباري)?",
+        text,
+    ):
+        return question
+    topic = next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
+    return f"{question} {topic[:300]}" if topic else question
 
 
 def _sse(payload: dict) -> str:
@@ -39,7 +57,14 @@ def build_embedders(cfg: Config) -> list[Embedder]:
     out: list[Embedder] = []
     for name in cfg.embed_order:
         if name == "local":
-            out.append(SentenceTransformerEmbedder(EMBEDDING_MODEL))
+            local = SentenceTransformerEmbedder(EMBEDDING_MODEL)
+            if cfg.preload_local:
+                try:
+                    local.encode(["استثمار"])
+                except Exception as e:
+                    log.warning("Local model preload failed (%s)", type(e).__name__)
+                    continue
+            out.append(local)
         elif name == "hash":
             out.append(HashEmbedder())
         elif name in remote:
@@ -154,22 +179,36 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:]
         started = time.monotonic()
         try:
-            retrieved = retriever.search(question, cfg.top_k)
+            retrieved = retriever.search(retrieval_question(question, history), cfg.top_k)
         except RuntimeError:
             return jsonify(error="search_unavailable", retryable=True), 503
         llm_messages = build_messages(history, question, retrieved)
 
         def generate():
             chars = 0
+            prefix = ""
             try:
                 for item in llm.stream(llm_messages):
                     if item is RESET:
+                        prefix = ""
                         # The provider broke mid-answer; the next one starts over.
                         chars = 0
                         yield _sse({"type": "reset"})
                     elif item is WAITING:
                         yield ": waiting\n\n"  # SSE comment: keeps the connection alive
                     else:
+                        # An abstention must not continue with irrelevant citations.
+                        if prefix == NO_EVIDENCE:
+                            continue
+                        if len(prefix) < len(NO_EVIDENCE):
+                            if not prefix:
+                                item = item.lstrip()
+                            remaining = len(NO_EVIDENCE) - len(prefix)
+                            prefix += item[:remaining]
+                            if prefix == NO_EVIDENCE:
+                                item = item[:remaining]
+                        if not item:
+                            continue
                         chars += len(item)
                         yield _sse({"type": "delta", "text": item})
             except LlmError as e:
@@ -181,7 +220,8 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                 log.error("chat stream failed: %s", type(e).__name__)
                 yield _sse({"type": "error", "code": "server_error", "retryable": True})
                 return
-            yield _sse({"type": "sources", "sources": [_source(a, s) for a, s in retrieved]})
+            sources = [] if prefix == NO_EVIDENCE else [_source(a, s) for a, s in retrieved]
+            yield _sse({"type": "sources", "sources": sources})
             yield _sse({"type": "done"})
             # Lengths and timing only: question text is never logged.
             log.info(

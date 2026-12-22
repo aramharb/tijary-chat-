@@ -36,17 +36,18 @@ sys.path.insert(0, str(ROOT / "server"))
 from app.config import EMBEDDING_MODEL  # noqa: E402
 from app.embedder import HashEmbedder, SentenceTransformerEmbedder  # noqa: E402
 from app.keyword import KeywordIndex  # noqa: E402
-from app.retrieval import FIELDS, KEYWORD, KEYWORD_WEIGHT, _normalize  # noqa: E402
+from app.retrieval import FIELDS, scoring_profile, _normalize  # noqa: E402
 
 FIELD_NAMES = [name for name, _ in FIELDS] + ["keyword"]
 OLD_WEIGHTS = (0.60, 0.25, 0.15, 0.0)  # before tuning (web app)
-SERVER_WEIGHTS = tuple(w for _, w in FIELDS) + (KEYWORD_WEIGHT,)  # what the server uses now
 # Keyword index variants tried (see server/app/keyword.py).
 VARIANTS = {
     "words+titles": {"ngram": 0, "titles": True},
     "words": {"ngram": 0, "titles": False},
     "char3+titles": {"ngram": 3, "titles": True},
     "char4+titles": {"ngram": 4, "titles": True},
+    "char3+titles-b85": {"ngram": 3, "titles": True, "b": 0.85},
+    "char4+titles-b85": {"ngram": 4, "titles": True, "b": 0.85},
 }
 
 
@@ -68,10 +69,11 @@ def keyword_scores(articles, questions, options):
 
 
 def ranks(sims, weights, gold):
-    """1-based rank of the right article for each question (ties count against it)."""
+    """One-based ranks with the server's stable corpus order for equal scores."""
     scores = np.tensordot(np.asarray(weights, dtype=np.float32), sims, axes=1)  # (Q, A)
     right = scores[np.arange(len(gold)), gold][:, None]
-    return 1 + (scores > right).sum(axis=1)
+    earlier = np.arange(scores.shape[1]) < gold[:, None]
+    return 1 + ((scores > right) | ((scores == right) & earlier)).sum(axis=1)
 
 
 def metrics(r):
@@ -112,6 +114,7 @@ def main():
     train = np.array([q["split"] == "train" for q in questions])
 
     embedder = SentenceTransformerEmbedder(EMBEDDING_MODEL) if args.embedder == "local" else HashEmbedder()
+    SERVER_WEIGHTS, KEYWORD = scoring_profile(embedder.name)
     t0 = time.time()
     semantic = field_similarities(embedder, articles, questions)
     embed_s = time.time() - t0

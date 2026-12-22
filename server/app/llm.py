@@ -373,7 +373,8 @@ class FakeLlm:
 
     def stream(self, messages: list[dict]) -> Iterator[str]:
         user = messages[-1]["content"]
-        labels = [line for line in user.splitlines() if line.startswith("الفصل")]
+        labels = [line.removeprefix("صيغة الاستشهاد: ").strip("*") for line in user.splitlines()
+                  if line.startswith(("الفصل", "صيغة الاستشهاد: "))]
         answer = "(إجابة اختبار) تتعلق الفصول التالية بسؤالك: " + "، ".join(
             f"**{label}**" for label in labels[:3]
         ) + "."

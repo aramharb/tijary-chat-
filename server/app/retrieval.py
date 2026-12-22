@@ -1,10 +1,7 @@
 """Weighted cosine retrieval over three fields of each article.
 
-Score = 0.45 legal text + 0.20 chapter explanation + 0.00 section explanation
-(cosines) + 0.35 keyword match (BM25 on character 3-grams of the text and its
-chapter and section titles, keyword.py). Tuned on 500 test questions with
-tool/tune_weights.py (the web app used 0.60 / 0.25 / 0.15 with no keywords);
-rerun it after changing the data or the model.
+Each backend uses its own cosine weights and BM25 settings. The fields stored
+in the cache stay the same when the ranking profile changes.
 
 Several embedders can back the search, in order (local model, free remote
 APIs, then the offline 3-gram index). Each one has its own article vectors,
@@ -29,7 +26,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .embedder import EmbedError, Embedder, TextBudget
+from .config import EMBEDDING_MODEL
+from .embedder import EmbedError, Embedder, HashEmbedder, TextBudget
 from .keyword import KeywordIndex, fold
 
 log = logging.getLogger("legal_chatbot.retrieval")
@@ -38,6 +36,18 @@ FIELDS = (("text", 0.45), ("chapterExplanation", 0.20), ("sectionExplanation", 0
 # Keyword (BM25) score added to the cosines; see keyword.py.
 KEYWORD_WEIGHT = 0.35
 KEYWORD = {"ngram": 3, "titles": True}
+
+
+def scoring_profile(model: str):
+    """Return weights in cache field order, then BM25, and the keyword options."""
+    if model == EMBEDDING_MODEL:
+        return (0.60, 0.0, 0.10, 0.30), {"ngram": 4, "titles": True, "b": 0.85}
+    if model == HashEmbedder.name:
+        return (0.30, 0.30, 0.0, 0.40), {"ngram": 3, "titles": True, "b": 0.85}
+    # Retain the previous mix for unbenchmarked remote embedding models.
+    return tuple(w for _, w in FIELDS) + (KEYWORD_WEIGHT,), KEYWORD
+
+
 FAILED_BACKEND_REST_S = 120.0
 # Building a remote index: small batches fill the per-minute limit evenly and
 # lose little when one fails.
@@ -85,12 +95,20 @@ class Retriever:
             for i, a in enumerate(articles) if a.get("law") and a.get("article")
         }
         self.definitions = {}
+        self.exact_text = {}
+        self.leads = []
         self.repealed = set()
         for i, article in enumerate(articles):
             if (article.get("versionNote") or "").startswith("ملغى "):
                 self.repealed.add(i)
-            body = fold(article.get("text", ""))
+            body = fold(article.get("text") or "")
+            if body.strip():
+                self.exact_text.setdefault(body.strip(), set()).add(i)
+            body = re.sub(r"^(?:\([^\n]+\)\s*)+", "", body)
+            self.leads.append(body[:160])
             match = re.match(r"يقصد ب(.{2,60}?) علي معني ", body)
+            if not match:
+                match = re.match(r"([^،.:\n]{3,40}?)،? (?:هي|هو) ", body)
             if match:
                 self.definitions.setdefault(match[1], set()).add(i)
         self.cache_dir = cache_dir
@@ -105,7 +123,12 @@ class Retriever:
         self._data_hash = hashlib.sha256(
             json.dumps(self.articles, ensure_ascii=False, sort_keys=True).encode()
         ).hexdigest()
-        self.keywords = KeywordIndex(articles, **KEYWORD)
+        self.keywords = {}
+        for backend in self._backends:
+            _, options = scoring_profile(backend.embedder.name)
+            key = tuple(sorted(options.items()))
+            if key not in self.keywords:
+                self.keywords[key] = KeywordIndex(articles, **options)
         self.last_backend: str | None = None
         if warm:
             # Build the first backend that works now, so the first question is fast.
@@ -274,10 +297,12 @@ class Retriever:
                 log.warning("search fell back from %s (%s)", b.embedder.name, type(e).__name__)
                 continue
             scores = np.zeros(len(self.articles), dtype=np.float32)
-            for name, weight in FIELDS:
-                scores += weight * (matrices[name] @ q)
-            if KEYWORD_WEIGHT:
-                scores += KEYWORD_WEIGHT * self.keywords.scores(query)
+            weights, options = scoring_profile(b.embedder.name)
+            for (name, _), weight in zip(FIELDS, weights):
+                if weight:
+                    scores += weight * (matrices[name] @ q)
+            if weights[-1]:
+                scores += weights[-1] * self.keywords[tuple(sorted(options.items()))].scores(query)
             # An explicit citation takes precedence over semantic similarity.
             question = fold(query)
             order = np.argsort(-scores, kind="stable").tolist()
@@ -286,11 +311,35 @@ class Retriever:
             order = [i for i in order if i not in self.repealed or i in cited]
             if cited:
                 order.sort(key=lambda i: i not in cited)
-            elif match := re.fullmatch(r"(?:من هو|ما هو|ما هي|ما تعريف|عرف)\s+(.+)", question.strip(" ؟?.")):
-                definitions = self.definitions.get(match[1])
-                if definitions:
-                    order.sort(key=lambda i: i not in definitions)
+            else:
+                preferred = self.exact_text.get(question.strip()) or self._subject_matches(question)
+                if preferred:
+                    order.sort(key=lambda i: i not in preferred)
             order = order[:top_k]
             self.last_backend = b.embedder.name
             return [(self.articles[i], float(scores[i])) for i in order]
         raise RuntimeError("no embedder could answer") from last_error
+
+    def _subject_matches(self, question: str) -> set[int]:
+        """Prefer the provision defining the subject for narrow definition questions."""
+        subject = re.sub(r"^(?:من هو|ما هو|ما هي|ما تعريف|عرف|كيف نعرف|شنوه|شنو)\s+", "",
+                         question.strip(" ؟?."))
+        if subject != question.strip(" ؟?."):
+            matches = self.definitions.get(subject.removeprefix("ال")) or self.definitions.get(subject)
+            if matches:
+                return matches
+            for term, rows in self.definitions.items():
+                if subject.startswith(term + " و"):
+                    return rows
+        # Shareholder counts are often in the definition of the company form.
+        # A provision for a different legal form can contain the same numbers.
+        if ("مساهم" in question and re.search(r"كم |قداش|عدد|الحد الادني", question)
+                and not re.search(r"نصاب|جلسه|تصويت|حضور", question)):
+            for term, rows in self.definitions.items():
+                if term.startswith(("الشركه ", "شركه ")) and term.removeprefix("ال") in question:
+                    return {i for i in rows if "مساهم" in self.leads[i]}
+        if "رقم معاملات" in question or "رقم المعاملات" in question:
+            for term, rows in self.definitions.items():
+                if term in question:
+                    return {i for i in rows if "معاملات" in self.articles[i]["text"]}
+        return set()

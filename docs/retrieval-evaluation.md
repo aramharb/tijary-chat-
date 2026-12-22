@@ -1,0 +1,76 @@
+# Retrieval evaluation
+
+The local model is multilingual MPNet. The offline fallback uses hashed character
+trigrams. The chat provider receives the retrieved texts and has no role in
+computing embeddings. Switching chat providers alone does not change ranking.
+
+| Embedding backend | Text | Chapter | Section | BM25 | Keyword n-gram | BM25 b |
+|---|---:|---:|---:|---:|---:|---:|
+| MPNet | 0.60 | 0.00 | 0.10 | 0.30 | 4 | 0.85 |
+| Offline hash | 0.30 | 0.30 | 0.00 | 0.40 | 3 | 0.85 |
+| Other embedding providers, unchanged | 0.45 | 0.20 | 0.00 | 0.35 | 3 | 0.75 |
+
+The score combines three cosine similarities with normalized BM25. Explicit
+citations and narrow definition questions can change the order. Repealed
+articles are excluded unless cited. Scores are ranking signals, never confidence
+percentages. The index contents are unchanged.
+
+## Results on 689 articles
+
+Compared with commit `3c23a1d` using the same query vectors. Counts give the
+number of questions with at least one labeled article among the first k results.
+
+| Backend and questions | Top 1 before | Top 1 after | Top 3 before | Top 3 after |
+|---|---:|---:|---:|---:|
+| MPNet, 150 test | 101 | 101 | 123 | 124 |
+| MPNet, 199 realistic | 92 | 96 | 133 | 142 |
+| MPNet, 21 expanded | 10 | 15 | 13 | 20 |
+| Hash, 150 test | 97 | 104 | 126 | 128 |
+| Hash, 199 realistic | 91 | 89 | 129 | 138 |
+| Hash, 21 expanded | 9 | 13 | 12 | 16 |
+
+Weights were explored on 350 training questions. The test and realistic results
+were inspected when deciding whether to ship candidate settings. The 21 new
+examples informed refinements to the glossary and definition rules, so treat
+them as regression checks. The original test split shares 107 target article
+IDs with training. A different article can also answer a question correctly.
+These figures measure retrieval, not legal correctness or provider reliability.
+
+## Reproduction
+
+From the repository root, with the server dependencies installed, run
+
+```sh
+python tool/benchmark_retrieval.py --embedder local
+python tool/benchmark_retrieval.py --embedder hash
+```
+
+This uses the production retriever, including citation overrides and archive
+filtering. It batches and caches evaluation query vectors in the ignored
+`tool/out` directory. No chat credentials are needed. The separate
+`tool/tune_weights.py` and `tool/score_search.py` scripts compare raw similarity
+scores without the final rule-based ordering.
+
+## Live chat
+
+The optional profile in `server/.env.example` uses Gemini Flash Lite first,
+Groq GPT-OSS 120B as backup and OpenRouter free routes after that. In a small
+live check, Flash Lite copied quotations more consistently than GPT-OSS,
+which was often faster. Hosted model availability, quotas and pricing depend on
+the account. Set credentials only in the deployment environment or ignored
+`server/.env`. Set `PRELOAD_LOCAL=1` to move local model loading to startup.
+The first launch may require a model download. Allow extra startup time for
+health checks. Leave preloading off for lightweight or test environments.
+
+### Live response checks
+
+Five synthetic requests to the local Flask chat endpoint used Flash Lite with
+MPNet retrieval. Four legal questions covered startup eligibility, hiring
+foreign executives, a follow-up on registry appeals and an explicit Arabic-digit
+citation. All four included the expected article and their quoted passages
+matched the retrieved text after whitespace normalization. An unrelated
+recipe request was declined and received no source cards. The median time to
+first text was 1.53 s and median completion time was 2.15 s across these five
+requests, excluding 12.1 s for startup. The slowest response took 9.54 s.
+These are small-sample session measurements. No production load or legal
+review was performed.

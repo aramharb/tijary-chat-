@@ -31,10 +31,33 @@ def test_exact_citations_include_amendments(tmp_path):
     assert results[0][0]["id"] == 614
     assert not {621, 624, 625}.intersection(a["id"] for a, _ in results)
     assert retriever.search("الفصل 12 من مرسوم المبادر الذاتي", 1)[0][0]["id"] == 624
+    assert retriever.search("اشرح الفصل ١٥ مكرّر من قانون الاستثمار", 1)[0][0]["id"] == 677
+    assert retriever.search("كم مساهم يلزم لتأسيس شركة خفية الاسم؟", 1)[0][0]["id"] == 222
     for article_id in (15, 677, 678, 679, 680, 689, 548, 612, 626, 638, 676):
         a = next(row for row in articles if row["id"] == article_id)
         query = f"اشرح لي {a['article']} من {a['law']}."
         assert retriever.search(query, 1)[0][0] == a
+
+
+def test_scoring_tracks_the_actual_backend():
+    from app.config import EMBEDDING_MODEL
+    from app.retrieval import scoring_profile
+    local, offline, remote = [scoring_profile(model) for model in
+                              (EMBEDDING_MODEL, HashEmbedder.name, "other")]
+    assert local != offline and remote != local
+    for weights, options in (local, offline, remote):
+        assert abs(sum(weights) - 1) < 1e-6
+        assert len(weights) == len(FIELDS) + 1
+        assert options["titles"]
+
+
+def test_keyword_index_uses_term_frequency_and_handles_empty_input():
+    from app.keyword import KeywordIndex
+    index = KeywordIndex([{"text": "استثمار استثمار"}, {"text": "استثمار تمويل"}, {"text": ""}])
+    best, other, empty = index.scores("استثمار")
+    assert best == 1 and 0 < other < 1 and empty == 0
+    assert not index.scores("").any()
+    assert not KeywordIndex([]).scores("test").size
 
 
 def test_embeddings_are_cached(tmp_path):
@@ -126,8 +149,7 @@ def test_eval_set_and_tuned_weights(tmp_path, monkeypatch):
     assert {x["split"] for x in questions} == {"train", "test"}
     assert abs(sum(w for _, w in FIELDS) + retrieval.KEYWORD_WEIGHT - 1.0) < 1e-6
     tuned = _recall_at_3(articles, questions, tmp_path / "a")
-    monkeypatch.setattr(retrieval, "FIELDS", (("text", 0.60), ("chapterExplanation", 0.25), ("sectionExplanation", 0.15)))
-    monkeypatch.setattr(retrieval, "KEYWORD_WEIGHT", 0.0)
+    monkeypatch.setattr(retrieval, "scoring_profile", lambda model: ((.60, .25, .15, 0), retrieval.KEYWORD))
     old = _recall_at_3(articles, questions, tmp_path / "b")
     assert tuned > old + 0.2
 

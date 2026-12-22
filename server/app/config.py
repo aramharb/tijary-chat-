@@ -68,6 +68,7 @@ class Config:
     max_concurrent_per_model: int = 1  # questions answered by one model at once
     fake_llm: bool = False
     fake_embed: bool = False
+    preload_local: bool = False
     laws_path: Path = ROOT / "data" / "laws.json"
     cache_dir: Path = ROOT / "server" / "cache"
     top_k: int = 3
@@ -97,6 +98,7 @@ class Config:
             max_concurrent_per_model=max(1, int(os.environ.get("LLM_MAX_PER_MODEL", "1"))),
             fake_llm=_flag("FAKE_LLM"),
             fake_embed=_flag("FAKE_EMBED"),
+            preload_local=_flag("PRELOAD_LOCAL"),
             rate_per_minute=int(os.environ.get("RATE_PER_MINUTE", "10")),
             rate_per_day=int(os.environ.get("RATE_PER_DAY", "200")),
             allowed_origins=origins,

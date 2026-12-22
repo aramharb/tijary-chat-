@@ -20,9 +20,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tune_weights import (  # noqa: E402
     EMBEDDING_MODEL,
-    KEYWORD,
+    scoring_profile,
     ROOT,
-    SERVER_WEIGHTS,
     HashEmbedder,
     SentenceTransformerEmbedder,
     field_similarities,
@@ -32,16 +31,14 @@ from tune_weights import (  # noqa: E402
 MIXES = {
     "before tuning (0.60/0.25/0.15, no keywords)": (0.60, 0.25, 0.15, 0.0),
     "semantic tuned (0.80/0.20/0, no keywords)": (0.80, 0.20, 0.0, 0.0),
-    "server, no word list": SERVER_WEIGHTS,
-    "server now": SERVER_WEIGHTS,
 }
 
 
 def best_ranks(scores, gold_sets):
     out = []
     for row, gold in zip(scores, gold_sets):
-        right = max(row[g] for g in gold)
-        out.append(1 + int((row > right).sum()))
+        best = max(gold, key=lambda g: (row[g], -g))
+        out.append(1 + int((row > row[best]).sum()) + int((row[:best] == row[best]).sum()))
     return np.array(out)
 
 
@@ -64,12 +61,13 @@ def main():
     styles = sorted({q.get("style", "all") for q in questions})
 
     embedder = SentenceTransformerEmbedder(EMBEDDING_MODEL) if args.embedder == "local" else HashEmbedder()
+    weights, KEYWORD = scoring_profile(embedder.name)
     semantic = field_similarities(embedder, articles, questions)
     with_list = np.concatenate([semantic, keyword_scores(articles, questions, KEYWORD)[None]])
     without_list = np.concatenate([semantic, keyword_scores(articles, questions, {**KEYWORD, "glossary": False})[None]])
 
     report = {"embedder": embedder.name, "questions": args.questions, "mixes": {}}
-    for name, w in MIXES.items():
+    for name, w in {**MIXES, "server, no word list": weights, "server now": weights}.items():
         sims = without_list if name == "server, no word list" else with_list
         scores = np.tensordot(np.asarray(w, dtype=np.float32), sims, axes=1)
         r = best_ranks(scores, gold)
