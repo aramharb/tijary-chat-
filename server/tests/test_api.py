@@ -53,7 +53,7 @@ def test_abstention_does_not_attach_unrelated_sources(cfg):
             yield " article"
 
     client = create_app(cfg, llm=Abstain()).test_client()
-    reply = events(ask(client, "ما هو الطقس؟"))
+    reply = events(ask(client, "متى يحق للشريك بيع حصص الشركة؟"))
     assert reply[-2]["sources"] == []
     assert "".join(e["text"] for e in reply if e["type"] == "delta") == NO_EVIDENCE
 
@@ -81,7 +81,7 @@ def test_client_model_is_ignored(cfg):
             yield "ok"
 
     client = create_app(cfg, llm=Spy()).test_client()
-    ask(client, "سؤال", model="openai/gpt-4o")
+    ask(client, "ما شروط تأسيس شركة؟", model="openai/gpt-4o")
     assert "gpt-4o" not in json.dumps(seen["messages"])
 
 
@@ -95,11 +95,11 @@ def test_history_is_capped_and_system_prompt_first(cfg):
 
     client = create_app(cfg, llm=Spy()).test_client()
     history = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"m{i}"} for i in range(10)]
-    ask(client, "سؤال", history=history)
+    ask(client, "ما شروط تأسيس شركة؟", history=history)
     msgs = seen["messages"]
     assert msgs[0]["role"] == "system"
     assert [m["content"] for m in msgs[1:-1]] == [f"m{i}" for i in range(4, 10)]
-    assert "السؤال: سؤال" in msgs[-1]["content"]
+    assert "السؤال: ما شروط تأسيس شركة؟" in msgs[-1]["content"]
 
 
 def test_bad_requests(client):
@@ -111,11 +111,11 @@ def test_bad_requests(client):
 
 def test_rate_limit_per_device(client):
     for _ in range(5):
-        assert ask(client, "سؤال", device="same").status_code == 200
-    r = ask(client, "سؤال", device="same")
+        assert ask(client, "ما شروط تأسيس شركة؟", device="same").status_code == 200
+    r = ask(client, "ما شروط تأسيس شركة؟", device="same")
     assert r.status_code == 429
     assert r.json["error"] == "rate_limited"
-    assert ask(client, "سؤال", device="other").status_code == 200
+    assert ask(client, "ما شروط تأسيس شركة؟", device="other").status_code == 200
 
 
 def test_llm_failure_becomes_error_event(cfg):
@@ -124,7 +124,7 @@ def test_llm_failure_becomes_error_event(cfg):
             raise LlmError("status 502")
             yield  # pragma: no cover
 
-    ev = events(ask(create_app(cfg, llm=Broken()).test_client(), "سؤال"))
+    ev = events(ask(create_app(cfg, llm=Broken()).test_client(), "ما شروط تأسيس شركة؟"))
     assert ev[-1] == {"type": "error", "code": "llm_failed", "retryable": True}
 
 

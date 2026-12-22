@@ -15,6 +15,27 @@ citations and narrow definition questions can change the order. Repealed
 articles are excluded unless cited. Scores are ranking signals, never confidence
 percentages. The index contents are unchanged.
 
+## Question and evidence filters
+
+Both chat and search use a local scope check before retrieval. The check
+recognizes business-law terms in Arabic, Tunisian dialect, French and English.
+Short chat follow-ups can inherit the preceding user topic. A new unrelated
+question does not inherit it. These are language rules and can misclassify
+ambiguous or unfamiliar wording.
+
+The evidence check only removes candidates. It checks explicit article
+references, law names, word overlap, duplicate passages and relative scores.
+Chat applies it to the top three. Search uses the requested result limit.
+The model only sees retained candidates. Source cards are matched against the
+final answer after any provider resets. If the model declines a direct request
+for one precisely identified article, the server can display its text verbatim.
+
+Across the 720 labeled queries the scope check accepted all 720. The evidence
+filter removed 92 of 2,160 candidate slots for MPNet and 78 for the offline
+backend. The numbers of queries with a labeled hit stayed at 583 and 569,
+respectively. The rules were refined on these queries. This is a regression
+check and does not estimate rejection rates on unseen questions.
+
 ## Results on 689 articles
 
 Compared with commit `3c23a1d` using the same query vectors. Counts give the

@@ -2,12 +2,15 @@
 
 Flutter app (Android, iOS, web) that answers questions about starting a business in
 Tunisia, from the official texts, and shows which articles each answer used. The
-server retrieves up to three articles and asks the model for a cited answer in
-Arabic. See [retrieval evaluation](docs/retrieval-evaluation.md) for scoring
+server checks whether the request concerns Tunisian business law, retrieves
+three candidates, and filters them before asking the model for a cited answer
+in Arabic. Unrelated requests and requests with no supporting articles return
+local responses with no source cards. See [retrieval evaluation](docs/retrieval-evaluation.md) for scoring
 weights, measured accuracy and the optional provider configuration.
 
 ## Where an answer comes from
 
+Source cards are limited to citations recognized in the final streamed answer.
 Each answer underlines the articles it cites. Tapping an underlined article, or
 its card under the answer, opens a sheet with the passage the answer drew on,
 picked out inside the article's full text, and a button to open the article. The
