@@ -18,6 +18,9 @@ from .retrieval import Retriever
 
 log = logging.getLogger("legal_chatbot")
 
+# Closest articles sent again when the model says that the texts are not enough.
+SECOND_LOOK_ARTICLES = 5
+
 
 def retrieval_question(question: str, history: list[dict]) -> str:
     """Carry the topic of the conversation into short dependent follow-ups only."""
@@ -205,35 +208,52 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         llm_messages = build_messages(history, question, retrieved, query=query)
 
         def generate():
-            chars = 0
-            prefix = ""
             answer = []
+            refused = False
+            messages = llm_messages
             try:
-                for item in llm.stream(llm_messages):
-                    if item is RESET:
-                        prefix = ""
-                        answer.clear()
-                        # The provider broke mid-answer; the next one starts over.
-                        chars = 0
-                        yield _sse({"type": "reset"})
-                    elif item is WAITING:
-                        yield ": waiting\n\n"  # SSE comment: keeps the connection alive
-                    else:
-                        # An abstention must not continue with irrelevant citations.
-                        if prefix == NO_EVIDENCE:
-                            continue
-                        if len(prefix) < len(NO_EVIDENCE):
-                            if not prefix:
-                                item = item.lstrip()
-                            remaining = len(NO_EVIDENCE) - len(prefix)
-                            prefix += item[:remaining]
-                            if prefix == NO_EVIDENCE:
-                                item = item[:remaining]
-                        if not item:
-                            continue
-                        chars += len(item)
-                        answer.append(item)
-                        yield _sse({"type": "delta", "text": item})
+                for second in (False, True):
+                    refused = False
+                    held = ""  # not shown while it may still become the refusal sentence
+                    try:
+                        for item in llm.stream(messages):
+                            if item is RESET:
+                                # The provider broke mid-answer; the next one starts over.
+                                answer.clear()
+                                held, refused = "", False
+                                yield _sse({"type": "reset"})
+                            elif item is WAITING:
+                                yield ": waiting\n\n"  # SSE comment: keeps the connection alive
+                            elif refused:
+                                continue  # an abstention must not continue with irrelevant citations
+                            elif answer:
+                                if item:
+                                    answer.append(item)
+                                    yield _sse({"type": "delta", "text": item})
+                            else:
+                                held = (held + item).lstrip()
+                                refused = held.startswith(NO_EVIDENCE)
+                                if not NO_EVIDENCE.startswith(held) and not refused:
+                                    answer.append(held)
+                                    yield _sse({"type": "delta", "text": held})
+                    except LlmError:
+                        if not second:
+                            raise
+                        # The first try did answer: keep its refusal.
+                        if answer:
+                            answer.clear()
+                            yield _sse({"type": "reset"})
+                        held, refused = "", True
+                    if held and not refused and not answer:  # cut inside the refusal sentence
+                        answer.append(held)
+                        yield _sse({"type": "delta", "text": held})
+                    if not refused or explicit_reference(question, retrieved):
+                        break
+                    # The evidence filter kept articles, and small models often refuse when
+                    # the right one sets no amount. Ask once more, with the best articles only.
+                    messages = build_messages(
+                        history, question, retrieved[:SECOND_LOOK_ARTICLES], query=query, second_look=True
+                    )
             except LlmError as e:
                 # The app keeps the question and offers to send it again.
                 log.warning("llm failed on every provider: %s", e)
@@ -243,15 +263,15 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                 log.error("chat stream failed: %s", type(e).__name__)
                 yield _sse({"type": "error", "code": "server_error", "retryable": True})
                 return
-            # A request for a known article can still be satisfied verbatim if the
-            # model declines to explain it. Never do this for a substantive question.
-            if prefix == NO_EVIDENCE and (ref := explicit_reference(question, retrieved)):
-                note = ref.get("versionNote") or ref.get("lawTitle") or ""
-                passage = f"**{citation(ref)}**\n{note}\n\n«{ref['text']}»\n\nتحقّق من النسخة السارية في الرائد الرسمي."
-                answer = [passage]
-                chars = len(passage)
-                yield _sse({"type": "reset"})
-                yield _sse({"type": "delta", "text": passage})
+            if refused:
+                text = NO_EVIDENCE
+                # A request for a known article can still be satisfied verbatim if the
+                # model declines to explain it. Never do this for a substantive question.
+                if ref := explicit_reference(question, retrieved):
+                    note = ref.get("versionNote") or ref.get("lawTitle") or ""
+                    text = f"**{citation(ref)}**\n{note}\n\n«{ref['text']}»\n\nتحقّق من النسخة السارية في الرائد الرسمي."
+                answer = [text]
+                yield _sse({"type": "delta", "text": text})
             # Do not show cards for passages the model ignored or a discarded retry.
             final = " ".join(fold("".join(answer)).split())
             sources = [_source(a, s) for a, s in retrieved if fold(citation(a)) in final]
@@ -261,7 +281,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             log.info(
                 "chat q_len=%d a_len=%d ms=%d route=%s search=%s",
                 len(question),
-                chars,
+                sum(map(len, answer)),
                 (time.monotonic() - started) * 1000,
                 getattr(llm, "last_label", None),
                 retriever.last_backend,

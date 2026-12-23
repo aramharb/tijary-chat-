@@ -2,11 +2,11 @@ import json
 
 import pytest
 
-from app.llm import RESET
+from app.llm import RESET, LlmError
 from app.glossary import expand
 from app.config import Config
 from app.main import chat_search, create_app
-from app.prompt import NO_EVIDENCE
+from app.prompt import NO_EVIDENCE, SECOND_LOOK
 from app.relevance import EvidenceFilter, OUT_OF_SCOPE, in_scope, is_follow_up
 from app.retrieval import Retriever
 from test_api import ask, events
@@ -240,3 +240,57 @@ def test_accepted_follow_up_reaches_the_model_with_its_topic(cfg):
     # The search page has no conversation, so it still refuses.
     body = {"query": "وشكون يخلصها؟", "messages": users(TOPIC)}
     assert client.post("/api/search", json=body).json == {"results": []}
+
+
+class Scripted:
+    """Plays one answer per call and keeps the prompts."""
+
+    def __init__(self, *answers):
+        self.answers, self.prompts = list(answers), []
+
+    def stream(self, messages):
+        self.prompts.append(messages[-1]["content"])
+        for item in self.answers.pop(0):
+            if isinstance(item, Exception):
+                raise item
+            yield item
+
+
+CAPITAL = "ما هو الحد الأدنى لرأس مال الشركة ذات المسؤولية المحدودة؟"
+ARTICLE_92 = "**الفصل 92 من مجلة الشركات التجارية** لا يحدد مبلغا."
+
+
+def shown(reply):
+    """What the user reads in the end."""
+    text = ""
+    for e in reply:
+        text = "" if e["type"] == "reset" else text + e.get("text", "")
+    return text
+
+
+def test_refusal_gets_a_second_look_with_the_best_articles(cfg):
+    llm = Scripted([NO_EVIDENCE[:9], NO_EVIDENCE[9:]], [ARTICLE_92])
+    reply = events(ask(create_app(cfg, llm=llm).test_client(), CAPITAL))
+    assert shown(reply) == ARTICLE_92
+    assert all(NO_EVIDENCE[:9] not in e.get("text", "") for e in reply)  # the refusal never flashes by
+    assert [s["id"] for s in reply[-2]["sources"]] == [154]
+    first, second = llm.prompts
+    assert SECOND_LOOK not in first and SECOND_LOOK in second
+    assert second.count("النص القانوني: ") == 5 < first.count("النص القانوني: ")
+
+
+@pytest.mark.parametrize("again", [
+    [NO_EVIDENCE + " **الفصل 92 من مجلة الشركات التجارية**"], [LlmError("down")], [ARTICLE_92, LlmError("down")],
+])
+def test_second_refusal_or_failure_stays_a_refusal(cfg, again):
+    llm = Scripted([NO_EVIDENCE], again)
+    reply = events(ask(create_app(cfg, llm=llm).test_client(), CAPITAL))
+    assert shown(reply) == NO_EVIDENCE and len(llm.prompts) == 2
+    assert reply[-2]["sources"] == [] and reply[-1]["type"] == "done"
+
+
+def test_an_answer_is_asked_for_once(cfg):
+    llm = Scripted([" ", NO_EVIDENCE[:12], RESET, "النصوص ", ARTICLE_92])
+    reply = events(ask(create_app(cfg, llm=llm).test_client(), CAPITAL))
+    assert shown(reply) == "النصوص " + ARTICLE_92 and len(llm.prompts) == 1
+    assert [s["id"] for s in reply[-2]["sources"]] == [154]
