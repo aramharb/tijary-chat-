@@ -10,7 +10,9 @@ pairs of followups.json. Counts of questions, any labelled article is a hit:
                        (relevance.py); a refused question sends nothing
 
 Each set is scored without and with neighbours, and with whole and split texts.
-Follow-ups compare main.retrieval_question alone with the chat's full rule.
+Follow-ups compare main.retrieval_question alone with the chat's full rule, both
+decided by main.chat_search. followups-off-topic.json counts the off-topic questions
+asked after a business question that the chat refuses.
 
     python tool/score_search.py                    # local model
     python tool/score_search.py --embedder hash    # offline
@@ -35,10 +37,9 @@ from tune_weights import FIELDS, ROOT, field_parts, make_embedder  # noqa: E402
 
 from app.config import load_env_file  # noqa: E402
 from app.embedder import EmbedError, RemoteEmbedder, TextBudget  # noqa: E402
-from app.keyword import fold  # noqa: E402
-from app.main import retrieval_question  # noqa: E402
+from app.main import chat_search, retrieval_question  # noqa: E402
 from app.providers import embed_route  # noqa: E402
-from app.relevance import EvidenceFilter, in_scope  # noqa: E402
+from app.relevance import EvidenceFilter  # noqa: E402
 from app.retrieval import INDEX_BATCH, Retriever, add_neighbours, follow_up_text, merge_follow_up  # noqa: E402
 
 TOP = 5
@@ -50,22 +51,25 @@ ARTICLE_19 = (
 )
 
 
-def measure(server, evidence, questions, scores, gold, neighbours):
-    """gold: for each question, the ids of the articles that answer it."""
+def measure(server, evidence, questions, scores, gold, neighbours, refused=None):
+    """gold: for each question, the ids of the articles that answer it.
+    refused: for each question, True if the chat refuses it."""
+    if refused is None:
+        refused = [chat_search(q, []) is None for q in questions]
     ranks, sent = [], []
-    for question, row, ids in zip(questions, scores, gold):
+    for question, row, ids, no in zip(questions, scores, gold, refused):
         order = server._order(question, row)
         found = [n for n, i in enumerate(order, 1) if server.articles[i]["id"] in ids]
         ranks.append(found[0] if found else len(order) + 1)
         best = order[:TOP]
         if neighbours:
             best = add_neighbours(server.articles, best, skip=server.repealed)
-        kept = evidence.select(question, server._pick(row, best)) if in_scope(question) else []
+        kept = [] if no else evidence.select(question, server._pick(row, best))
         sent.append({a["id"] for a, _ in kept})
     out = {f"top{k}": sum(r <= k for r in ranks) for k in (1, 3, 5)}
     out["sent"] = sum(bool(s & ids) for s, ids in zip(sent, gold))
     out["articles_sent"] = round(float(np.mean([len(s) for s in sent])), 1)
-    out["refused"] = sum(not in_scope(q) for q in questions)
+    out["refused"] = sum(refused)
     out["n"] = len(ranks)
     return out
 
@@ -142,6 +146,7 @@ def main():
         "expanded": read("eval", "expanded.json"),
     }
     pairs = read("eval", "followups.json")
+    off_topic = read("eval", "followups-off-topic.json")
     embedder = make_embedder(args.embedder)
     known = lambda text: True  # noqa: E731
     if args.embedder == "gemini":
@@ -184,24 +189,33 @@ def main():
              "articleIds": q["articleIds"], "kind": "unrelated"} for i, q in enumerate(real)
         ]
     carried = [retrieval_question(x["question"], [{"role": "user", "content": x["previous"]}]) for x in pairs]
-    ready = [(x, c) for x, c in zip(pairs, carried) if known(c) and known(follow_up_text(x["previous"], x["question"]))]
+    # The chat's own decision for each pair: the query and the previous question, or None.
+    searches = [chat_search(x["question"], [{"role": "user", "content": x["previous"]}]) for x in pairs]
+    ready = [(x, c, s) for x, c, s in zip(pairs, carried, searches) if known(c) and known(follow_up_text(x["previous"], x["question"]))]
     report["follow_ups"] = {}
     if ready:
-        found, carried = zip(*ready)
+        found, carried, searches = zip(*ready)
         latest = server._scores(list(carried))
         combined = server._scores([follow_up_text(x["previous"], x["question"]) for x in found])
         merged = np.stack([
-            a if c != x["question"] or "الفصل" in fold(c) else merge_follow_up(a, b, c)
-            for a, b, c, x in zip(latest, combined, carried, found)
+            merge_follow_up(a, b, c) if s and s[1] else a
+            for a, b, c, s in zip(latest, combined, carried, searches)
         ])
         for name, rows in (("latest question or retrieval_question", latest), ("chat rule (server)", merged)):
             for kind in dict.fromkeys(x["kind"] for x in found):
                 m = [i for i, x in enumerate(found) if x["kind"] == kind]
-                entry = measure(server, evidence, [carried[i] for i in m], rows[m], [set(found[i]["articleIds"]) for i in m], True)
+                entry = measure(server, evidence, [carried[i] for i in m], rows[m],
+                                [set(found[i]["articleIds"]) for i in m], True, [searches[i] is None for i in m])
                 report["follow_ups"][f"{name}, {kind}"] = entry
                 say(f"{args.embedder} {kind}, {name}", show(entry))
     else:
         print("follow-ups: not measured")
+
+    passed = [x["question"] for x in off_topic
+              if chat_search(x["question"], [{"role": "user", "content": x["previous"]}])]
+    report["off_topic_follow_ups"] = {"n": len(off_topic), "refused": len(off_topic) - len(passed), "passed": passed}
+    say("off-topic follow-ups", f"{len(off_topic) - len(passed)} of {len(off_topic)} refused"
+        + (f", let through: {' | '.join(passed)}" if passed else ""))
 
     report["article_19"] = {}
     for question in filter(known, ARTICLE_19):

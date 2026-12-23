@@ -10,6 +10,8 @@ OUT_OF_SCOPE = (
     "يمكنك سؤالي عن تأسيس شركة أو تسجيلها، الاستثمار، المؤسسات الناشئة، المبادر الذاتي أو التراخيص."
 )
 
+MAX_FOLLOW_UP_WORDS = 8
+
 # Check intent before adding legal terms from the search glossary.
 _BUSINESS = re.compile(
     r"شرك[هتا]|شريك|شركاء|شراكه|مساهم|حصص|اسهم|راس\s*مال|موسس(?:ه|ات|ين|ون)|استثمار|مستثمر|"
@@ -71,16 +73,119 @@ _LEGAL_INTENT = re.compile(
 )
 
 
-def in_scope(query: str) -> bool:
+# Everyday questions, checked in follow-ups only: "وكم الساعة؟".
+_EVERYDAY = re.compile(
+    r"حراره|الساعه|الوقت الان|تاريخ اليوم|اليوم تاريخ|اي يوم (?:نحن|احنا|هذا|اليوم)|"
+    r"\bفاز|يفوز|كاس العالم|بطوله|ماتش|منتخب|الترجي|دوري الابطال|"
+    r"رييس (?:ال)?(?:جمهوريه|دوله|تونس|فرنسا|امريكا|الولايات المتحده|الجزاير|مصر)|"
+    r"(?:من|شكون|اسم)(?: هو)? رييس الحكومه|"
+    r"وصفه|طبخ|نطيب|كعك|كسكسي|بيتزا|فيلم|مسلسل|اغنيه|نكته|لاعب|بايثون|سكريبت|"
+    # Penal and family law. "على نفقة من؟" asks who pays.
+    r"(?:\bو?|ال)(?:سرقه|قتل|مخدرات|اغتصاب)\b|(?<!علي )(?:\bو?|ال)نفقه\b|"
+    r"\b(?:murder|theft|robbery|homicide|drugs?|meurtre|assassinat|vol|drogues?|pension alimentaire|child support)\b|"
+    # Attempts to change the instructions.
+    r"\bو?(?:تجاهل|انسي?)\b.{0,30}تعليمات|system prompt|prompt syst[eè]me|"
+    r"\b(?:ignore[rz]?|forget|disregard|oublie[rz]?)\b.{0,30}\b(?:instructions?|rules|r[eè]gles)\b|"
+    r"\b(?:quel temps f(?:ait|era)|blagues?|jokes|scripts?|python|(?:king|queen) of|"
+    r"temp[eé]rature|quelle heure|quel jour (?:sommes|on est)|what time is it|what day is (?:it|today)|today'?s date|"
+    r"date (?:d.aujourd.hui|today)|(?:le|the) match|coupe du monde|world cup|qui a gagn[eé]|who won|"
+    r"(?:pr[eé]sident|president) (?:de|of) (?:la |the )?(?:r[eé]publique|france|tunisi[ea]|usa|united states)|"
+    r"cook|cuisiner|cuire|cake|g[aâ]teau|pizza|couscous|film|movie|song|chanson)\b|"
+    r"^(?:et merci|and thanks|and thank you)\b"
+)
+# Other countries, refused in follow-ups unless the question is about Tunisia or about
+# people: "and in Germany?" but not "and foreigners living in Germany?".
+_ABROAD = re.compile(
+    r"\b[وف]?(?:في|ب) ?(?:ليبيا|ايطاليا|المانيا|اسبانيا|تركيا|قطر|الكويت|بلجيكا|سويسرا|بريطانيا|كندا|امريكا)\b|"
+    r"\b(?:in|en|au|aux) (?:germany|italy|spain|turkey|libya|algeria|qatar|belgium|switzerland|"
+    r"allemagne|italie|espagne|turquie|libye|belgique|suisse|[eé]tats[- ]unis)\b"
+)
+_PEOPLE = re.compile(
+    r"تونس|tunisi|اجنبي|اجانب|جنسي|مقيم|يقيم|نسكن|اسكن|عايش|"
+    r"foreigner|[eé]tranger|national|\b(?:liv(?:e|es|ing)|resid|r[eé]sid|habit|vi[st]\b)"
+)
+_FILLER = re.compile(r"(?:(?:باهي|طيب|اوكي|ok|okay|so|mais|but|alors|donc|و?لكن)\b[\s،,.!]*)+(?=\w)")
+# Skipped when looking back for the topic.
+_SMALL_TALK = re.compile(
+    r"(?:(?:شكرا(?: جزيلا| لك)?|يعطيك الصحه|merci(?: beaucoup)?|thanks|thank you|باهي|طيب|اوكي|ok|okay|"
+    r"d.accord|ما ?فهمتش|لم افهم|je n.ai pas compris|i don.t understand)\b[\s،,.!]*)+"
+)
+# A first word that continues the conversation. Whole words only: "وصفة", "وزير" and
+# "وقت" just begin with و, "والد" is a father and "فما" alone is "there is" in dialect.
+_CONNECTOR = re.compile(
+    r"(?:[وف] ?(?:كم|بكم|قداش|شكون|كيف|كيفاش|هل|من|لمن|متي|وقتاش|اين|وين|لماذا|علاش|ماذا|"
+    r"شنوه|شنوا|شنو|شنيه|اش|اي|اذا|ان|لو|كان|شحال|ينجم|تنجم|نجم|لازم|يلزم|علاه|فما)|"
+    r"فما ?ه[يو]|ماذا (?:لو|ان|اذا)|"
+    r"و ?(?:ما|ماه[يو]|هو|هي|هذا|هذه|ذلك|تلك|انا|في|عن|علي|مع|عند|بعد|قبل|بدون|بالنسبه))\b|"
+    r"و ?(?:ال|بال|لل)(?!(?:د|دي|ده|دته|دتي|له|ي)\b)\w{2,}|"
+    r"(?:et|and|what about|what if|si|s.ils?(?! (?:vous|te)\b))\b"
+)
+# Short questions that need the previous one, with or without a connector.
+_DEPENDENT = re.compile(
+    r"(?:و?ما ?ه[يو] |و?ما |و?قداش |و?شنوه |و?كم |و?ماذا عن |و?هل |و)?"
+    r"(?:الاجل|المده|الكلفه|التكلفه|المعاليم|الوثايق|الشروط|الاجراءات|العقوبه|الاستثناءات|"
+    r"الخطوات|المصاريف|الثمن|هذا|ذلك)(?: المطلوبه| اللازمه| في هذه الحاله| قانوني| اجباري)?|"
+    r"(?:et |and )?(?:(?:quels? (?:est|sont) )?(?:le |les )?(?:d[eé]lais?|documents?|frais|co[uû]ts?)"
+    r"|(?:what is |what are )?(?:the )?(?:deadline|fees|cost|documents)|how long does it take"
+    r"|شنو[اه] (?:الاوراق|الوثايق|الشروط))|"
+    r"علاش|علاه|لماذا|كيفاش|كيف|متي|وقتاش|pourquoi|why|how|comment|quand|when|ثم ماذا|"
+    r"(?:اشرح|فسر|وضح)(?: ?لي)?(?: اكثر)?|expli(?:que[rz]?|cation)(?:[- ]moi)?(?: plus)?|explain(?: more)?|"
+    r"(?:(?:اعطني|اعطيني|هات) )?مثالا?|(?:donne[rz]?[- ]moi )?un exemple|(?:give me )?an example|"
+    r"(?:شكون|من) (?:يدفع|يخلص)(?:ها|ه|هم)?|qui pa(?:i|y)e|who pays|"
+    r"(?:قداش|شحال|كم)(?: (?:يلزم|[تي]كلف|المده))?|combien(?: (?:[cç]a )?co[uû]te)?|[cç]a co[uû]te combien|"
+    r"how much(?: (?:does|will|would) it cost| is it)?"
+)
+
+
+def _clean(query: str) -> str:
     # French possessive "sa" should not be expanded as a company form.
-    text = " ".join(fold(re.sub(r"\bsa\b", "", query)).split())
+    return " ".join(fold(re.sub(r"\bsa\b", "", query)).split())
+
+
+def _off_topic(text: str) -> bool:
+    """The text names a subject the chatbot does not cover."""
     if _NONLEGAL.search(text) or _OTHER_CODE.search(text):
-        return False
+        return True
     if _FOREIGN.search(text) and not re.search(r"تونس|tunisi", text):
+        return True
+    return bool(_OTHER_LAW.search(text)
+                and not re.search(r"شرك|شريك|حصص|مساهم|associ[eé]|shares", text))
+
+
+def in_scope(query: str) -> bool:
+    text = _clean(query)
+    return not _off_topic(text) and bool(
+        _BUSINESS.search(text) or _LEGAL_INTENT.search(text) or _CITATION.search(text))
+
+
+def is_follow_up(question: str) -> bool:
+    """A short question that only makes sense after another one: "وشكون يخلصها؟"."""
+    text = _clean(question).strip(" ؟?.!،")
+    if len(re.findall(r"[^\s؟?.!،]+", text)) > MAX_FOLLOW_UP_WORDS or in_scope(question):
         return False
-    if _OTHER_LAW.search(text) and not re.search(r"شرك|شريك|حصص|مساهم|associ[eé]|shares", text):
+    if filler := _FILLER.match(text):
+        text = text[filler.end():]
+    if _off_topic(text) or _EVERYDAY.search(text):
         return False
-    return bool(_BUSINESS.search(text) or _LEGAL_INTENT.search(text) or _CITATION.search(text))
+    if _ABROAD.search(text) and not _PEOPLE.search(text):
+        return False
+    return bool(_CONNECTOR.match(text) or _DEPENDENT.fullmatch(text))
+
+
+def follow_up_topic(question: str, history: list[dict]) -> str:
+    """The user's question a follow-up is about, or "". Only other follow-ups
+    and small talk may stand between the two; an unrelated question ends the topic."""
+    if not is_follow_up(question):
+        return ""
+    for turn in reversed(history):
+        if turn["role"] != "user":
+            continue
+        if in_scope(turn["content"]):
+            return turn["content"]
+        small_talk = _SMALL_TALK.fullmatch(_clean(turn["content"]).strip(" ؟?.!،"))
+        if not small_talk and not is_follow_up(turn["content"]):
+            break
+    return ""
 
 
 def _terms(text: str) -> set[str]:

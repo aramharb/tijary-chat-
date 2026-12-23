@@ -1,7 +1,6 @@
 """Flask app: /api/chat (streamed), /api/search, /api/articles/<id>, /api/health."""
 import json
 import logging
-import re
 import time
 
 from flask import Flask, Response, jsonify, request, stream_with_context
@@ -14,32 +13,30 @@ from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference
 from .ratelimit import RateLimiter
-from .relevance import EvidenceFilter, OUT_OF_SCOPE, in_scope
+from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope
 from .retrieval import Retriever
 
 log = logging.getLogger("legal_chatbot")
 
 
 def retrieval_question(question: str, history: list[dict]) -> str:
-    """Carry the previous user topic into short dependent follow-ups only."""
-    if not history or len(question.split()) > 8:
-        return question
-    text = fold(question).strip(" ؟?.")
-    dependent = re.fullmatch(
-        r"(?:و?ما هي |و?ما هو |و?ما |و?قداش |و?شنوه |و?كم |و?ماذا عن |و?هل |و)?"
-        r"(?:الاجل|المده|الكلفه|التكلفه|المعاليم|الوثائق|الشروط|الاجراءات|العقوبه|الاستثناءات|"
-        r"الخطوات|المصاريف|الثمن|هذا|ذلك)(?: المطلوبه| اللازمه| في هذه الحاله| قانوني| اجباري)?",
-        text,
-    ) or re.fullmatch(
-        r"(?:et |and )?(?:(?:quels? (?:est|sont) )?(?:le |les )?(?:d[eé]lais?|documents?|frais|co[uû]ts?)"
-        r"|(?:what is |what are )?(?:the )?(?:deadline|fees|cost|documents)|how long does it take"
-        r"|قداش (?:يلزم|تكلف|المده)|شنو[اه] (?:الاوراق|الوثايق|الشروط))",
-        text,
-    )
-    if not dependent:
-        return question
-    topic = next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
+    """Carry the topic of the conversation into short dependent follow-ups only."""
+    topic = follow_up_topic(question, history)
     return f"{question} {topic[:300]}" if topic else question
+
+
+def chat_search(question: str, history: list[dict]) -> tuple[str, str] | None:
+    """What the chat searches: the query and the previous question. None if off topic."""
+    query = retrieval_question(question, history)
+    if query != question:
+        return query, ""  # a follow-up already carries its topic
+    if not in_scope(question):
+        return None
+    # Any other question that names no article is also searched with the previous
+    # one, at a lower weight ("and for an SARL?").
+    if "الفصل" in fold(question):
+        return question, ""
+    return question, next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
 
 
 def _sse(payload: dict) -> str:
@@ -191,13 +188,10 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             return jsonify(error="rate_limited"), 429
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:] if cfg.max_history_turns else []
-        query, previous = retrieval_question(question, history), ""
-        if not in_scope(query):
+        search = chat_search(question, history)
+        if search is None:
             return _local_answer(OUT_OF_SCOPE)
-        # A dependent follow-up carries its topic. Any other question that names no article is
-        # also searched with the previous one, at a lower weight ("and for an SARL?").
-        if query == question and "الفصل" not in fold(question):
-            previous = next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
+        query, previous = search
         started = time.monotonic()
         try:
             candidates = retriever.search_for_chat(

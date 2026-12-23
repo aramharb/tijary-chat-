@@ -18,7 +18,10 @@ accuracy and the optional provider configuration.
   after the strongest ones in the same law, chapter and section, up to 10 articles and
   7,000 characters of text. The evidence filter (`server/app/relevance.py`) then drops the
   weak ones, and only the articles the answer cites are shown as sources.
-- **Follow-ups.** A short dependent question ("وما هو الأجل؟") carries the previous one.
+- **Follow-ups.** A question of 8 words or fewer that starts like a follow-up ("وما هو
+  الأجل؟", "وشكون يخلصها؟", "et si...", "and if...") is searched together with its topic:
+  the last business question before it, with only other follow-ups in between. Everyday
+  subjects such as the weather or football are still refused.
   Other questions that name no article are also searched with the previous one, which
   counts for half in a short question (7 words or fewer) and for a fifth in a longer
   one, so "and for an SARL?" keeps its topic.

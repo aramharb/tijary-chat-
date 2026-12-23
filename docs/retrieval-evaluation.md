@@ -19,8 +19,17 @@ percentages. The index contents are unchanged.
 
 Both chat and search use a local scope check before retrieval. The check
 recognizes business-law terms in Arabic, Tunisian dialect, French and English.
-Short chat follow-ups can inherit the preceding user topic. A new unrelated
-question does not inherit it. These are language rules and can misclassify
+In the chat, a question that names no business term is accepted as a follow-up
+(`is_follow_up` and `follow_up_topic` in `server/app/relevance.py`) only if it has
+at most 8 words, starts with a connector ("وشكون", "وإذا", "والتخفيض", "et", "and",
+"what about") or is a known dependent question ("ما هي الشروط؟", "علاش؟", "un
+exemple"), names no off-topic subject, and comes after a business question with only
+other follow-ups or small talk ("شكرا", "ok") in between. A filler before it ("باهي",
+"mais", "so") is ignored. Follow-ups are also refused for a few everyday, penal and
+family subjects, other countries (unless Tunisia or people from abroad are mentioned)
+and attempts to change the instructions.
+It is then searched, filtered and prompted with that question. An unrelated
+question does not inherit the topic. These are language rules and can misclassify
 ambiguous or unfamiliar wording.
 
 The evidence check only removes candidates. It checks explicit article
@@ -35,6 +44,14 @@ filter removed 92 of 2,160 candidate slots for MPNet and 78 for the offline
 backend. The numbers of queries with a labeled hit stayed at 583 and 569,
 respectively. The rules were refined on these queries. This is a regression
 check and does not estimate rejection rates on unseen questions.
+
+On the 15 follow-up pairs of `data/eval/followups.json`, 8 used to be refused.
+With the offline backend, all 15 are now accepted and the right article is sent
+for 13 instead of 6. Of the 49 off-topic follow-ups in
+`data/eval/followups-off-topic.json`, 46 are refused. The other 3 (the price of a
+phone, learning English, homework) name no subject on the list, so they reach the
+model, which is told to decline them. The rules were written with these examples
+in view, so both figures are regression checks.
 
 ## Results on 689 articles
 
