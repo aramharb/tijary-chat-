@@ -4,6 +4,10 @@ import re
 from .keyword import fold, normalize_digits
 
 NO_EVIDENCE = "النصوص المتاحة لا تكفي للإجابة عن سؤالك."
+# The same sentence as models reword or misspell it, after fold().
+_REFUSAL = re.compile(r"النصو\w*(?: \w+){0,3} (?:لا تكفي|غير كافيه) للاجابه (?:عن|علي) (?:هذا )?(?:ال)?سوال\w*")
+_REFUSAL_START = "النصو"
+_REFUSAL_CHARS = 90
 
 SYSTEM_PROMPT = f"""أنت مساعد قانوني متخصص في بعث المشاريع وتسيير الشركات في تونس.
 أجب بالعربية الفصحى المبسطة حتى عندما يكتب السائل بالدارجة أو الفرنسية. خاطب صاحب المشروع مباشرة.
@@ -35,6 +39,18 @@ SYSTEM_PROMPT = f"""أنت مساعد قانوني متخصص في بعث الم
 SECOND_LOOK = f"""راجع الفصول واحدا واحدا قبل الاعتذار.
 - إذا كان أحدها ينظم المسألة المسؤول عنها دون أن يحدد المبلغ أو الأجل، فأجب بما ينص عليه مع الاستشهاد به، وقل إنه لا يحدد رقما.
 - إذا لم يتناول أي منها المسألة فاكتب هذه الجملة وحدها: {NO_EVIDENCE}"""
+
+
+def is_refusal(answer: str) -> bool:
+    """The first sentence only says that the texts are not enough."""
+    return bool(_REFUSAL.fullmatch(re.split(r"[.\n]", fold(answer).strip(), maxsplit=1)[0].strip()))
+
+
+def may_become_refusal(start: str) -> bool:
+    """The first sentence is not finished and could still be a refusal."""
+    text = fold(start).lstrip()
+    return (len(text) <= _REFUSAL_CHARS and not re.search(r"[.\n]", text)
+            and (text.startswith(_REFUSAL_START) or _REFUSAL_START.startswith(text)))
 
 
 def citation(article: dict) -> str:

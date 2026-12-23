@@ -294,3 +294,29 @@ def test_an_answer_is_asked_for_once(cfg):
     reply = events(ask(create_app(cfg, llm=llm).test_client(), CAPITAL))
     assert shown(reply) == "النصوص " + ARTICLE_92 and len(llm.prompts) == 1
     assert [s["id"] for s in reply[-2]["sources"]] == [154]
+
+
+@pytest.mark.parametrize("words", [
+    "النصوص القانونية المتاحة لا تكفي للإجابة عن سؤالك. يرجى مراجعة الرائد الرسمي.",
+    "النصوصف المتاحة لا تكفي للإجابة عن سؤالك.",
+    "النصوص المتاحة لا تكفي للإجابة على هذا السؤال",
+    "النصوص المتاحة غير كافية للإجابة عن سؤالك.\nتنبيه عام.",
+])
+def test_reworded_refusal_gets_a_second_look(cfg, words):
+    llm = Scripted(list(words), [ARTICLE_92])
+    reply = events(ask(create_app(cfg, llm=llm).test_client(), CAPITAL))
+    assert shown(reply) == ARTICLE_92 and len(llm.prompts) == 2
+    assert all("النصو" not in e.get("text", "") for e in reply)
+
+
+@pytest.mark.parametrize("words", [
+    "النصوص المتاحة لا تكفي لتحديد مبلغ، لكن " + ARTICLE_92,
+    "النصوص المتاحة لا تكفي للإجابة عن سؤالك كاملا، لكن " + ARTICLE_92,
+    "النصوص المتاحة تترك التحديد للعقد. " + ARTICLE_92,
+    "النص واضح. " + ARTICLE_92,
+])
+def test_partial_answer_is_not_a_refusal(cfg, words):
+    llm = Scripted(list(words))
+    reply = events(ask(create_app(cfg, llm=llm).test_client(), CAPITAL))
+    assert shown(reply) == words and len(llm.prompts) == 1
+    assert [s["id"] for s in reply[-2]["sources"]] == [154]

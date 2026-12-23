@@ -11,7 +11,7 @@ from .data import load_articles
 from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransformerEmbedder
 from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
-from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference
+from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference, is_refusal, may_become_refusal
 from .ratelimit import RateLimiter
 from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope
 from .retrieval import Retriever
@@ -232,8 +232,10 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                                     yield _sse({"type": "delta", "text": item})
                             else:
                                 held = (held + item).lstrip()
-                                refused = held.startswith(NO_EVIDENCE)
-                                if not NO_EVIDENCE.startswith(held) and not refused:
+                                if may_become_refusal(held):
+                                    continue
+                                refused = is_refusal(held)
+                                if not refused:
                                     answer.append(held)
                                     yield _sse({"type": "delta", "text": held})
                     except LlmError:
@@ -244,9 +246,11 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                             answer.clear()
                             yield _sse({"type": "reset"})
                         held, refused = "", True
-                    if held and not refused and not answer:  # cut inside the refusal sentence
-                        answer.append(held)
-                        yield _sse({"type": "delta", "text": held})
+                    if held and not refused and not answer:  # ended inside its first sentence
+                        refused = is_refusal(held)
+                        if not refused:
+                            answer.append(held)
+                            yield _sse({"type": "delta", "text": held})
                     if not refused or explicit_reference(question, retrieved):
                         break
                     # The evidence filter kept articles, and small models often refuse when
