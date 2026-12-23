@@ -9,22 +9,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('laws list shows all 221 articles and the 3 laws', (
+  testWidgets('laws list shows all 689 articles and the 8 laws', (
     tester,
   ) async {
     await pumpApp(tester);
     await openLaws(tester);
-    expect(find.text('221 فصلا'), findsOneWidget);
+    expect(find.text('689 فصلا'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('laws.chapter.2')),
+      find.byKey(const Key('laws.chapter.7')),
       300,
       scrollable: find.descendant(
         of: find.byKey(const Key('laws.chapters')),
         matching: find.byType(Scrollable),
       ),
     );
-    expect(find.byKey(const Key('laws.chapter.2')), findsOneWidget);
-    expect(find.byKey(const Key('laws.chapter.3')), findsNothing);
+    expect(find.byKey(const Key('laws.chapter.7')), findsOneWidget);
+    expect(find.byKey(const Key('laws.chapter.8')), findsNothing);
   });
 
   testWidgets('search narrows the list and shows empty state', (tester) async {
@@ -33,7 +33,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('laws.search')), 'الوكيل');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.list')), findsOneWidget);
-    expect(find.text('221 فصلا'), findsNothing);
+    expect(find.text('689 فصلا'), findsNothing);
     await tester.enterText(find.byKey(const Key('laws.search')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('laws.empty')), findsOneWidget);
@@ -46,7 +46,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('laws.chapter.0')));
     await tester.pumpAndSettle();
-    expect(find.text('221 فصلا'), findsNothing);
+    expect(find.text('689 فصلا'), findsNothing);
   });
 
   testWidgets('bookmark an article and find it in Bookmarks', (tester) async {
@@ -95,7 +95,16 @@ void main() {
     await tester.tap(find.byKey(const Key('nav.about')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('about.disclaimer')), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const Key('about.server')), 200);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('about.server')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('about.body')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('الخادم متاح'), findsOneWidget);
   });
 }

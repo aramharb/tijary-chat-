@@ -1,0 +1,226 @@
+[
+ {
+  "id": 1,
+  "previous": "ما هي البيانات الوجوبية في عقد تأسيس شركة تجارية؟",
+  "question": "وبالنسبة لشركة ذات مسؤولية محدودة؟",
+  "articleIds": [
+   158,
+   65
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 2,
+  "previous": "كم يلزم من شريك لتأسيس شركة مفاوضة؟",
+  "question": "and for an SARL?",
+  "articleIds": [
+   152,
+   155
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 3,
+  "previous": "هل يجب تعيين مراقب حسابات في شركتي؟",
+  "question": "وفي شركة الشخص الواحد؟",
+  "articleIds": [
+   70,
+   186,
+   210
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 4,
+  "previous": "كيف أتحصل على علامة المؤسسة الناشئة؟",
+  "question": "وكم تدوم؟",
+  "articleIds": [
+   39
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 5,
+  "previous": "هل يمكن لشريك في SARL أن يبيع حصصه لشخص أجنبي عن الشركة؟",
+  "question": "وفي شركة المفاوضة؟",
+  "articleIds": [
+   118
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 6,
+  "previous": "ما هي منحة المؤسسة الناشئة؟",
+  "question": "وشكون يخلصها؟",
+  "articleIds": [
+   46
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 7,
+  "previous": "هل تنحل شركة ذات مسؤولية محدودة بوفاة أحد الشركاء؟",
+  "question": "وإذا كان هو الشريك الوحيد؟",
+  "articleIds": [
+   218
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 8,
+  "previous": "ما هو أجل ترسيم الشركة في السجل التجاري؟",
+  "question": "وما هي الوثائق المطلوبة لذلك؟",
+  "articleIds": [
+   76
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 9,
+  "previous": "كيفاش نعزلو الوكيل متاع شركة ذات مسؤولية محدودة؟",
+  "question": "وفي شركة المفاوضة كيفاش؟",
+  "articleIds": [
+   121
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 10,
+  "previous": "هل أستطيع أخذ عطلة من عملي لبعث مؤسسة ناشئة؟",
+  "question": "وهل يمكن لصاحب العمل أن يرفض؟",
+  "articleIds": [
+   44
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 11,
+  "previous": "ما هي مهام مصفي الشركة؟",
+  "question": "ومن يعينه؟",
+  "articleIds": [
+   92
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 12,
+  "previous": "Je veux investir en Tunisie, est-ce que j'ai besoin d'une autorisation ?",
+  "question": "et si l'administration ne répond pas ?",
+  "articleIds": [
+   4
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 13,
+  "previous": "هل يمكن للمستثمر الأجنبي تحويل أمواله إلى الخارج؟",
+  "question": "وهل يحق له شراء أرض فلاحية؟",
+  "articleIds": [
+   5
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 14,
+  "previous": "كيف يتم الترفيع في رأس مال شركة ذات مسؤولية محدودة؟",
+  "question": "والتخفيض فيه؟",
+  "articleIds": [
+   198,
+   199
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 15,
+  "previous": "ما هي عقوبة المصفي الذي لا ينشر قرار حل الشركة؟",
+  "question": "وإذا استعمل أموال الشركة لنفسه؟",
+  "articleIds": [
+   113
+  ],
+  "kind": "follow_up"
+ },
+ {
+  "id": 16,
+  "previous": "ما هي شروط الحصول على علامة المؤسسة الناشئة؟",
+  "question": "ما هي مدة تعيين مراقب الحسابات؟",
+  "articleIds": [
+   71
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 17,
+  "previous": "كيف يتم توزيع أموال الشركة بعد التصفية؟",
+  "question": "كم عدد الإطارات الأجنبية الذين يمكن لمؤسسة انتدابهم؟",
+  "articleIds": [
+   6
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 18,
+  "previous": "هل يمكن عزل وكيل شركة ذات مسؤولية محدودة؟",
+  "question": "ما هي مهام الهيئة التونسية للاستثمار؟",
+  "articleIds": [
+   14,
+   13,
+   15
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 19,
+  "previous": "ما هو الحد الأقصى لمدة الشركة؟",
+  "question": "هل المؤسسة الناشئة معفاة من الضريبة على الشركات؟",
+  "articleIds": [
+   55
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 20,
+  "previous": "كيف تحل النزاعات بين المستثمر والدولة؟",
+  "question": "شنوة الفرق بين شركة المحاصة والشركات الأخرى؟",
+  "articleIds": [
+   140,
+   139
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 21,
+  "previous": "ما هي منح الاستثمار في مناطق التنمية الجهوية؟",
+  "question": "هل يمكن للشركة أن تقرض الوكيل مالا؟",
+  "articleIds": [
+   178
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 22,
+  "previous": "هل يمكن للمؤسسة الناشئة فتح حساب بالعملة الأجنبية؟",
+  "question": "متى يجب عقد الجلسة العامة السنوية في SARL؟",
+  "articleIds": [
+   190
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 23,
+  "previous": "من هو الشريك المقارض بالمال؟",
+  "question": "ما هي أهداف قانون الاستثمار؟",
+  "articleIds": [
+   1
+  ],
+  "kind": "new_topic"
+ },
+ {
+  "id": 24,
+  "previous": "كيف أؤسس شركة الشخص الواحد؟",
+  "question": "ما هو صندوق ضمان المؤسسات الناشئة؟",
+  "articleIds": [
+   54
+  ],
+  "kind": "new_topic"
+ }
+]

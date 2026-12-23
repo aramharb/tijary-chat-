@@ -11,6 +11,11 @@ const _invest = Source(id: 4, article: 'الفصل 9', law: 'قانون الاس
 
 void main() {
   group('parseAnswer', () {
+    test('a missing bis article never links to the base article', () {
+      final parts = parseAnswer('الفصل 9 مكرر من قانون الاستثمار', [_invest]);
+      expect(parts.whereType<CitationPart>(), isEmpty);
+    });
+
     test('a bold full citation becomes a bold citation part', () {
       final parts = parseAnswer(
         'حسب **الفصل 97 من مجلة الشركات التجارية**: «نص».',

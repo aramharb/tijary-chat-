@@ -6,9 +6,9 @@ import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 
 /// Demo backend for mock mode, tests and screenshots: no server, no key.
 ///
-/// It picks 2 articles by keywords and streams a fixed demo answer that names
-/// them, marked as a demo. Words in the question trigger failures, for tests:
-/// `#offline`, `#error` and `#ratelimit`.
+/// It picks 5 articles by keywords, as many as the server, and streams a fixed
+/// demo answer that names them, marked as a demo. Words in the question trigger
+/// failures, for tests: `#offline`, `#error` and `#ratelimit`.
 class FakeChatApi implements ChatApi {
   FakeChatApi(
     this._articles, {
@@ -46,12 +46,12 @@ class FakeChatApi implements ChatApi {
     final lines = [
       _intro,
       for (final a in picked)
-        '**${a.citation}**: ${_quote(_firstSentence(a.text))}',
+        '**${a.citation}**: ${a.versionNote ?? _quote(_firstSentence(a.text))}',
       _outro,
     ];
     final words = lines.join('\n\n').split(' ');
     for (var i = 0; i < words.length; i++) {
-      await Future<void>.delayed(wordDelay);
+      if (wordDelay > Duration.zero) await Future<void>.delayed(wordDelay);
       yield TextDelta(i == 0 ? words[i] : ' ${words[i]}');
     }
     yield SourcesEvent([

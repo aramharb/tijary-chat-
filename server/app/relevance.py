@@ -1,0 +1,142 @@
+"""Local checks before embedding a question and after ranking candidate articles."""
+import re
+from collections import Counter
+
+from .glossary import expand
+from .keyword import fold, tokens
+
+OUT_OF_SCOPE = (
+    "أختصّ بالقانون التونسي المتعلق ببعث المشاريع وتسيير الشركات. "
+    "يمكنك سؤالي عن تأسيس شركة أو تسجيلها، الاستثمار، المؤسسات الناشئة، المبادر الذاتي أو التراخيص."
+)
+
+# Check intent before adding legal terms from the search glossary.
+_BUSINESS = re.compile(
+    r"شرك[هتا]|شريك|شركاء|شراكه|مساهم|حصص|اسهم|راس\s*مال|موسس(?:ه|ات|ين|ون)|استثمار|مستثمر|"
+    r"مبادر|ناشئ|ناشي|تجار|نشاط اقتصادي|مشروع|سجل وطني|سجل الوطني|سجل المؤسسات|"
+    r"تصفيه|اندماج|انقسام|مقارضه|مفاوضه|وكيل|مراقب حسابات|مراقب الحسابات|"
+    r"جمعيه عامه|جلسه عامه|جلسه العامه|مجلس اداره|مجلس الاداره|ترخيص|تراخيص|رخصه|"
+    r"الجباي|جبائي|ضريب|ضرايب|اعفاء|باتيند|باطيند|افلاس|امتيازات|"
+    r"رقم معاملات|رقم المعاملات|اطارات|انتداب|ضمان اجتماعي|الضمان الاجتماعي|"
+    r"(?:فتح|نحل|نفتح|بعث) (?:محل|حانوت|قهوه|مطعم|باتين|مصنع|مقهي|ورشه)|نوسس|ستارت\s*اب|مشاريع|"
+    r"مصفي|تاسيسي|قانون الاساسي|مدير المالي|القوايم الماليه|وكلاء|حوافز|"
+    r"براءه اختراع|البنك المركزي|بالعمله الاجنبيه|حساب بنكي|تشجيع الابتكار|تحكيم|العلامه|"
+    r"(?<![a-z])(?:sarl|suarl|snc|scs|sca|rne|jort|cnss|pdg|startup[s]?|start[- ]ups?|"
+    r"liquidation|liquidateurs?|cr[eé]anciers?|r[eé]serve l[eé]gale|bilan|dissolution|"
+    r"auto[- ]?entrepreneurs?|business(?:es)?|compan(?:y|ies)|commercial|corporate|"
+    r"partnerships?|shareholders?|shares|invest\w*|incorporat\w*|licen[sc]es?|permits?|permis|"
+    r"soci[eé]t[eé]s?|entreprises?|projets?|associ[eé]s?|g[eé]rants?|actionnaires?|"
+    r"capital|statuts|immatriculation|registre|fiscal\w*|imp[oô]ts?|tax(?:es)?|autorisation[s]?|"
+    r"cadres?|charika|cherka|charka|batinda)(?![a-z])"
+)
+_OTHER_LAW = re.compile(
+    r"\b(?:ال)?طلاق\b|حضانه|ميراث|مواريث|نفقه الزوج|احوال شخصيه|الاحوال الشخصيه|قانون (?:المرور|الاسره)|"
+    r"رخصه (?:السياقه|القياده)|مخالفات المرور|"
+    r"\b(?:divorce|custody|inheritance|alimony|mariage|succession familiale|permis de conduire)\b"
+)
+_OTHER_CODE = re.compile(
+    r"المجله (?:الجزاييه|المدنيه)|مجله (?:الاجراءات الجزاييه|الاحوال الشخصيه|الطرق|الشغل)|"
+    r"(?:ال)?قانون (?:العقوبات|الجنايي|الجزايي|المدني|الاسره|المرور)|الدستور|"
+    r"\b(?:code (?:p[eé]nal|civil|de la route)|penal code|criminal code)\b"
+)
+_FOREIGN = re.compile(
+    r"(?:القانون|التشريع|قانون الشركات) (?:المصري|الفرنسي|المغربي|الجزايري|السعودي|الاماراتي)|"
+    r"(?:في|ب) ?(?:فرنسا|المغرب|الجزاير|مصر|السعوديه|الامارات)\b|"
+    r"\b(?:in|en|au|aux) (?:france|egypt|morocco|maroc|alg[eé]rie|canada|usa|uk)\b"
+)
+_NONLEGAL = re.compile(
+    r"طقس|حاله الجو|وصفه (?:طبخ|طعام|كعكه)|كره القدم|مباراه|عاصمه|"
+    r"(?:اكتب|اكتبلي|انشي|صمم|اعطني|اعمل).{0,22}(?:قصيده|اغنيه|شعار|كود|اعلان|خطه تسويق|نكته)|"
+    r"قانون (?:نيوتن|الجاذبيه|اوم)|اندماج نووي|انقسام الخلايا|توقعات الطقس|"
+    r"مشروع (?:تخرج|مدرسي|برمجي)|(?:برمج|اكتب).{0,18}(?:برنامج|شفره|بايثون)|"
+    r"سعر سهم|اسعار الاسهم|توقعات السوق|خطه تسويقيه|افكار مشاريع|فكره مشروع مربح|"
+    r"\b(?:weather|recipe|football|poem|joke|meteo|météo|recette|logo|python code|"
+    r"stock price|marketing plan|capital of|capitale de|business ideas|business name ideas)\b"
+)
+_CITATION = re.compile(r"(?<!\w)(?:الفصل|فصل)\s*(\d+)\s*(مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)?")
+_AMENDMENT = re.compile(r"الغي|الغاء|نسخ|تنقيح|نقح|تعديل")
+_TOPICS = (
+    ("مجلة الشركات التجارية", r"شركه (?:المحاصه|المفاوضه|المقارضه|خفيه|ذات مسووليه|الشخص الواحد)"),
+    ("قانون السجل الوطني للمؤسسات", r"السجل الوطني للموسسات|سجل الموسسات"),
+    ("مرسوم المبادر الذاتي", r"المبادر الذاتي|auto[- ]?entrepreneur"),
+    ("قانون المؤسسات الناشئة", r"موسس(?:ه|ات) ناشي|موسس(?:ه|ات) الناشي|start[- ]?up|ستارت\s*اب"),
+)
+_LEGAL_INTENT = re.compile(
+    r"الامر (?:الحكومي عدد 417 لسنه 2018|الرياسي عدد 317 لسنه 2022)|"
+    r"عقد تاسيس|النظام الاساسي|المعرف الجبايي|قانون الاستثمار|المجله التجاريه|"
+    r"مجله الشركات|قانون المؤسسات|مجله الاستثمارات|طلب تسجيل|الترسيم|"
+    r"مطلب تسجيل|الترفيع في|الارباح|الديون|منحه.{0,32}مناطق|الجلسه.{0,30}اغلبيه|"
+    r"prime.{0,26}p[eé]nalit[eé]|قضيه.{0,24}ضد الدوله|"
+    r"\b(?:conseil d.administration|assembl[eé]e g[eé]n[eé]rale|registre du commerce)\b"
+)
+
+
+def in_scope(query: str) -> bool:
+    # French possessive "sa" should not be expanded as a company form.
+    text = " ".join(fold(re.sub(r"\bsa\b", "", query)).split())
+    if _NONLEGAL.search(text) or _OTHER_CODE.search(text):
+        return False
+    if _FOREIGN.search(text) and not re.search(r"تونس|tunisi", text):
+        return False
+    if _OTHER_LAW.search(text) and not re.search(r"شرك|شريك|حصص|مساهم|associ[eé]|shares", text):
+        return False
+    return bool(_BUSINESS.search(text) or _LEGAL_INTENT.search(text) or _CITATION.search(text))
+
+
+def _terms(text: str) -> set[str]:
+    return {t for t in tokens(text) if not t.isdigit()}
+
+
+class EvidenceFilter:
+    """Keep the ranked order. A weak match is never replaced with a lower-ranked article."""
+
+    def __init__(self, articles):
+        self.terms = {}
+        frequency = Counter()
+        for a in articles:
+            terms = _terms(" ".join(a.get(field) or "" for field in ("text", "chapter", "section")))
+            self.terms[a["id"]] = terms
+            frequency.update(terms)
+        # A word present in much of the code is poor evidence by itself.
+        self.common = {t for t, count in frequency.items() if count > max(3, len(articles) * 0.30)}
+        self.laws = {a["law"]: fold(a["law"]) for a in articles if a.get("law")}
+
+    def select(self, query, candidates):
+        if not candidates:
+            return []
+        text = " ".join(fold(query).split())
+        labels = {"الفصل " + m[1] + (" " + m[2] if m[2] else "") for m in _CITATION.finditer(text)}
+        named = {law for law, name in self.laws.items() if name in text}
+        terms = _terms(expand(query))
+        direct = labels and not _AMENDMENT.search(text)
+        focus = named | {law for law, pattern in _TOPICS if re.search(pattern, text)}
+        focused = any(a.get("law") in focus for a, _ in candidates)
+        specific = terms - self.common
+        best = max(score for _, score in candidates)
+        focus_names = [fold(law) for law in focus]
+        seen = set()
+        kept = []
+        for article, score in candidates:
+            body = " ".join(article["text"].split())
+            if not body or body in seen:
+                continue
+            if direct:
+                if fold(article["article"]) not in labels or (named and article.get("law") not in named):
+                    continue
+            else:
+                overlap = terms & self.terms[article["id"]]
+                # Normalized BM25 can score a single generic word highly. Require
+                # independent word support as well as proximity to the best score.
+                same_law = article.get("law") in focus
+                if focused and not same_law and not any(name in fold(body) for name in focus_names):
+                    continue
+                # Cross-language queries may use only the name of the law in Arabic.
+                ratio = 0.48 if same_law and len(overlap) >= 2 else 0.66
+                if score < 0.10 or (kept and score < best * ratio):
+                    continue
+                if not overlap or (specific and not overlap & specific and len(overlap) < 2
+                                   and score < best * 0.85):
+                    continue
+            seen.add(body)
+            kept.append((article, score))
+        return kept

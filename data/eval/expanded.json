@@ -1,0 +1,170 @@
+[
+ {
+  "id": 1,
+  "question": "كم يلزم من المساهمين لتأسيس شركة خفية الاسم؟",
+  "articleIds": [
+   222
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 2,
+  "question": "Quel est le capital minimum pour créer une SA en Tunisie ?",
+  "articleIds": [
+   223
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 3,
+  "question": "هل يجب دفع قيمة الأسهم مقابل حصة عينية بالكامل؟",
+  "articleIds": [
+   228
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 4,
+  "question": "شكون يسير الشركة خفية الاسم؟",
+  "articleIds": [
+   250
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 5,
+  "question": "كيف نعرّف تجمع الشركات وعلاقة الشركة الأم ببقية الشركات؟",
+  "articleIds": [
+   530
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 6,
+  "question": "شنية الغاية من السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   549
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 7,
+  "question": "ما هي البيانات الواجب إدراجها في السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   557
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 8,
+  "question": "من يدفع معاليم الخدمات المقدمة من السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   563
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 9,
+  "question": "وقتاش يلزمني نسجل في RNE كشخص طبيعي قبل ما نبدأ نخدم؟",
+  "articleIds": [
+   565
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 10,
+  "question": "Quel est le délai pour mettre à jour les données du RNE après un changement ?",
+  "articleIds": [
+   574
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 11,
+  "question": "كيفاش نطعن في قرار المركز الوطني لسجل المؤسسات؟",
+  "articleIds": [
+   591
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 12,
+  "question": "ما شروط الانضمام لنظام المبادر الذاتي وسقف رقم المعاملات؟",
+  "articleIds": [
+   614
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 13,
+  "question": "في أي حالات يتم شطب المبادر الذاتي من السجل؟",
+  "articleIds": [
+   622
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 14,
+  "question": "ما أجل البت في مطلب ترخيص إذا لم يحدد أجل خاص؟",
+  "articleIds": [
+   632
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 15,
+  "question": "ما أهداف قانون تحسين مناخ الاستثمار؟",
+  "articleIds": [
+   639
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 16,
+  "question": "شنية مهام لجنة التراخيص والموافقات عند الهيئة التونسية للاستثمار؟",
+  "articleIds": [
+   677
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 17,
+  "question": "من يتولى الوساطة بين المستثمر والهياكل العمومية قبل التقاضي؟",
+  "articleIds": [
+   678
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 18,
+  "question": "كيف تتم إحالة المساهمات الاجتماعية للمبادر الذاتي إلى صندوق الضمان الاجتماعي؟",
+  "articleIds": [
+   679
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 19,
+  "question": "هل يعفى المبادر الذاتي من الخصم من المورد بداية من 2027؟",
+  "articleIds": [
+   680
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 20,
+  "question": "ماذا أضيف سنة 2022 بخصوص ترخيص نقل العملة الفلاحيين؟",
+  "articleIds": [
+   684
+  ],
+  "style": "expanded"
+ },
+ {
+  "id": 21,
+  "question": "ما هي المدة الانتقالية لتعويض التراخيص المحذوفة بكراسات شروط؟",
+  "articleIds": [
+   688
+  ],
+  "style": "expanded"
+ }
+]

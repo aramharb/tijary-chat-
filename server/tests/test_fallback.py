@@ -250,25 +250,30 @@ def test_routes_only_for_providers_with_keys():
 def test_default_order_is_biggest_model_first_down_to_7b():
     env = {f"{n.upper()}_API_KEY": "k" for n in ("openrouter", "groq", "cerebras", "gemini", "mistral")}
     labels = [r.label for r in llm_routes(env)]
-    assert labels[0] == "groq:moonshotai/kimi-k2-instruct-0905"
-    assert labels[-1] == "groq:allam-2-7b"
+    assert labels == [
+        "openrouter:z-ai/glm-5.3:free",
+        "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+        "groq:openai/gpt-oss-120b",
+        "cerebras:gpt-oss-120b",
+        "gemini:gemini-flash-latest",  # size not published
+        "gemini:gemini-flash-lite-latest",
+        "openrouter:google/gemma-4-31b-it:free",
+        "groq:qwen/qwen3.8-27b",
+        "cerebras:qwen-3.8-27b",
+        "openrouter:google/gemma-4-26b-a4b-it:free",
+        "mistral:mistral-small-latest",
+        "groq:allam-2-7b",
+    ]
     sizes = [model_size_b(r.model) for r in llm_routes(env)]
     known = [s for s in sizes if s is not None]
     assert known == sorted(known, reverse=True)
     assert min(known) >= 7
     assert "openrouter:openrouter/free" not in labels  # may pick models under 7B
-    # Gemini (size not published) comes after the 70B models, before Mistral's 24B.
-    assert labels.index("cerebras:llama-3.3-70b") < labels.index("gemini:gemini-flash-latest")
-    assert labels.index("gemini:gemini-flash-lite-latest") < labels.index("mistral:mistral-small-latest")
 
 
 def test_minimum_size_can_be_raised():
     env = {"GROQ_API_KEY": "g", "LLM_MIN_PARAMS_B": "100"}
-    assert [r.model for r in llm_routes(env)] == [
-        "moonshotai/kimi-k2-instruct-0905",
-        "meta-llama/llama-4-maverick-17b-128e-instruct",
-        "openai/gpt-oss-120b",
-    ]
+    assert [r.model for r in llm_routes(env)] == ["openai/gpt-oss-120b"]
 
 
 def test_route_order_and_models_can_be_changed():
@@ -326,7 +331,7 @@ def test_build_embedders_skips_providers_without_keys():
 
 class Failing:
     name = "broken-model"
-    remote = True
+    remote = False
 
     def __init__(self, fail_on_build=True):
         self.fail_on_build = fail_on_build
@@ -442,7 +447,7 @@ def test_health_lists_routes_without_keys(cfg):
     routes = llm_routes({"GROQ_API_KEY": KEY})
     llm = LlmChain([OpenAICompatClient(r) for r in routes])
     body = create_app(cfg, llm=llm).test_client().get("/api/health")
-    assert body.json["llm_routes"][0] == "groq:moonshotai/kimi-k2-instruct-0905"
+    assert body.json["llm_routes"][0] == "groq:openai/gpt-oss-120b"
     assert KEY not in body.get_data(as_text=True)
 
 

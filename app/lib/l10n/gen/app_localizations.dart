@@ -349,6 +349,24 @@ abstract class AppLocalizations {
   /// **'المصدر الرسمي'**
   String get articleSource;
 
+  /// No description provided for @articleVersionNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه حول تحيين النص'**
+  String get articleVersionNote;
+
+  /// No description provided for @articleAmendment.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصدر التعديل'**
+  String get articleAmendment;
+
+  /// No description provided for @commercialCodeReference.
+  ///
+  /// In ar, this message translates to:
+  /// **'المجلة التجارية، نسخة وزارة العدل لسنة 2019 (للمراجعة فقط)'**
+  String get commercialCodeReference;
+
   /// No description provided for @articleExplanationNote.
   ///
   /// In ar, this message translates to:
@@ -412,7 +430,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutBody.
   ///
   /// In ar, this message translates to:
-  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب ثلاثة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
+  /// **'يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب خمسة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.'**
   String get aboutBody;
 
   /// No description provided for @aboutScopeTitle.
@@ -424,7 +442,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutScopeBody.
   ///
   /// In ar, this message translates to:
-  /// **'يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.'**
+  /// **'يعرض التطبيق نسخا تاريخية من ثمانية نصوص تونسية تتعلق ببعث المشاريع. لا تشمل الإجابات الآلية المجلة التجارية أو جداول التراخيص الملحقة أو جميع التنقيحات اللاحقة. راجع الملاحق في مصادر أوامر التراخيص وتحقّق من النص الساري في الرائد الرسمي.'**
   String get aboutScopeBody;
 
   /// No description provided for @aboutDisclaimerTitle.
@@ -556,7 +574,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqHowStep2.
   ///
   /// In ar, this message translates to:
-  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب ثلاثة فصول إلى سؤالك.'**
+  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب خمسة فصول إلى سؤالك.'**
   String faqHowStep2(String articles);
 
   /// No description provided for @faqHowTheArticles.

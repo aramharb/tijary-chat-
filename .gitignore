@@ -1,6 +1,7 @@
 # Secrets never go in the repo
 .env
 .env.*
+!server/.env.example
 *.key
 
 # Python
@@ -13,3 +14,6 @@ server/cache/
 # Test output
 tool/out/
 data/eval/report-*.json
+
+# Gemini vectors of the test questions and articles (tool/score_search.py)
+data/eval/cache/

@@ -1,7 +1,7 @@
-"""Builds data/laws.json (and the app copy) from official texts.
+"""Builds data/laws.json and the app copy from historical legal texts.
 
 Input: data/sources/manifest.json lists each law, its official title, the address
-of the official text, the text file made from it by tool/extract_sources.py
+of the source, the corresponding transcription
 (data/sources/<file>, UTF-8), and short explanations of its parts written for
 the app.
 
@@ -54,23 +54,31 @@ def _name(head: tuple[str, str]) -> str:
 def build() -> list[dict]:
     manifest = json.loads((SOURCES / "manifest.json").read_text(encoding="utf-8"))
     articles: list[dict] = []
+    labels = set()
+    ids = set()
+    versions = dict(manifest.get("articleNotes", {}))
     for law in manifest["laws"]:
         path = SOURCES / law["file"]
         if not path.exists():
-            print(f"missing: {path.name} ({law['law']})", file=sys.stderr)
-            continue
+            raise SystemExit(f"missing: {path.name} ({law['law']})")
         found = parse(path.read_text(encoding="utf-8"))
-        if not found:
-            raise SystemExit(f"no articles found in {path.name}")
+        if len(found) != law["count"]:
+            raise SystemExit(f"unexpected article count in {path.name}: {len(found)}")
         notes = law.get("explanations", {})
         used: set[str] = set()
-        for a in found:
+        for article_id, a in enumerate(found, law["firstId"]):
+            label = (law["law"], a["article"])
+            if label in labels or article_id in ids or not a["lines"]:
+                raise SystemExit(f"duplicate ID, duplicate article or empty body: {article_id} {label}")
+            labels.add(label)
+            ids.add(article_id)
             heads = a["heads"]
             chapter_key = heads[0][0] if heads else None
             section_key = " / ".join(h[0] for h in heads) if len(heads) > 1 else None
             used.update(k for k in (chapter_key, section_key) if k)
             articles.append({
-                "id": len(articles) + 1,
+                **versions.pop(str(article_id), {}),
+                "id": article_id,
                 "law": law["law"],
                 "lawTitle": law["lawTitle"],
                 "source": law["source"],
@@ -84,7 +92,13 @@ def build() -> list[dict]:
         missing = sorted(used - notes.keys())
         if missing:
             print(f"{law['law']}: no explanation for {missing}", file=sys.stderr)
-    return articles
+    if versions:
+        raise SystemExit(f"unknown article IDs in version notes: {list(versions)}")
+    # Article IDs are persistent bookmarks and FAQ references, independent of display order.
+    laws = list(dict.fromkeys(a["law"] for a in articles))
+    return sorted(articles, key=lambda a: (
+        laws.index(a["law"]), int(a["article"].split()[1]), len(a["article"].split())
+    ))
 
 
 def main() -> None:

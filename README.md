@@ -2,12 +2,41 @@
 
 Flutter app (Android, iOS, web) that answers questions about starting a business in
 Tunisia, from the official texts, and shows which articles each answer used. The
-server finds the 3 closest articles (meaning: text 0.45, chapter explanation 0.20,
-section explanation 0; keyword match 0.35; tuned on 500 test questions with `tool/tune_weights.py`) and the model writes the answer from them. Arabic, right
-to left.
+server checks whether the request concerns Tunisian business law, retrieves
+candidates (the 5 closest articles and their neighbours), and filters them before
+asking the model for a cited answer in Arabic. Unrelated requests and requests with no
+supporting articles return local responses with no source cards. See
+[retrieval evaluation](docs/retrieval-evaluation.md) for scoring weights, measured
+accuracy and the optional provider configuration.
+
+## How the articles are found
+
+- **Score.** Meaning plus keyword match, with weights for each embedding model
+  (`scoring_profile` in `server/app/retrieval.py`). Cited articles and definitions come
+  first; repealed articles appear only when cited.
+- **Neighbours.** The chat sends the 5 best articles, then the articles just before and
+  after the strongest ones in the same law, chapter and section, up to 10 articles and
+  7,000 characters of text. The evidence filter (`server/app/relevance.py`) then drops the
+  weak ones, and only the articles the answer cites are shown as sources.
+- **Follow-ups.** A short dependent question ("وما هو الأجل؟") carries the previous one.
+  Other questions that name no article are also searched with the previous one, which
+  counts for half in a short question (7 words or fewer) and for a fifth in a longer
+  one, so "and for an SARL?" keeps its topic.
+- **Long texts.** For remote models such as Gemini, long texts are also cut into parts of
+  about 600 characters. An article's score is half its whole text, half its best part. The
+  local indexes in `server/cache/` use whole texts. The model and the app always get
+  whole articles.
+
+`POST /api/search` returns only the closest articles, without neighbours or follow-ups.
+
+`python tool/score_search.py --embedder local` (or `hash`) scores what the chat sends on
+`data/eval/`; the `tune-weights` workflow runs it. For Gemini, put the key in
+`server/.env` and run it with `--embedder gemini --fetch`: each text is sent once and
+saved in `data/eval/cache/`. When the daily limit stops it, run it again the next day.
 
 ## Where an answer comes from
 
+Source cards are limited to citations recognized in the final streamed answer.
 Each answer underlines the articles it cites. Tapping an underlined article, or
 its card under the answer, opens a sheet with the passage the answer drew on,
 picked out inside the article's full text, and a button to open the article. The
@@ -15,30 +44,36 @@ model is asked to quote that passage word for word in «»; when it doesn't, the
 app picks the sentence of the article that shares most words with the answer
 (`lib/features/chat/domain/citations.dart`).
 
-## The texts (221 articles)
+## The texts (689 articles)
 
 | Text | Articles | Official source |
 |---|---|---|
-| Investment law, law 71 of 2016 (قانون الاستثمار) | 36 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
+| Investment law, law 71 of 2016 (قانون الاستثمار) | 38 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/loi2016_71_ar.pdf) |
 | Startups law, law 20 of 2018 (قانون المؤسسات الناشئة) | 20 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Loi2018_20%20start%20up%20Arabe.pdf) |
-| Commercial companies code, books 1 to 3: common rules, partnerships, SARL and SUARL (مجلة الشركات التجارية), amended up to law 47 of 2019 | 165 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| Commercial companies code, books 1 to 5 (مجلة الشركات التجارية), amended up to law 47 of 2019 | 492 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
+| National business register, law 52 of 2018 | 64 | legislation-securite.tn |
+| Auto-entrepreneur, decree-law 33 of 2020 and additions | 16 | emploi.gov.tn and finances.gov.tn |
+| Licensing, decree 417 of 2018 | 12 | culture.gov.tn |
+| Licensing amendment, decree 317 of 2022 | 9 | culture.gov.tn |
+| Investment climate, law 47 of 2019 | 38 | jurisitetunisie.com |
 
-cmf.tn (Conseil du Marché Financier) republishes the Official Journal texts. Each
-article in the app carries its law, the official title and the link above. The short
-chapter and section explanations are written for the app and say so on screen.
+These are historical snapshots. The investment law includes additions 15 bis
+and 22 bis from separate sources. Later amendments are incomplete. The licensing annexes ([2018](data/references/licences-2018.pdf) and
+[2022](data/references/licences-2022.pdf)) and the [Commercial Code](data/references/commerce-2019.pdf)
+are available as reference PDFs. Tables and the Commercial Code are excluded
+from automatic answers. Article notes flag selected changes and repeals.
+Article 8 bis of the auto-entrepreneur decree applies to payments from 1 January 2027. New transcriptions
+marked `checked: false` still need manual verification against the JORT.
 
-Not in the data yet, because legislation.tn could not be reached when it was built:
-the business register law (52 of 2018), the self-employed decree-law (33 of 2020),
-the licensed activities decree (417 of 2018) and the Commercial Code. See
-`data/sources/manifest.json` (`notFound`).
-
-To rebuild: download the PDFs into a folder, then
-`python tool/extract_sources.py <folder>` and `python tool/build_laws.py`.
+Run `python tool/build_laws.py` and `python tool/build_glossary.py` from the
+repository root. Source URLs and stable ID ranges are in
+`data/sources/manifest.json`. Only the first three files are regenerated
+by `tool/extract_sources.py`.
 
 - `app/`: the Flutter app. Chat, browse and search the articles offline, bookmarks.
 - `server/`: small Flask server. It finds the closest articles and asks the language
   model. The API key, model and prompt live only here, never in the app.
-- `data/laws.json`: the 221 articles (built by `tool/build_laws.py` from `data/sources/`).
+- `data/laws.json`: the 689 articles (built by `tool/build_laws.py` from `data/sources/`).
 - `docs/plan.md`: the plan. `docs/test-reports/`: test reports and screenshots.
 - `.claude/agents/`: prompt-engineer, flutter-engineer and tester-engineer.
 
@@ -58,8 +93,7 @@ Type `#offline`, `#error` or `#ratelimit` in the chat to see the error screens.
 cd server
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-export OPENROUTER_API_KEY=...   # set keys in your shell or host, never in a file in git
-export GROQ_API_KEY=...         # optional extra free providers, see below
+cp .env.example .env            # then put your keys in .env, see below
 python run.py                   # http://localhost:3000
 
 cd app
@@ -68,51 +102,96 @@ flutter run --dart-define=API_MODE=live --dart-define=API_BASE_URL=http://10.0.2
 
 `FAKE_LLM=1 FAKE_EMBED=1 python run.py` runs the server with no key and no model download.
 
-### Free AI providers and fallback
+### Keys
+
+`run.py` loads `server/.env`, whatever folder you start it from. Git ignores that
+file; only `server/.env.example`, with empty values, is in the repo. A variable already
+set in the shell or on the host wins over the file, and the file can be missing. Never
+put a key anywhere else in the repo.
+
+### AI providers and fallback
 
 The server tries free providers in order and moves to the next one on a timeout,
 a server error, a rate limit or a broken answer. The question and the history go
 to the next provider unchanged. If an answer breaks halfway, the server sends a
-`reset` event and the app replaces the partial text with the new answer. If every
+`reset` event and the app replaces the partial text with the new answer. An answer cut
+by the length limit counts as broken: the next model answers instead. If every
 provider fails, the app keeps the question and shows a retry button. Questions are
 never written to the logs.
 
 Set at least one key. Each provider is used only when its key is set. The server
-tries the biggest models first and goes down to 7B parameters at least (sizes are
+tries the biggest free models first and goes down to 7B parameters at least (sizes are
 total parameters):
 
 | # | Model | Size | Provider (key) |
 |---|---|---|---|
-| 1 | Kimi K2 | 1T | Groq (`GROQ_API_KEY`) |
-| 2 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
-| 3 | Nemotron 3 Ultra | 550B | OpenRouter |
-| 4 | Llama 4 Maverick | 400B | Groq |
-| 5 | Qwen 3 235B | 235B | Cerebras (`CEREBRAS_API_KEY`) |
-| 6-8 | gpt-oss-120b | 117B | OpenRouter, Groq, Cerebras |
-| 9-10 | Llama 3.3 70B | 70B | Groq, Cerebras |
-| 11-12 | Gemini Flash, Flash-Lite | not published | Google (`GEMINI_API_KEY`) |
-| 13 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
-| 14 | Allam 2 (Arabic) | 7B | Groq |
+| 1 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
+| 2 | Nemotron 3 Ultra | 550B | OpenRouter |
+| 3-4 | gpt-oss-120b | 117B | Groq (`GROQ_API_KEY`), Cerebras (`CEREBRAS_API_KEY`) |
+| 5-6 | Gemini Flash, Flash-Lite | not published | Google (`GEMINI_API_KEY`) |
+| 7 | Gemma 4 31B | 31B | OpenRouter |
+| 8-9 | Qwen 3.8 27B | 27B | Groq, Cerebras |
+| 10 | Gemma 4 26B | 26B | OpenRouter |
+| 11 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
+| 12 | Allam 2 (Arabic) | 7B | Groq |
+| 13 | gpt-oss-120b | 117B | **Paid:** Hugging Face (`HF_TOKEN`) |
+| 14 | Muse Spark 1.3 | not published | **Paid:** Meta (`META_API_KEY`) |
+| 15 | Grok 4.3 | not published | **Paid:** xAI (`XAI_API_KEY`) |
+
+**Paid providers.** Hugging Face, Meta and xAI cost money once the account has billing
+or credits; without them they refuse the question and the server moves on. They are
+used only when every free model has failed or is resting, always in this order, whatever
+`LLM_ORDER` says. If the free models are only busy, a free one is shared. To switch a
+paid provider off, leave its key empty.
+
+- The Hugging Face token needs the permission "Make calls to Inference Providers".
+- Groq and xAI's Grok are two different companies: a Groq key starts with `gsk_`, an
+  xAI key with `xai-`.
+
+**Groq's limits.** The free tier allows 100 requests a day and 8,000 tokens a minute for
+`openai/gpt-oss-120b`, so 1 or 2 questions a minute. After that Groq refuses and the next
+model answers.
+
+**Answer length.** `LLM_MAX_TOKENS` (default 3000) is the longest answer a model may
+write. A lower value uses less of Groq's limit but cuts more answers.
 
 `LLM_MIN_PARAMS_B=30` raises the minimum size. `LLM_PROVIDERS=groq,openrouter`
-limits the providers, and `LLM_ORDER=providers` uses that order instead of size.
+limits the providers, and `LLM_ORDER=providers` uses that order instead of size
+(the paid ones still come last).
 
 When several questions arrive at the same time, each one goes to a different model:
-the first to the biggest free model, the next to the next biggest, and so on. A model
+the first to the biggest available model, the next to the next biggest, and so on. A model
 answers one question at a time (`LLM_MAX_PER_MODEL=2` allows more). If every model is
-busy, the least busy one takes the question. A model that is rate-limited or broken is
-skipped for a while, and a failure still falls back to the next free model.
+busy, the least busy free one takes the question. A model that is rate-limited or broken is
+skipped for a while, and a failure still falls back to the next available model.
 `GET /api/health` shows how many answers each model is streaming (`llm_in_flight`).
 
 Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
 Gemini's and Mistral's free tiers may use prompts to improve their models.
 
-Search uses the local multilingual model first (free, offline). If it can't load or
-fails, it falls back to Gemini `gemini-embedding-001` (with `GEMINI_API_KEY`), then
+Search uses Gemini `gemini-embedding-001` first (with `GEMINI_API_KEY`). While its index
+is being built, or if it fails, reaches its limit or takes more than 4 seconds, the
+local multilingual model (free, offline) answers; without the key it is the first. Then come
 OpenRouter's free Nemotron embed model, then an offline 3-gram index, so search
 always answers. Each model keeps its own cached article vectors, and a question is
 only compared with vectors made by the same model. `EMBED_PROVIDERS=local,gemini,hash`
-changes the order. `GET /api/health` lists the providers in use (never the keys).
+changes the order. With Gemini first, set `PRELOAD_LOCAL=1` so the local model is ready to step in at once; otherwise the first question that needs it waits for it to load. With Gemini first, questions go to Google, together with the previous
+question for follow-ups; `EMBED_PROVIDERS=local,hash` keeps the search on the server. `GET /api/health` lists the providers in use (never the keys).
+
+Gemini's free tier embeds at most 100 texts a minute and 1,000 a day (a question is 1
+text, a follow-up 2, the index about 1,020), so the server builds a remote
+index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
+retries included): longer when the daily limit stops it. Questions share the 100 a minute; past it, the
+next backend answers. Until it is ready, search uses the next backend. Received vectors
+are saved in `server/cache/` after each batch: a restart or the daily limit doesn't lose
+them, the build resumes with the next question after a pause, and when laws are added only
+their texts are sent. More than about 1,000 texts take several days on the free tier.
+
+After updating the corpus, run `python tool/build_index.py` from the repository
+root to build and verify the local multilingual and offline indexes. Use
+`--offline-only` to skip the model download. Copy the printed cache files together
+with the matching `data/laws.json` when deploying. Changing the corpus or the
+embedding model creates a different cache key.
 
 ## Tests
 

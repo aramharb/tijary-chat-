@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_chatbot/core/result.dart';
@@ -42,6 +43,13 @@ void main() {
       TextDelta,
       DoneEvent,
     ]);
+  });
+
+  test('reads the Uint8List stream that Dio sends', () async {
+    final body = Stream<Uint8List>.value(
+      utf8.encode('data: {"type":"done"}\n\n'),
+    );
+    expect(await parseSse(body).toList(), [isA<DoneEvent>()]);
   });
 
   test('maps error codes to typed failures', () {

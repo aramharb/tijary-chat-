@@ -19,3 +19,24 @@ def cfg(tmp_path):
 @pytest.fixture
 def client(cfg):
     return create_app(cfg).test_client()
+
+
+class CiteAll:
+    """An AI that cites every article it receives, so the sources of the answer
+    are the articles the server sent."""
+
+    label = "cite-all"
+
+    def __init__(self):
+        self.prompts = []
+
+    def stream(self, messages):
+        self.prompts.append(messages[-1]["content"])
+        for line in self.prompts[-1].splitlines():
+            if line.startswith("صيغة الاستشهاد: "):
+                yield line.removeprefix("صيغة الاستشهاد: ") + "\n"
+
+
+@pytest.fixture
+def citing_client(cfg):
+    return create_app(cfg, llm=CiteAll()).test_client()
