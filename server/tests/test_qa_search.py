@@ -306,7 +306,7 @@ def test_the_end_of_long_articles_finds_them_as_the_server_searches(articles):
     print(f"QA end of long articles in the top 5: whole {whole}, in parts {parts} of {[old, len(long) - old]}")
     for hits in (whole, parts):
         assert hits[0] >= 0.95 * old and hits[1] >= 0.40 * (len(long) - old)
-    assert parts[0] >= whole[0] and parts[1] >= whole[1]
+    assert parts[0] >= whole[0] and parts[1] > whole[1]  # the best part counts, not only the whole text
 
 
 @pytest.mark.parametrize("name,value", [("PART_CHARS", 300), ("SPLIT_FIELDS", ())])

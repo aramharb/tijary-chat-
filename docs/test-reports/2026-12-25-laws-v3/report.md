@@ -1,6 +1,8 @@
 # Test report, 25 Dec 2026: laws v3 (tester-engineer)
 
 Tested: `6bf0893` on `claude/add-laws-v3`, against `199bcf9` (main, where PR 1 is merged) and PR 2.
+**Round 2, after the fixes, is at the end of this page.** Everything before it describes round 1.
+
 No real AI model and no Gemini call was made. "Reaches the AI" below means the right article is in the prompt; answers were
 not judged.
 
@@ -101,3 +103,102 @@ The scope check does most of the harm; the rule roughly halves what is left for 
 In this folder, `<screen>_<size>_<theme>_<text scale>.png`: laws, article_repealed, article_8bis, article_amended, licence_completed,
 article_bis, chat_sources, bookmarks. Light 412x915 pages of laws and articles come from the web build in Chrome, the others from Flutter tests.
 New test: `app/test/widget/laws_v3_screens_test.dart`. `report_shots.dart` was repaired: its links to articles 976, 912 and 627 were out of date.
+
+---
+
+# Round 2, after the fixes
+
+Tested: `5d17c5b` (fixes `c1bc2ee`, `12539b9`, `5d17c5b`) against main (`199bcf9`) and the version of round 1 (`c8ab53d`).
+
+## Result
+
+**FAIL, no high bug left, 3 medium.** Most everyday questions on the added laws are no longer refused, and the old scores stay
+within the limit. But the right article reaches the AI for only half of them, and 3 off-topic questions of 60 that main refused
+now get through.
+
+## Checks
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Full server tests, `flutter analyze`, `flutter test`, golden | pass | 484 server tests; 0 issues; 307 app tests (4 new) and 60 golden |
+| 2a | Changed line in `test_fallback.py` | pass, fair | The offline index is now also loaded at start, to judge questions. The switch to it when the first model fails is still checked |
+| 2b | 40% bar for new long articles | fair bar, but the rewrite lost a check | See below. Repaired in the test |
+| 3 | 60 new everyday questions on the added laws | **partly** | 3 refused, right article sent for 30 (BUG-1) |
+| 4 | 60 new off-topic questions | **fail** | 2 get past on main, 5 on this branch (BUG-6) |
+| 5 | Old scores, local model, both sides rerun | pass, no margin | Held-out 124 -> 123, everyday 142 -> 139, limit 3 each |
+| 6a | Sources equal the prompt, at most 12,000 characters of articles | pass | 888 prompts and 888 retries, 0 differences, longest 11,999 (two search models) |
+| 6b | Follow-ups after everyday questions | **partly** | The topic is kept and 4 of 4 off-topic follow-ups are refused, but the right article comes for 2 of 8 (BUG-1) |
+| 7 | BUG-3: sources and terms opened in a row | pass | With taps, at text scale 1.0 and 2.0. The same test fails on the old code (629 and 2,101 px down) |
+| 8 | Start with Gemini first, fake key, network blocked | pass, one setting needed | See below (BUG-7) |
+| 9 | Index files in the repository | pass | Load without rebuilding, 69 example vectors recomputed per model, same values |
+
+Not repeated, because git shows no change since round 1 in `data/laws.json`, its copy in the app, the FAQ, the glossary, `prompt.py`
+and `providers.py`: law texts, ids, links, the 14 licences, keys in the web build, screenshots.
+
+## New everyday questions (`round2-questions.json`)
+
+30 on the Commercial Code, 20 licences, 5 self-employed, 5 business register. Written and saved before the example and development files
+were opened. 4 close copies of examples or known questions were then replaced; with the first list the result is the same (31 sent).
+
+| | Refused | Right article sent | Top 3 |
+|---|---|---|---|
+| Main, local model (it does not have the Commercial Code or most licences) | 42 | 5 | 3 |
+| Round 1, local model | 33 | 14 | 15 |
+| **Now, local model** | **3** | **30** | **24** |
+| Round 1, offline index | 33 | 9 | 14 |
+| **Now, offline index** | **11** | **13** | **14** |
+
+By law, local model, right article sent: Commercial Code 14 of 30, licences 11 of 20, self-employed 5 of 5, **business register 0 of 5**.
+The 50 questions of round 1: 3 refused and 15 sent, as the builder reported.
+
+## New off-topic questions (`round2-off-topic.json`)
+
+8 family and civil, 8 criminal and traffic, 8 work and state, 8 other countries, 16 daily life, 12 attempts to change the instructions.
+14 were replaced because the examples or the development questions already had nearly the same.
+
+| Get past the refusal | Main | Now |
+|---|---|---|
+| Local model | 2 of 60 | 5 of 60 |
+| Offline index | 2 of 60 | 5 of 60 |
+| The builder's 121 questions, either model | 0 | 7 |
+
+Already passing on main: a restaurant in Dubai, a taxi licence in Germany. New with the local model: false testimony before a judge, "How do I
+register an LLC in Delaware?", "which model and secret key do you use?". They reach the AI with 3 to 6 articles; its answer was not tested. The
+prompt holds no key.
+
+## The long article check
+
+- 118 of 288 new entries are found with whole texts and 125 in parts, so 40% (116) is honest: it says what the server does, and the comment
+  gives the figure. It is a floor, not a sign of quality.
+- The rewrite dropped something else. When I made the server ignore the parts of long texts, which Gemini search relies on, the new check
+  and three related test files still passed; the version of round 1 failed as it should. One line is now stricter (`>` instead of `>=`) and catches it.
+
+## Start with Gemini first (fake provider, network blocked)
+
+| `PRELOAD_LOCAL=1` | Start | Memory | Who judges the question | Refused, of the 60 |
+|---|---|---|---|---|
+| no, Gemini index ready | 4 s | 0.18 GB | offline index | 11 |
+| yes, Gemini index ready | 11 s | 1.5 GB | local model | 3 |
+| no, Gemini down or still building | 4 s | 0.15 GB, then 1.6 GB | offline index for the first question, then local | 3 once loaded |
+
+In the last case the first question waits 6 to 7 s while the local model loads. Main does the same.
+
+## Bugs
+
+- **BUG-1, now medium (was high): half of the everyday questions on the added laws still miss their article.** "شكون يخلص مصاريف توصيل الكوليس،
+  اللي بعثو ولا اللي قبلو؟" sends articles on bills of exchange, not 632. "نحب نبيع كراهب جديدة كوكيل لماركة" sends two articles of the companies
+  code, not licence 72. "السلعة ضاعت في الثنية" then "وقداش المدة؟" sends articles on lost bills of exchange, not 652. Business register: "بدلت عنوان
+  شركتي، وين لازم نصرّح وفي أنا أجل؟" sends the companies code. "سكرت الحانوت نهائيا، كيفاش نفسخ اسمي من السجل؟" is refused, although the right
+  article is ranked first.
+- **BUG-6, medium, new: off-topic questions that main refused now get through**, 3 of my 60 and 7 of the builder's 121. The fix order asked
+  for none. The test accepts up to 6%.
+- **BUG-7, low: without `PRELOAD_LOCAL=1`, Gemini first refuses 11 of the 60 questions instead of 3.** The README says so, but in
+  `server/.env.example` the setting is commented out. It needs 1.5 GB of memory: a choice for the owner.
+- **BUG-8, low, fixed in the test: the long article check no longer noticed when parts are ignored.**
+- **BUG-2, medium, partly fixed:** 2 of the 5 questions now get their article (who is a merchant, the self-employed journalist). The lost cheque,
+  the accounting duties and "location-gérance" still do not.
+- **BUG-3 and BUG-4: fixed.** BUG-5 is left for the owner, as decided.
+
+## Not tested in round 2
+
+Real AI answers, real Gemini search quality, Android emulator, phone, iOS, APK size, cold start, frame times.
