@@ -1,8 +1,10 @@
 """Weighted cosine retrieval over three fields of each article.
 
 Each backend uses its own cosine weights and BM25 settings (scoring_profile). The
-fields stored in the cache stay the same when the ranking profile changes. After the
-scores, _order() puts cited articles and definitions first and hides repealed ones.
+fields stored in the cache stay the same when the ranking profile changes. The two
+large texts, the Commercial Code and the licences, rank lower when the question is not
+about them (_Subjects). After the scores, _order() puts cited articles and definitions
+first and leaves out repealed ones.
 
 For the remote models, long texts are also cut into parts of about 600 characters for
 the meaning search only (split_text); an article's text score is half its whole text, half its best
@@ -32,6 +34,7 @@ import os
 import re
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 
@@ -39,7 +42,9 @@ import numpy as np
 
 from .config import EMBEDDING_MODEL
 from .embedder import EmbedError, Embedder, HashEmbedder, OverBudget, TextBudget
-from .keyword import KeywordIndex, fold
+from .glossary import expand
+from .keyword import KeywordIndex, fold, tokens
+from .relevance import COMMERCIAL_CODE, LICENCES
 
 log = logging.getLogger("legal_chatbot.retrieval")
 
@@ -66,6 +71,54 @@ EMBED_LIMIT_PER_MINUTE = 100  # texts, index and questions together (Gemini's fr
 QUESTION_RESERVE = 10  # texts a minute that index building leaves for questions
 INDEX_RETRY_WAIT_S = 60.0
 INDEX_MAX_FAILURES = 5  # in a row, then rest and resume at a later question
+
+
+# Taken off the score of a Commercial Code article or a licence when the question is
+# about neither. Chosen on the train questions of data/eval/questions.json.
+OFF_SUBJECT = 0.2
+COMMERCIAL_LAW = "المجلة التجارية"
+LICENCE_LABEL = "النشاط عدد"  # articles of the annexes of decree 2018-417
+# Words that say a licence is for doing something, not what it is about.
+_LICENCE_FORM = frozenset(tokens(
+    "ترخيص تراخيص رخصة رخص الموافقة المسبقة النهائية المبدئية مسبق إسناد شهادة بطاقة قرار مصادقة نشاط أنشطة "
+    "ممارسة تعاطي إحداث فتح استغلال إنجاز إنشاء بعث تكوين القيام متعلقة"
+))
+
+
+class _Subjects:
+    """Which articles a question cannot be about: the Commercial Code when it names
+    none of its subjects, and a licence when it neither asks about licences nor uses a
+    word of that licence's title that is rare in the other laws ("صيدلية")."""
+
+    RARE = 0.02  # share of the other articles that use the word
+
+    def __init__(self, articles: list[dict]):
+        self.size = len(articles)
+        self.code = np.array([a.get("law") == COMMERCIAL_LAW for a in articles], dtype=bool)
+        self.licence = np.array([(a.get("article") or "").startswith(LICENCE_LABEL) for a in articles], dtype=bool)
+        self.added = self.code | self.licence
+        self.others = np.flatnonzero(~self.added)
+        uses = Counter(t for i in self.others for t in set(tokens(articles[i].get("text") or "")))
+        self.by_word: dict[str, list[int]] = {}
+        for i in np.flatnonzero(self.licence):
+            title = set(tokens(articles[i]["text"].split("\n")[0])) - _LICENCE_FORM
+            for word in title:
+                if uses[word] <= self.RARE * len(self.others):
+                    self.by_word.setdefault(word, []).append(int(i))
+
+    def off(self, query: str) -> np.ndarray:
+        """True for each article the question is not about."""
+        out = np.zeros(self.size, dtype=bool)
+        if not self.added.any():
+            return out
+        text = fold(query)
+        if not COMMERCIAL_CODE.search(text):
+            out |= self.code
+        if not LICENCES.search(text):
+            out |= self.licence
+            named = [i for t in set(tokens(expand(query))) for i in self.by_word.get(t, ())]
+            out[named] = False
+        return out
 
 
 def scoring_profile(model: str):
@@ -222,12 +275,16 @@ class Retriever:
             fold(f"{a['article']} من {a['law']}"): i
             for i, a in enumerate(articles) if a.get("law") and a.get("article")
         }
+        # A licence label is found in one text only, so it is a citation without the law's name.
+        self.citations.update(
+            (fold(a["article"]), i) for i, a in enumerate(articles) if (a.get("article") or "").startswith(LICENCE_LABEL)
+        )
         self.definitions = {}
         self.exact_text = {}
         self.leads = []
         self.repealed = set()
         for i, article in enumerate(articles):
-            if (article.get("versionNote") or "").startswith("ملغى "):
+            if article.get("repealedBy"):
                 self.repealed.add(i)
             body = fold(article.get("text") or "")
             if body.strip():
@@ -251,11 +308,16 @@ class Retriever:
         limit = max(EMBED_LIMIT_PER_MINUTE, texts_per_minute)
         index_limit = min(texts_per_minute, limit - QUESTION_RESERVE)
         self._backends = [_Backend(e, TextBudget(limit, clock, sleep, index_limit), articles, split) for e in embedders]
-        self.keywords = {}
+        self.subjects = _Subjects(articles)
+        self.keywords = {}  # word statistics of every article
+        self.other_keywords = {}  # and without the Commercial Code and the licences
         for b in self._backends:
             key = tuple(sorted(b.keyword_options.items()))
             if key not in self.keywords:
                 self.keywords[key] = KeywordIndex(articles, **b.keyword_options)
+                self.other_keywords[key] = KeywordIndex(
+                    [articles[i] for i in self.subjects.others], **b.keyword_options
+                ) if self.subjects.added.any() else None
         self.last_backend: str | None = None
         if warm:
             # Build the first backend that works now, so the first question is fast.
@@ -482,9 +544,9 @@ class Retriever:
         # An explicit citation takes precedence over semantic similarity.
         question = fold(query)
         order = np.argsort(-scores, kind="stable").tolist()
-        cited = {i for label, i in self.citations.items() if label in question}
-        # Keep archived provisions accessible by citation, out of general answers.
-        order = [i for i in order if i not in self.repealed or i in cited]
+        cited = {i for label, i in self.citations.items() if label in question} - self.repealed
+        # Repealed articles stay readable in the app but never support an answer.
+        order = [i for i in order if i not in self.repealed]
         if cited:
             order.sort(key=lambda i: i not in cited)
         else:
@@ -522,12 +584,23 @@ class Retriever:
             for (name, _), weight in zip(FIELDS, b.weights):
                 if weight:
                     scores += weight * text_score(q @ matrices[name].T, b.starts[name])
+            off = np.stack([self.subjects.off(query) for query in queries])
             if b.weights[-1]:
-                keywords = self.keywords[tuple(sorted(b.keyword_options.items()))]
-                scores += b.weights[-1] * np.stack([keywords.scores(query) for query in queries])
+                scores += b.weights[-1] * np.stack([self._keyword_scores(b, query) for query in queries])
+            scores -= OFF_SUBJECT * off
             self.last_backend = b.embedder.name
             return scores
         raise RuntimeError("no embedder could answer") from last_error
+
+    def _keyword_scores(self, b: _Backend, query: str) -> np.ndarray:
+        """BM25 of every article. The other laws keep their own word statistics, as
+        before the Commercial Code and the licences were added: a word that is rare in
+        them may be common in the licences, which would hide the article that uses it."""
+        key = tuple(sorted(b.keyword_options.items()))
+        scores = self.keywords[key].scores(query)
+        if self.other_keywords[key] is not None:
+            scores[self.subjects.others] = self.other_keywords[key].scores(query)
+        return scores
 
     def _subject_matches(self, question: str) -> set[int]:
         """Prefer the provision defining the subject for narrow definition questions."""

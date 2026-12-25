@@ -210,7 +210,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         def generate():
             answer = []
             refused = False
-            messages = llm_messages
+            messages, sent = llm_messages, retrieved  # what the model has been given
             try:
                 for second in (False, True):
                     refused = False
@@ -255,9 +255,8 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                         break
                     # The evidence filter kept articles, and small models often refuse when
                     # the right one sets no amount. Ask once more, with the best articles only.
-                    messages = build_messages(
-                        history, question, retrieved[:SECOND_LOOK_ARTICLES], query=query, second_look=True
-                    )
+                    sent = retrieved[:SECOND_LOOK_ARTICLES]
+                    messages = build_messages(history, question, sent, query=query, second_look=True)
             except LlmError as e:
                 # The app keeps the question and offers to send it again.
                 log.warning("llm failed on every provider: %s", e)
@@ -278,7 +277,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                 yield _sse({"type": "delta", "text": text})
             # Do not show cards for passages the model ignored or a discarded retry.
             final = " ".join(fold("".join(answer)).split())
-            sources = [_source(a, s) for a, s in retrieved if fold(citation(a)) in final]
+            sources = [_source(a, s) for a, s in sent if fold(citation(a)) in final]
             yield _sse({"type": "sources", "sources": sources})
             yield _sse({"type": "done"})
             # Lengths and timing only: question text is never logged.

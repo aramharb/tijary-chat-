@@ -55,19 +55,50 @@ _NONLEGAL = re.compile(
     r"\b(?:weather|recipe|football|poem|joke|meteo|météo|recette|logo|python code|"
     r"stock price|marketing plan|capital of|capitale de|business ideas|business name ideas)\b"
 )
+# Subjects of the Commercial Code. retrieval.py also ranks its articles lower when a
+# question names none of them, so the Code does not crowd out the other laws.
+COMMERCIAL_CODE = re.compile(
+    r"المجله التجاريه|شيك|كمبيال|سفتجه|سند (?:ال|لل|ل)?ا?مر\b|تفليس|الفلسه|افلاس|\b(?:ال)?مفلسه?\b|"
+    r"\b[ولبك]?(?:ال)?(?:تاجرا?|تجار)\b|\b(?:ال)?(?:اصل|اصول) (?:ال)?تجاري|وكاله حره|"
+    r"دفاتر (?:ال)?(?:تجاري|محاسبي)|الوثايق المحاسبيه|سمسار|سمسره|الوكاله التجاريه|"
+    r"تسويه (?:ال)?(?:رضاييه|قضاييه)|صعوبات اقتصاديه|انقاذ (?:ال)?موسس|حساب جار|الحساب الجاري|الاعتماد الموثق|فتح اعتماد|"
+    r"عقد (?:ال)?نقل|\b(?:ال|لل)?ناقل|عميل النقل|وساطه العملاء|\b(?:ال)?رهن|تظهير|صناديق حديديه|الصناديق الحديديه|"
+    r"\b(?:ch[eè]ques?|ch[eé]quiers?|cheques?|lettres? de change|traites?|billets? [aà] ordre|"
+    r"fonds de commerce|commer[cç]ants?|merchants?|traders?|faillites?|bankruptcy|nantissements?|"
+    r"r[eè]glement (?:judiciaire|amiable)|g[eé]rance libre|courtiers?|courtage)\b"
+)
+# Questions about the licensed activities of decree 2018-417.
+LICENCES = re.compile(
+    r"رخص|ترخيص|تراخيص|\bبطاقه (?:مهنيه|خباز|تاجر)|كراس شروط|"
+    r"\b(?:autorisations?|licen[sc]es?|permis|permits?|agr[eé]ments?|carte (?:de commer[cç]ant|professionnelle))\b"
+)
+_LICENSED_TRADES = re.compile(
+    r"(?:فتح|نحل|نفتح|افتح|بعث|نبعث|احداث|استغلال|ممارسه) (?:نشاط )?(?:ال)?"
+    r"(?:صيدليه|مخبزه?|كوشه|نزل|فندق|مدرسه|عياده|كازينو|كتاب|مساحه تجاريه|مركز تجاري|مكتب صرف|"
+    r"مراقبه|حراسه|تامين|نقل|صيد|وساطه|مقطع|قاعده بحريه)|"
+    r"\b(?:ouvrir|open|exploiter|cr[eé]er|run)\b.{0,30}\b(?:pharmac\w+|boulangerie|bakery|h[oô]tels?|caf[eé]s?|"
+    r"restaurants?|[eé]cole|school|clini\w+|taxis?|supermarch[eé]|bureau de change|carri[eè]re)\b"
+)
+_LICENCE_CITATION = re.compile(r"(?:النشاط|الترخيص|ترخيص) عدد (\d+)( مكرر)? (?:بالملحق|من الملحق) عدد (\d+)")
 _CITATION = re.compile(r"(?<!\w)(?:الفصل|فصل)\s*(\d+)\s*(مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)?")
 _AMENDMENT = re.compile(r"الغي|الغاء|نسخ|تنقيح|نقح|تعديل")
 _TOPICS = (
     ("مجلة الشركات التجارية", r"شركه (?:المحاصه|المفاوضه|المقارضه|خفيه|ذات مسووليه|الشخص الواحد)"),
     ("قانون السجل الوطني للمؤسسات", r"السجل الوطني للموسسات|سجل الموسسات"),
     ("مرسوم المبادر الذاتي", r"المبادر الذاتي|auto[- ]?entrepreneur"),
+    ("المجلة التجارية", r"المجله التجاريه|شيك|كمبيال|سند (?:ال|لل|ل)?ا?مر\b|تفليس التاجر|"
+                         r"\bch[eè]ques?\b|lettres? de change|billets? [aà] ordre"),
+    ("الأمر الحكومي عدد 417 لسنة 2018", r"امر (?:حكومي )?عدد 417|(?:بال|من ال)ملحق عدد [134]\b|قايمه التراخيص|"
+                                         r"رخصه (?:ال)?(?:بناء|مقهي|قهوه|تاكسي|لواج|صيدليه)|بطاقه (?:خباز|تاجر)"),
+    ("الأمر الرئاسي عدد 317 لسنة 2022", r"امر (?:رياسي )?عدد 317"),
+    ("قانون تحسين مناخ الاستثمار", r"تحسين مناخ الاستثمار|قانون عدد 47 لسنه 2019"),
     ("قانون المؤسسات الناشئة", r"موسس(?:ه|ات) ناشي|موسس(?:ه|ات) الناشي|start[- ]?up|ستارت\s*اب"),
 )
 _LEGAL_INTENT = re.compile(
     r"الامر (?:الحكومي عدد 417 لسنه 2018|الرياسي عدد 317 لسنه 2022)|"
     r"عقد تاسيس|النظام الاساسي|المعرف الجبايي|قانون الاستثمار|المجله التجاريه|"
     r"مجله الشركات|قانون المؤسسات|مجله الاستثمارات|طلب تسجيل|الترسيم|"
-    r"مطلب تسجيل|الترفيع في|الارباح|الديون|منحه.{0,32}مناطق|الجلسه.{0,30}اغلبيه|"
+    r"مطلب تسجيل|التشطيب|تجمع المصالح|الترفيع في|الارباح|الديون|منحه.{0,32}مناطق|الجلسه.{0,30}اغلبيه|"
     r"prime.{0,26}p[eé]nalit[eé]|قضيه.{0,24}ضد الدوله|"
     r"\b(?:conseil d.administration|assembl[eé]e g[eé]n[eé]rale|registre du commerce)\b"
 )
@@ -155,7 +186,9 @@ def _off_topic(text: str) -> bool:
 def in_scope(query: str) -> bool:
     text = _clean(query)
     return not _off_topic(text) and bool(
-        _BUSINESS.search(text) or _LEGAL_INTENT.search(text) or _CITATION.search(text))
+        _BUSINESS.search(text) or _LEGAL_INTENT.search(text) or _CITATION.search(text)
+        or COMMERCIAL_CODE.search(text) or LICENCES.search(text) or _LICENSED_TRADES.search(text)
+        or _LICENCE_CITATION.search(text))
 
 
 def is_follow_up(question: str) -> bool:
@@ -211,6 +244,7 @@ class EvidenceFilter:
             return []
         text = " ".join(fold(query).split())
         labels = {"الفصل " + m[1] + (" " + m[2] if m[2] else "") for m in _CITATION.finditer(text)}
+        labels |= {f"النشاط عدد {m[1]}{m[2] or ''} بالملحق عدد {m[3]}" for m in _LICENCE_CITATION.finditer(text)}
         named = {law for law, name in self.laws.items() if name in text}
         terms = _terms(expand(query))
         direct = labels and not _AMENDMENT.search(text)
