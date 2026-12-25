@@ -4,9 +4,12 @@ import 'package:legal_chatbot/features/laws/domain/law_search.dart';
 import '../support/fixtures.dart';
 
 void main() {
-  test('search over all 689 articles takes under 100 ms', () {
+  test('search over all articles takes under 100 ms', () {
     final articles = loadArticles();
-    searchArticles(articles, query: 'warm up');
+    final prepare = Stopwatch()..start();
+    prepareSearch(articles);
+    // ignore: avoid_print
+    print('prepare, once at load: ${prepare.elapsedMilliseconds} ms');
     final watch = Stopwatch()..start();
     for (final q in [
       'الوكيل',

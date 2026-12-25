@@ -81,6 +81,44 @@ void main() {
     await shot(tester, '05_laws_search');
   });
 
+  testWidgets('added laws: filter, licence and "مكرر" article open offline', (
+    tester,
+  ) async {
+    await start(tester);
+    await tap(tester, 'nav.laws');
+    Finder scrollableOf(String key) => find
+        .descendant(of: find.byKey(Key(key)), matching: find.byType(Scrollable))
+        .first;
+    for (final (chip, count, id, query, name) in [
+      (5, 256, 1294, 'فتح مكاتب صرف', '10_licence'),
+      (8, 576, 912, 'الفصل 410 مكرر', '11_article_bis'),
+    ]) {
+      await tester.enterText(find.byKey(const Key('laws.search')), '');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(Key('laws.chapter.$chip')),
+        200,
+        scrollable: scrollableOf('laws.chapters'),
+      );
+      await tap(tester, 'laws.chapter.$chip');
+      final shown = tester.widget<Text>(find.byKey(const Key('laws.count')));
+      expect(shown.data, startsWith('$count '));
+      await tester.enterText(find.byKey(const Key('laws.search')), query);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(Key('laws.article.$id')),
+        300,
+        scrollable: scrollableOf('laws.list'),
+      );
+      await tap(tester, 'laws.article.$id');
+      expect(find.byKey(const Key('article.version')), findsOneWidget);
+      expect(find.byKey(const Key('article.lastChecked')), findsOneWidget);
+      await shot(tester, name);
+      await tester.tap(find.byType(BackButton).hitTestable());
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('glossary: find a term, open it and one of its articles', (
     tester,
   ) async {

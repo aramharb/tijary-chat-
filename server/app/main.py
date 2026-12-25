@@ -2,6 +2,7 @@
 import json
 import logging
 import time
+from collections.abc import Callable
 
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
@@ -13,7 +14,7 @@ from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference, is_refusal, may_become_refusal
 from .ratelimit import RateLimiter
-from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope
+from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope, ruled_out
 from .retrieval import Retriever
 
 log = logging.getLogger("legal_chatbot")
@@ -22,18 +23,26 @@ log = logging.getLogger("legal_chatbot")
 SECOND_LOOK_ARTICLES = 5
 
 
-def retrieval_question(question: str, history: list[dict]) -> str:
+def scope_check(retriever: Retriever) -> Callable[[str], bool]:
+    """Whether a question may be searched: it names a subject of the laws, or it is close
+    to the example questions they answer and nothing rules it out."""
+    return lambda question: in_scope(question) or (not ruled_out(question) and retriever.covers(question))
+
+
+def retrieval_question(question: str, history: list[dict], covers: Callable[[str], bool] = in_scope) -> str:
     """Carry the topic of the conversation into short dependent follow-ups only."""
-    topic = follow_up_topic(question, history)
+    topic = follow_up_topic(question, history, covers)
     return f"{question} {topic[:300]}" if topic else question
 
 
-def chat_search(question: str, history: list[dict]) -> tuple[str, str] | None:
+def chat_search(
+    question: str, history: list[dict], covers: Callable[[str], bool] = in_scope
+) -> tuple[str, str] | None:
     """What the chat searches: the query and the previous question. None if off topic."""
-    query = retrieval_question(question, history)
+    query = retrieval_question(question, history, covers)
     if query != question:
         return query, ""  # a follow-up already carries its topic
-    if not in_scope(question):
+    if not covers(question):
         return None
     # Any other question that names no article is also searched with the previous
     # one, at a lower weight ("and for an SARL?").
@@ -115,6 +124,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     if embedder is None:
         embedder = build_embedders(cfg)
     retriever = Retriever(articles, embedder, cfg.cache_dir, texts_per_minute=cfg.embed_texts_per_minute)
+    covers = scope_check(retriever)
     if llm is None:
         llm = build_llm(cfg)
     limiter = RateLimiter(cfg.rate_per_minute, cfg.rate_per_day)
@@ -159,7 +169,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         except (TypeError, ValueError, OverflowError):
             return jsonify(error="bad_top_k"), 400
         try:
-            results = evidence.select(query, retriever.search(query, top_k)) if in_scope(query) else []
+            results = evidence.select(query, retriever.search(query, top_k)) if covers(query) else []
         except RuntimeError:
             return jsonify(error="search_unavailable"), 503
         return jsonify(results=[{**a, "score": round(s, 4)} for a, s in results])
@@ -191,7 +201,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             return jsonify(error="rate_limited"), 429
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:] if cfg.max_history_turns else []
-        search = chat_search(question, history)
+        search = chat_search(question, history, covers)
         if search is None:
             return _local_answer(OUT_OF_SCOPE)
         query, previous = search
@@ -210,7 +220,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         def generate():
             answer = []
             refused = False
-            messages = llm_messages
+            messages, sent = llm_messages, retrieved  # what the model has been given
             try:
                 for second in (False, True):
                     refused = False
@@ -255,9 +265,8 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                         break
                     # The evidence filter kept articles, and small models often refuse when
                     # the right one sets no amount. Ask once more, with the best articles only.
-                    messages = build_messages(
-                        history, question, retrieved[:SECOND_LOOK_ARTICLES], query=query, second_look=True
-                    )
+                    sent = retrieved[:SECOND_LOOK_ARTICLES]
+                    messages = build_messages(history, question, sent, query=query, second_look=True)
             except LlmError as e:
                 # The app keeps the question and offers to send it again.
                 log.warning("llm failed on every provider: %s", e)
@@ -278,7 +287,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                 yield _sse({"type": "delta", "text": text})
             # Do not show cards for passages the model ignored or a discarded retry.
             final = " ".join(fold("".join(answer)).split())
-            sources = [_source(a, s) for a, s in retrieved if fold(citation(a)) in final]
+            sources = [_source(a, s) for a, s in sent if fold(citation(a)) in final]
             yield _sse({"type": "sources", "sources": sources})
             yield _sse({"type": "done"})
             # Lengths and timing only: question text is never logged.

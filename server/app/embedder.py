@@ -100,6 +100,10 @@ class SentenceTransformerEmbedder:
         self.name = model_name
         self._model = None
 
+    @property
+    def loaded(self) -> bool:
+        return self._model is not None
+
     def load(self) -> None:
         if self._model is None:
             try:

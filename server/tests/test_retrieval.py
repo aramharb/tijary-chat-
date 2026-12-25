@@ -10,14 +10,14 @@ from app.retrieval import FIELDS, Retriever
 
 def test_articles_have_unique_ids():
     articles = load_articles(Config().laws_path)
-    assert len(articles) == 689
-    assert len({a["id"] for a in articles}) == 689
+    assert len(articles) == 1509
+    assert len({a["id"] for a in articles}) == 1509
     assert all(a["source"].startswith("https://") for a in articles)
 
 
 def test_version_notes_reach_the_chat_prompt():
     articles = {a["id"]: a for a in load_articles(Config().laws_path)}
-    for article_id, warning in ((621, "ملغى"), (680, "1 جانفي 2027"), (614, "الفصل 67")):
+    for article_id, warning in ((621, "ملغى"), (680, "1 جانفي 2027"), (49, "الفصل 57")):
         a = articles[article_id]
         assert warning in a["versionNote"]
         assert a["versionNote"] in build_messages([], "?", [(a, 1.0)])[-1]["content"]
@@ -30,10 +30,12 @@ def test_exact_citations_include_amendments(tmp_path):
     results = retriever.search("من هو المبادر الذاتي؟", 20)
     assert results[0][0]["id"] == 614
     assert not {621, 624, 625}.intersection(a["id"] for a, _ in results)
-    assert retriever.search("الفصل 12 من مرسوم المبادر الذاتي", 1)[0][0]["id"] == 624
+    for label in ("9", "12", "13"):  # repealed: not even when the question names them
+        results = retriever.search_for_chat(f"الفصل {label} من مرسوم المبادر الذاتي")
+        assert not {621, 624, 625}.intersection(a["id"] for a, _ in results)
     assert retriever.search("اشرح الفصل ١٥ مكرّر من قانون الاستثمار", 1)[0][0]["id"] == 677
     assert retriever.search("كم مساهم يلزم لتأسيس شركة خفية الاسم؟", 1)[0][0]["id"] == 222
-    for article_id in (15, 677, 678, 679, 680, 689, 548, 612, 626, 638, 676):
+    for article_id in (15, 677, 678, 679, 680, 689, 548, 612, 626, 638, 676, 690, 1265, 1266, 1281, 1509):
         a = next(row for row in articles if row["id"] == article_id)
         query = f"اشرح لي {a['article']} من {a['law']}."
         assert retriever.search(query, 1)[0][0] == a

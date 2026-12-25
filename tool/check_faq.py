@@ -24,7 +24,7 @@ def main():
     for a in laws:
         by_cite.setdefault((a["article"], a["law"]), a)
     names = "|".join(re.escape(name) for name in sorted({a["law"] for a in laws}, key=len, reverse=True))
-    citation = re.compile(r"(الفصل \d+(?: [^\s()«»]+)?) من (" + names + r")(?!\w)")
+    citation = re.compile(r"(النشاط عدد \d+(?: مكرر)? بالملحق عدد \d+|الفصل \d+(?: (?!من )[^\s()«»]+){0,2}) من (" + names + r")(?!\w)")
 
     problems = []
     themes = {t["id"] for t in faq["themes"]}

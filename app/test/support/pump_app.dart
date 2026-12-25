@@ -77,11 +77,33 @@ Future<void> loadAppFonts() async {
 Future<ByteData> _file(String path) async =>
     ByteData.sublistView(File(path).readAsBytesSync());
 
-/// Starts the whole app in mock mode on a phone-sized screen.
+/// Text scale 2.0 as Android 14 and later apply it: large sizes grow less than
+/// small ones (the table of Android's FontScaleConverterFactory).
+class Android14Scale2 extends TextScaler {
+  const Android14Scale2();
+
+  static const _sp = [0.0, 8, 10, 12, 14, 18, 20, 24, 30, 100];
+  static const _dp = [0.0, 16, 20, 24, 26, 30, 34, 36, 38, 100];
+
+  @override
+  double get textScaleFactor => 2;
+
+  @override
+  double scale(double fontSize) {
+    if (fontSize >= 100) return fontSize;
+    final i = _sp.lastIndexWhere((x) => x <= fontSize);
+    final t = (fontSize - _sp[i]) / (_sp[i + 1] - _sp[i]);
+    return _dp[i] + t * (_dp[i + 1] - _dp[i]);
+  }
+}
+
+/// Starts the whole app in mock mode on a phone-sized screen. [textScaler]
+/// replaces the plain [textScale] when given.
 Future<void> pumpApp(
   WidgetTester tester, {
   Size size = const Size(412, 915),
   double textScale = 1.0,
+  TextScaler? textScaler,
   ThemeMode themeMode = ThemeMode.light,
   Map<String, Object> prefs = const {},
   Duration wordDelay = Duration.zero,
@@ -113,7 +135,12 @@ Future<void> pumpApp(
         ),
         ...overrides,
       ],
-      child: LegalChatbotApp(themeMode: themeMode),
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+          child: LegalChatbotApp(themeMode: themeMode),
+        ),
+      ),
     ),
   );
   await tester.pumpAndSettle();

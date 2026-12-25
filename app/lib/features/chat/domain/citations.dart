@@ -1,4 +1,6 @@
+import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/chat/domain/chat_message.dart';
+import 'package:legal_chatbot/features/chat/domain/law_reference.dart';
 
 /// A piece of an answer: plain text, bold text, or a reference to one of the
 /// answer's sources.
@@ -22,14 +24,17 @@ final class CitationPart extends AnswerPart {
 
 /// Splits [answer] into parts. `**words**` become bold, and every mention of a
 /// source, with or without its law ("الفصل 97" alone counts when only one
-/// source has that label), becomes a [CitationPart].
+/// source has that label), becomes a [CitationPart]. A label followed by the
+/// name of another law ("الفصل 97 من قانون آخر") stays plain.
 List<AnswerPart> parseAnswer(String answer, List<Source> sources) {
   final pieces = answer.split('**');
   final parts = <AnswerPart>[];
   for (final (i, piece) in pieces.indexed) {
     if (piece.isEmpty) continue;
     final bold = i.isOdd && i < pieces.length - 1;
-    parts.addAll(_citations(piece, sources, bold: bold));
+    // The law can come after the end of the bold: "**الفصل 97** من قانون ...".
+    final after = pieces.skip(i + 1).join();
+    parts.addAll(_citations(piece, sources, after: after, bold: bold));
   }
   return parts;
 }
@@ -37,6 +42,7 @@ List<AnswerPart> parseAnswer(String answer, List<Source> sources) {
 List<AnswerPart> _citations(
   String text,
   List<Source> sources, {
+  required String after,
   required bool bold,
 }) {
   final matches = <({int start, int end, Source source})>[];
@@ -49,14 +55,9 @@ List<AnswerPart> _citations(
       if (at < 0) return;
       final end = at + needle.length;
       from = end;
-      // "الفصل 9" must not match inside "الفصل 97".
-      final nextIsDigit = end < text.length && _isDigit(text.codeUnitAt(end));
-      final hasSuffix =
-          needle == source.article &&
-          RegExp(r'\s+(مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)')
-                  .matchAsPrefix(text, end) !=
-              null;
-      if (!nextIsDigit && !hasSuffix && !taken(at, end)) {
+      if (!_labelGoesOn(text, end) &&
+          !taken(at, end) &&
+          !_ofOtherLaw(text.substring(end) + after, source)) {
         matches.add((start: at, end: end, source: source));
       }
     }
@@ -87,6 +88,38 @@ List<AnswerPart> _citations(
   return parts;
 }
 
+/// Whether the article label that seems to stop at [end] is really longer:
+/// "الفصل 9" is not the article named in "الفصل 97", and "الفصل 410" is not the
+/// one named in "الفصل 410 مكرر" or "الفصل 410 سابعا مكرر".
+bool _labelGoesOn(String text, int end) {
+  if (end >= text.length) return false;
+  if (_isDigit(text.codeUnitAt(end))) return true;
+  final next = _nextWord.matchAsPrefix(text, end);
+  return next != null && _labelSuffixes.contains(foldArabic(next.group(1)!));
+}
+
+final _nextWord = RegExp('[\\s(\u00A0]+([\u0621-\u0652]+)');
+
+/// Words that come after the number in an article's label.
+const _labelSuffixes = {
+  'مكرر',
+  'مكررا',
+  'ثانيا',
+  'ثالثا',
+  'رابعا',
+  'خامسا',
+  'سادسا',
+  'سابعا',
+  'ثامنا',
+  'تاسعا',
+  'عاشرا',
+};
+
+/// Whether [after], what follows a label like the one of [source], names
+/// another law.
+bool _ofOtherLaw(String after, Source source) =>
+    source.law != null && namesOtherLaw(after, source.law!);
+
 bool _isDigit(int c) => (c >= 0x30 && c <= 0x39) || (c >= 0x660 && c <= 0x669);
 
 /// The lines of [answer] that mention [source]: what the answer took from it.
@@ -100,11 +133,16 @@ String answerContextFor(String answer, Source source) {
 }
 
 bool _mentions(String line, Source source) {
-  if (source.law != null && line.contains(source.citation)) return true;
-  final at = line.indexOf(source.article);
-  if (at < 0) return false;
-  final end = at + source.article.length;
-  return end >= line.length || !_isDigit(line.codeUnitAt(end));
+  // The label is enough, unless another law's name follows it.
+  var at = line.indexOf(source.article);
+  while (at >= 0) {
+    final end = at + source.article.length;
+    if (!_labelGoesOn(line, end) && !_ofOtherLaw(line.substring(end), source)) {
+      return true;
+    }
+    at = line.indexOf(source.article, end);
+  }
+  return false;
 }
 
 /// Where the passage an answer drew on sits in an article's text.

@@ -295,6 +295,66 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{لا توجد فصول} =1{فصل واحد} =2{فصلان} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
   String lawsCount(int count);
 
+  /// No description provided for @licencesCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا توجد تراخيص} =1{ترخيص واحد} =2{ترخيصان} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}'**
+  String licencesCount(int count);
+
+  /// No description provided for @lawsResults.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا توجد نتائج} =1{نتيجة واحدة} =2{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}'**
+  String lawsResults(int count);
+
+  /// No description provided for @lawVersion.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخة النص: {version}'**
+  String lawVersion(String version);
+
+  /// No description provided for @lawLastChecked.
+  ///
+  /// In ar, this message translates to:
+  /// **'آخر تحقّق من التنقيحات: {date}'**
+  String lawLastChecked(String date);
+
+  /// No description provided for @articleAmendedBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نُقّح بمقتضى {text}'**
+  String articleAmendedBy(String text);
+
+  /// No description provided for @licenceListIncomplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'القائمة غير كاملة: لم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.'**
+  String get licenceListIncomplete;
+
+  /// No description provided for @licenceAnnex1Incomplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'قائمة تراخيص الملحق عدد 1 غير كاملة: لم نُدرج الترخيص عدد 38، لأن تنقيح سنة 2022 حذفه في بعض الحالات فقط.'**
+  String get licenceAnnex1Incomplete;
+
+  /// No description provided for @articleRepealed.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُلغي هذا الفصل بمقتضى {text}، ولم يعد ساري المفعول.'**
+  String articleRepealed(String text);
+
+  /// Months as Tunisian law texts name them. Numbers come as text, so digits stay 0-9.
+  ///
+  /// In ar, this message translates to:
+  /// **'{day} {month, select, 1{جانفي} 2{فيفري} 3{مارس} 4{أفريل} 5{ماي} 6{جوان} 7{جويلية} 8{أوت} 9{سبتمبر} 10{أكتوبر} 11{نوفمبر} other{ديسمبر}} {year}'**
+  String dayMonthYear(String day, String month, String year);
+
+  /// No description provided for @articleInForceFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'يدخل هذا الفصل حيز النفاذ ابتداءً من {date}.'**
+  String articleInForceFrom(String date);
+
   /// No description provided for @lawsEmpty.
   ///
   /// In ar, this message translates to:
@@ -442,7 +502,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutScopeBody.
   ///
   /// In ar, this message translates to:
-  /// **'يعرض التطبيق نسخا تاريخية من ثمانية نصوص تونسية تتعلق ببعث المشاريع. لا تشمل الإجابات الآلية المجلة التجارية أو جداول التراخيص الملحقة أو جميع التنقيحات اللاحقة. راجع الملاحق في مصادر أوامر التراخيص وتحقّق من النص الساري في الرائد الرسمي.'**
+  /// **'يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.'**
   String get aboutScopeBody;
 
   /// No description provided for @aboutDisclaimerTitle.
@@ -574,13 +634,19 @@ abstract class AppLocalizations {
   /// No description provided for @faqHowStep2.
   ///
   /// In ar, this message translates to:
-  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب خمسة فصول إلى سؤالك.'**
+  /// **'يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب خمسة فصول أو تراخيص إلى سؤالك.'**
   String faqHowStep2(String articles);
+
+  /// No description provided for @faqHowArticlesAndLicences.
+  ///
+  /// In ar, this message translates to:
+  /// **'{articles} و{licences}'**
+  String faqHowArticlesAndLicences(String articles, String licences);
 
   /// No description provided for @faqHowTheArticles.
   ///
   /// In ar, this message translates to:
-  /// **'الفصول القانونية'**
+  /// **'الفصول والتراخيص'**
   String get faqHowTheArticles;
 
   /// No description provided for @faqHowStep3.
@@ -736,19 +802,37 @@ abstract class AppLocalizations {
   /// No description provided for @termFoundIn.
   ///
   /// In ar, this message translates to:
-  /// **'يرد في {count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
-  String termFoundIn(int count);
+  /// **'يرد في {entries}'**
+  String termFoundIn(String entries);
+
+  /// No description provided for @termInBoth.
+  ///
+  /// In ar, this message translates to:
+  /// **'{articles} و{licences}'**
+  String termInBoth(String articles, String licences);
+
+  /// No description provided for @termInArticles.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}'**
+  String termInArticles(int count);
+
+  /// No description provided for @termInLicences.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أي ترخيص} =1{ترخيص واحد} =2{ترخيصين} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}'**
+  String termInLicences(int count);
 
   /// No description provided for @termFoundInHint.
   ///
   /// In ar, this message translates to:
-  /// **'اضغط على الفصل لتقرأ نصّه كاملا.'**
+  /// **'اضغط على أي عنصر من القائمة لتقرأ نصّه كاملا.'**
   String get termFoundInHint;
 
   /// No description provided for @termShowAll.
   ///
   /// In ar, this message translates to:
-  /// **'عرض كل الفصول ({count})'**
+  /// **'عرض الكل ({count})'**
   String termShowAll(int count);
 
   /// No description provided for @termNotFound.

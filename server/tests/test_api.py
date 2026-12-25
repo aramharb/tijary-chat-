@@ -22,7 +22,7 @@ def test_health(client):
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json["status"] == "ok"
-    assert r.json["articles"] == 689
+    assert r.json["articles"] == 1509
 
 
 def test_short_followups_keep_user_topic_without_assistant_claims():

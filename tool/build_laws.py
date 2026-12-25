@@ -2,12 +2,16 @@
 
 Input: data/sources/manifest.json lists each law, its official title, the address
 of the source, the corresponding transcription
-(data/sources/<file>, UTF-8), and short explanations of its parts written for
-the app.
+(data/sources/<file>, UTF-8), its version, the day someone last looked for
+changes (null when unknown), and short explanations of its parts written for
+the app. A law may span several entries with the same name.
 
 In a text file, "@ <heading> | <title>" starts a part (الكتاب، العنوان،
 الباب، الفرع، القسم), a line that is only "الفصل <n>" (with مكرر, ثالثا...)
-starts an article, and the lines after it are the article's paragraphs. The
+or "النشاط عدد <n> بالملحق عدد <m>" (a licence of an annex) starts an article,
+and the lines after it are the article's paragraphs. Right after that line, "~
+<text>" names the texts that amended it and "! <key>" is a note the app words
+itself (NOTES below). Neither is part of the law's text. The
 first kind of heading in a law is its chapter; deeper headings make the section.
 Explanations are keyed by heading labels joined with " / ", for example
 "الكتاب الثالث / العنوان الثاني". Run: python tool/build_laws.py
@@ -21,8 +25,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "data" / "sources"
 OUTPUTS = [ROOT / "data" / "laws.json", ROOT / "app" / "assets" / "laws.json"]
 
-ARTICLE = re.compile(r"^الفصل (\d+)(?: (مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا))?$")
-PART = re.compile(r"^@ (\S+ \S+) \| (.*)$")
+SUFFIX = "(?:مكرر|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)"
+ARTICLE = re.compile(
+    rf"^(?:الفصل (\d+)(?: {SUFFIX}(?: مكرر)?)?|النشاط عدد (\d+)(?: مكرر)? بالملحق عدد (\d+))$"
+)
+PART = re.compile(r"^@ (\S+ [^|]+?) \| (.*)$")
+NOTES = {"licenceListIncomplete", "licenceAnnex1Incomplete"}  # keys of app_ar.arb
 
 
 def parse(text: str) -> list[dict]:
@@ -41,7 +49,14 @@ def parse(text: str) -> list[dict]:
             heads.append((label, title))
             continue
         if m := ARTICLE.match(line):
-            out.append({"article": line, "heads": list(heads), "lines": []})
+            order = (0, int(m[1])) if m[1] else (int(m[3]), int(m[2]))
+            out.append({"article": line, "order": order, "heads": list(heads), "lines": [], "notes": []})
+        elif out and line.startswith("~ "):
+            out[-1]["amendedBy"] = line[2:].strip()
+        elif out and line.startswith("! "):
+            if line[2:] not in NOTES:
+                raise SystemExit(f"unknown note {line[2:]} in {out[-1]['article']}")
+            out[-1]["notes"].append(line[2:])
         elif out and line.strip():
             out[-1]["lines"].append(line.strip())
     return out
@@ -54,6 +69,7 @@ def _name(head: tuple[str, str]) -> str:
 def build() -> list[dict]:
     manifest = json.loads((SOURCES / "manifest.json").read_text(encoding="utf-8"))
     articles: list[dict] = []
+    order: dict[int, tuple] = {}
     labels = set()
     ids = set()
     versions = dict(manifest.get("articleNotes", {}))
@@ -76,7 +92,16 @@ def build() -> list[dict]:
             chapter_key = heads[0][0] if heads else None
             section_key = " / ".join(h[0] for h in heads) if len(heads) > 1 else None
             used.update(k for k in (chapter_key, section_key) if k)
+            order[article_id] = a["order"]
+            extra = {"version": law["version"], "lastChecked": law["lastChecked"]}
+            if a.get("amendedBy"):
+                extra["amendedBy"] = a["amendedBy"]
+                if sources := [t["source"] for t in law.get("amendments", [])]:
+                    extra["amendmentSources"] = sources
+            if a["notes"]:
+                extra["notes"] = a["notes"]
             articles.append({
+                **extra,
                 **versions.pop(str(article_id), {}),
                 "id": article_id,
                 "law": law["law"],
@@ -89,6 +114,8 @@ def build() -> list[dict]:
                 "chapterExplanation": notes.get(chapter_key) if chapter_key else None,
                 "sectionExplanation": notes.get(section_key) if section_key else None,
             })
+        if unknown := sorted(notes.keys() - used):
+            raise SystemExit(f"{path.name}: explanations for parts that do not exist: {unknown}")
         missing = sorted(used - notes.keys())
         if missing:
             print(f"{law['law']}: no explanation for {missing}", file=sys.stderr)
@@ -96,9 +123,8 @@ def build() -> list[dict]:
         raise SystemExit(f"unknown article IDs in version notes: {list(versions)}")
     # Article IDs are persistent bookmarks and FAQ references, independent of display order.
     laws = list(dict.fromkeys(a["law"] for a in articles))
-    return sorted(articles, key=lambda a: (
-        laws.index(a["law"]), int(a["article"].split()[1]), len(a["article"].split())
-    ))
+    # Articles of the same number (مكرر, ثالثا...) stay in the order of the manifest.
+    return sorted(articles, key=lambda a: (laws.index(a["law"]), order[a["id"]]))
 
 
 def main() -> None:

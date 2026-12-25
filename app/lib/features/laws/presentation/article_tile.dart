@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:go_router/go_router.dart';
 import 'package:legal_chatbot/app/routes.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
@@ -65,31 +67,41 @@ class ArticleTile extends StatelessWidget {
   }
 }
 
-/// The article's number in a small square, so a list is quick to scan.
+/// The article's number in a small square, so a list is quick to scan. The
+/// square grows with the text size, so a number is never cut.
 class ArticleNumberBadge extends StatelessWidget {
   const ArticleNumberBadge({required this.article, super.key});
 
   final Article article;
 
+  static const double _side = 44;
+
+  /// Width of a number of three digits, with room to spare, as a share of its
+  /// font size.
+  static const double _widthPerFontSize = 34 / 16;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final style = theme.textTheme.titleMedium?.copyWith(
+      color: scheme.onPrimaryContainer,
+    );
+    // Scale the font size, not the width: from Android 14 on, large sizes grow
+    // less than small ones.
+    final fontSize = MediaQuery.textScalerOf(context)
+        .scale(style?.fontSize ?? 16);
+    final side = math.max(_side, fontSize * _widthPerFontSize);
     final number = RegExp(r'\d+').firstMatch(article.article)?.group(0) ?? '§';
     return Container(
-      width: 44,
-      height: 44,
+      width: side,
+      height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: scheme.primaryContainer,
         borderRadius: AppShapes.of(context).smallRadius,
       ),
-      child: Text(
-        number,
-        style: theme.textTheme.titleMedium?.copyWith(
-          color: scheme.onPrimaryContainer,
-        ),
-      ),
+      child: Text(number, style: style),
     );
   }
 }

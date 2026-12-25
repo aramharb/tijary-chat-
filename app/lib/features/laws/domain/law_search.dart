@@ -1,5 +1,28 @@
+import 'dart:math' as math;
+
 import 'package:legal_chatbot/core/arabic_text.dart';
 import 'package:legal_chatbot/features/laws/domain/article.dart';
+
+/// The folded words of each article, kept after the first search: folding
+/// every text again at each key press would be too slow for all the laws.
+final _haystacks = Expando<String>('folded article');
+
+String _haystack(Article a) => _haystacks[a] ??= foldArabic(
+  [
+    a.article,
+    a.law ?? '',
+    a.chapter ?? '',
+    a.section ?? '',
+    a.text,
+    a.versionNote ?? '',
+    a.chapterExplanation ?? '',
+    a.sectionExplanation ?? '',
+  ].join(' '),
+);
+
+/// Folds the words of [articles] now, so the first search is as fast as the
+/// others.
+void prepareSearch(List<Article> articles) => articles.forEach(_haystack);
 
 /// Filter groups (laws, or chapters for a single-law dataset) in the order
 /// they first appear. Articles without one are left out.
@@ -28,25 +51,16 @@ List<Article> searchArticles(
       .where((a) {
         if (chapter != null && a.group != chapter) return false;
         if (words.isEmpty) return true;
-        final haystack = foldArabic(
-          [
-            a.article,
-            a.law ?? '',
-            a.chapter ?? '',
-            a.section ?? '',
-            a.text,
-            a.versionNote ?? '',
-            a.chapterExplanation ?? '',
-            a.sectionExplanation ?? '',
-          ].join(' '),
-        );
+        final haystack = _haystack(a);
         return words.every(haystack.contains);
       })
       .toList(growable: false);
 }
 
-/// Simple keyword ranking used by the demo (mock) answer: articles whose text
-/// shares the most words with [question], best first.
+/// Simple keyword ranking used by the demo (mock) answer, best first. A word
+/// of [question] counts more the fewer articles have it, and less in a long
+/// article, which holds many words by chance. Repealed articles never support an
+/// answer, even when the question names them.
 List<Article> rankByKeywords(
   List<Article> articles,
   String question, {
@@ -58,25 +72,43 @@ List<Article> rankByKeywords(
       .where((w) => w.length > 2)
       .map((w) => w.startsWith('ال') && w.length > 4 ? w.substring(2) : w)
       .toSet();
-  final scored = <(Article, int)>[];
-  for (final a in articles) {
-    if (a.law != null && folded.contains(foldArabic(a.citation))) {
-      scored.add((a, words.length + 1));
-      continue;
+  final candidates = [
+    for (final a in articles)
+      if (a.repealedBy == null) a,
+  ];
+  bool isCited(Article a) =>
+      a.law != null && folded.contains(foldArabic(a.citation));
+  final texts = [
+    for (final a in candidates)
+      foldArabic(
+        '${a.citation} ${a.chapter ?? ''} ${a.section ?? ''} ${a.text}',
+      ),
+  ];
+  final weights = {
+    for (final w in words)
+      w: math.log(
+        1 + candidates.length / (1 + texts.where((t) => t.contains(w)).length),
+      ),
+  };
+  final average =
+      texts.fold(0, (sum, t) => sum + t.length) / math.max(1, texts.length);
+  final scored = <(Article, double)>[];
+  for (final (i, a) in candidates.indexed) {
+    final found = words
+        .where(texts[i].contains)
+        .fold(0.0, (sum, w) => sum + weights[w]!);
+    // An article named with its law comes first.
+    if (isCited(a)) {
+      scored.add((a, double.infinity));
+    } else if (found > 0) {
+      scored.add((a, found / (1 + texts[i].length / average)));
     }
-    if (a.versionNote?.startsWith('ملغى ') ?? false) continue;
-    final text = foldArabic(
-      '${a.citation} ${a.chapter ?? ''} ${a.section ?? ''} ${a.text}',
-    );
-    final score = words.where(text.contains).length;
-    if (score > 0) scored.add((a, score));
   }
   scored.sort((x, y) => y.$2.compareTo(x.$2));
   final picked = scored.take(limit).map((e) => e.$1).toList();
   if (picked.length < limit) {
-    for (final a in articles) {
+    for (final a in candidates) {
       if (picked.length >= limit) break;
-      if (a.versionNote?.startsWith('ملغى ') ?? false) continue;
       if (!picked.contains(a)) picked.add(a);
     }
   }

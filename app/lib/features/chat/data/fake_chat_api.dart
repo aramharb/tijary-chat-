@@ -19,9 +19,8 @@ class FakeChatApi implements ChatApi {
   final Duration wordDelay;
 
   // Demo fixture text, shown only in mock mode.
-  static const _intro =
-      '(إجابة تجريبية) بالاعتماد على الفصول التالية من المجلة:';
-  static const _outro = 'يرجى الرجوع إلى نص كل فصل للتفاصيل.';
+  static const _intro = '(إجابة تجريبية) بالاعتماد على النصوص التالية:';
+  static const _outro = 'يرجى الرجوع إلى النصوص كاملة للتفاصيل.';
 
   @override
   Stream<ChatEvent> ask({

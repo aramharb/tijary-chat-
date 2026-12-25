@@ -38,6 +38,10 @@ def main() -> None:
         query = f"{last['article']} من {last['law']}"
         if index.search(query, 1)[0][0]["id"] != last["id"]:
             raise SystemExit(f"citation lookup failed for {model.name}")
+        # The example questions of search-examples.json have a file of their own.
+        examples = index._example_vectors(model)
+        if len(examples) != len(index.examples.texts) or not np.isfinite(examples).all():
+            raise SystemExit(f"invalid example vectors in {model.name}")
         print(model.name, (len(articles), width), index._path(model), flush=True)
 
 
