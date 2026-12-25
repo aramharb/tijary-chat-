@@ -38,6 +38,7 @@ void main() {
     expect(find.byKey(const Key('chat.disclaimer')), findsOneWidget);
     expect(find.byKey(const Key('chat.copy')), findsOneWidget);
     expect(find.textContaining('إجابة تجريبية'), findsOneWidget);
+    expect(find.textContaining('من المجلة:'), findsNothing);
   });
 
   testWidgets('thinking indicator shows before the first word', (tester) async {

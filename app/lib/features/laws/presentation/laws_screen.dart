@@ -73,7 +73,7 @@ class LawsScreen extends ConsumerWidget {
                           child: Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: Text(
-                              l10n.lawsCount(list.length),
+                              l10n.lawsResults(list.length),
                               key: const Key('laws.count'),
                               style: Theme.of(context).textTheme.labelLarge
                                   ?.copyWith(

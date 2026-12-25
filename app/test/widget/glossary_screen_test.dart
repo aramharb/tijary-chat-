@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:legal_chatbot/features/laws/presentation/article_screen.dart';
+import 'package:legal_chatbot/l10n/gen/app_localizations_ar.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/fixtures.dart';
 import '../support/pump_app.dart';
 
 /// Scrolls the list keyed [listKey] until the widget keyed [key] is built.
@@ -40,6 +42,40 @@ void main() {
     await tester.enterText(find.byKey(const Key('glossary.search')), 'zzzz');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossary.askInChat')), findsOneWidget);
+  });
+
+  testWidgets('a term counts its articles and its licences apart', (
+    tester,
+  ) async {
+    final byId = {for (final a in loadArticles()) a.id: a};
+    final term = loadGlossary().terms.firstWhere((t) => t.id == 'license');
+    final licences = term.articleIds.where((i) => byId[i]!.isLicence).length;
+    final others = term.articleIds.length - licences;
+    expect((others, licences), (60, 205));
+    await pumpApp(tester);
+    await _tap(tester, 'nav.glossary');
+    await tester.enterText(find.byKey(const Key('glossary.search')), term.term);
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, 'glossary.list', 'glossary.term.license');
+    await _tap(tester, 'glossary.term.license');
+    await _scrollTo(tester, 'term.body', 'term.articles');
+    expect(find.text('يرد في 60 فصلا و205 تراخيص'), findsOneWidget);
+  });
+
+  test('the counts of a term follow the Arabic plurals', () {
+    final l10n = AppLocalizationsAr();
+    expect(
+      [
+        for (final n in [1, 2, 3, 11, 100]) l10n.termInArticles(n),
+      ],
+      ['فصل واحد', 'فصلين', '3 فصول', '11 فصلا', '100 فصل'],
+    );
+    expect(
+      [
+        for (final n in [1, 2, 3, 11, 100]) l10n.termInLicences(n),
+      ],
+      ['ترخيص واحد', 'ترخيصين', '3 تراخيص', '11 ترخيصا', '100 ترخيص'],
+    );
   });
 
   testWidgets('a category chip filters the list', (tester) async {

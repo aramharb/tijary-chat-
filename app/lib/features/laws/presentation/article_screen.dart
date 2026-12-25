@@ -65,6 +65,8 @@ class _ArticleBody extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _ArticleHeader(article: article, chapter: chapter),
+        const SizedBox(height: 12),
+        _VersionInfo(article: article),
         const SizedBox(height: 16),
         if (article.versionNote case final note?)
           _Field(label: l10n.articleVersionNote, value: note, boxed: true),
@@ -112,6 +114,104 @@ class _ArticleBody extends StatelessWidget {
           label: Text(l10n.articleAsk),
         ),
       ],
+    );
+  }
+}
+
+/// Which version of the law this is, when it was last checked, what amended the
+/// article, and what is missing. Kept apart from the law text.
+class _VersionInfo extends StatelessWidget {
+  const _VersionInfo({required this.article});
+
+  final Article article;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // Words and digits of the law texts: "1 جانفي 2027", not "١ يناير ٢٠٢٧".
+    String day(DateTime date) =>
+        l10n.dayMonthYear('${date.day}', '${date.month}', '${date.year}');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        if (article.repealedBy case final text?)
+          _NoteCard(
+            key: const Key('article.repealed'),
+            text: l10n.articleRepealed(text),
+          ),
+        if (DateTime.tryParse(article.inForceFrom ?? '') case final date?)
+          _NoteCard(
+            key: const Key('article.inForceFrom'),
+            text: l10n.articleInForceFrom(day(date)),
+          ),
+        for (final note in article.notes)
+          _NoteCard(
+            key: Key('article.note.${note.name}'),
+            text: switch (note) {
+              ArticleNote.licenceListIncomplete => l10n.licenceListIncomplete,
+              ArticleNote.licenceAnnex1Incomplete =>
+                l10n.licenceAnnex1Incomplete,
+            },
+          ),
+        if (article.amendedBy case final text?)
+          Text(
+            l10n.articleAmendedBy(text),
+            key: const Key('article.amendedBy'),
+            style: small,
+          ),
+        if (article.version case final version?)
+          Text(
+            l10n.lawVersion(version),
+            key: const Key('article.version'),
+            style: small,
+          ),
+        if (DateTime.tryParse(article.lastChecked ?? '') case final date?)
+          Text(
+            l10n.lawLastChecked(day(date)),
+            key: const Key('article.lastChecked'),
+            style: small,
+          ),
+      ],
+    );
+  }
+}
+
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: AppShapes.of(context).mediumRadius,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(Icons.info_outline, size: 20, color: scheme.onTertiaryContainer),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onTertiaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

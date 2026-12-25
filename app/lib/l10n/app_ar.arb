@@ -48,6 +48,79 @@
       }
     }
   },
+  "licencesCount": "{count, plural, =0{لا توجد تراخيص} =1{ترخيص واحد} =2{ترخيصان} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}",
+  "@licencesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lawsResults": "{count, plural, =0{لا توجد نتائج} =1{نتيجة واحدة} =2{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}",
+  "@lawsResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lawVersion": "نسخة النص: {version}",
+  "@lawVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "lawLastChecked": "آخر تحقّق من التنقيحات: {date}",
+  "@lawLastChecked": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "articleAmendedBy": "نُقّح بمقتضى {text}",
+  "@articleAmendedBy": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "licenceListIncomplete": "القائمة غير كاملة: لم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.",
+  "licenceAnnex1Incomplete": "قائمة تراخيص الملحق عدد 1 غير كاملة: لم نُدرج الترخيص عدد 38، لأن تنقيح سنة 2022 حذفه في بعض الحالات فقط.",
+  "articleRepealed": "أُلغي هذا الفصل بمقتضى {text}، ولم يعد ساري المفعول.",
+  "@articleRepealed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMonthYear": "{day} {month, select, 1{جانفي} 2{فيفري} 3{مارس} 4{أفريل} 5{ماي} 6{جوان} 7{جويلية} 8{أوت} 9{سبتمبر} 10{أكتوبر} 11{نوفمبر} other{ديسمبر}} {year}",
+  "@dayMonthYear": {
+    "description": "Months as Tunisian law texts name them. Numbers come as text, so digits stay 0-9.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "articleInForceFrom": "يدخل هذا الفصل حيز النفاذ ابتداءً من {date}.",
+  "@articleInForceFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "lawsEmpty": "لا توجد نتائج لهذا البحث.",
   "lawsLoadError": "تعذّر تحميل النصوص.",
   "articleChapter": "الجزء",
@@ -82,7 +155,7 @@
   "aboutTitle": "حول التطبيق",
   "aboutBody": "يجيب هذا التطبيق عن الأسئلة المتعلقة ببعث المشاريع التجارية في تونس. يبحث الخادم عن أقرب خمسة فصول إلى سؤالك في النصوص القانونية ثم يصوغ إجابة بالعربية تذكر تلك الفصول.",
   "aboutScopeTitle": "ما يغطيه التطبيق",
-  "aboutScopeBody": "يعرض التطبيق نسخا تاريخية من ثمانية نصوص تونسية تتعلق ببعث المشاريع. لا تشمل الإجابات الآلية المجلة التجارية أو جداول التراخيص الملحقة أو جميع التنقيحات اللاحقة. راجع الملاحق في مصادر أوامر التراخيص وتحقّق من النص الساري في الرائد الرسمي.",
+  "aboutScopeBody": "يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.",
   "aboutDisclaimerTitle": "تنبيه",
   "aboutPrivacyTitle": "الخصوصية",
   "aboutPrivacyBody": "تُرسَل أسئلتك إلى خادم التطبيق للإجابة عنها فقط، مع معرّف عشوائي للجهاز. لا تكتب في أسئلتك أسماء أو أرقام هواتف أو معطيات شخصية. تبقى المحادثة والمحفوظات على هذا الجهاز.",
@@ -111,7 +184,7 @@
   "faqLoadError": "تعذّر تحميل الأسئلة الشائعة.",
   "faqHowTitle": "كيف يعمل المساعد؟",
   "faqHowStep1": "تكتب سؤالك في المحادثة.",
-  "faqHowStep2": "يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب خمسة فصول إلى سؤالك.",
+  "faqHowStep2": "يبحث الخادم في نصوص التطبيق ({articles}) عن أقرب خمسة فصول أو تراخيص إلى سؤالك.",
   "@faqHowStep2": {
     "placeholders": {
       "articles": {
@@ -119,7 +192,18 @@
       }
     }
   },
-  "faqHowTheArticles": "الفصول القانونية",
+  "faqHowArticlesAndLicences": "{articles} و{licences}",
+  "@faqHowArticlesAndLicences": {
+    "placeholders": {
+      "articles": {
+        "type": "String"
+      },
+      "licences": {
+        "type": "String"
+      }
+    }
+  },
+  "faqHowTheArticles": "الفصول والتراخيص",
   "faqHowStep3": "يصوغ الذكاء الاصطناعي إجابة تذكر تلك الفصول. اضغط على أي فصل مسطّر لترى المقطع الذي اعتمدت عليه الإجابة، وتحقّق منه بنفسك.",
   "faqVerifiedNote": "أجوبة هذه الصفحة لا يكتبها الذكاء الاصطناعي: كُتبت يدويا من نصوص الفصول، وكل عبارة بين «» منقولة حرفيا من الفصل المذكور معها. آخر مراجعة: {date}.",
   "@faqVerifiedNote": {
@@ -176,16 +260,43 @@
   "termSimple": "الشرح المبسّط",
   "termExample": "مثال",
   "termRelated": "مصطلحات قريبة",
-  "termFoundIn": "يرد في {count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}",
+  "termFoundIn": "يرد في {entries}",
   "@termFoundIn": {
+    "placeholders": {
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "termInBoth": "{articles} و{licences}",
+  "@termInBoth": {
+    "placeholders": {
+      "articles": {
+        "type": "String"
+      },
+      "licences": {
+        "type": "String"
+      }
+    }
+  },
+  "termInArticles": "{count, plural, =0{أي فصل} =1{فصل واحد} =2{فصلين} few{{count} فصول} many{{count} فصلا} other{{count} فصل}}",
+  "@termInArticles": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "termFoundInHint": "اضغط على الفصل لتقرأ نصّه كاملا.",
-  "termShowAll": "عرض كل الفصول ({count})",
+  "termInLicences": "{count, plural, =0{أي ترخيص} =1{ترخيص واحد} =2{ترخيصين} few{{count} تراخيص} many{{count} ترخيصا} other{{count} ترخيص}}",
+  "@termInLicences": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "termFoundInHint": "اضغط على أي عنصر من القائمة لتقرأ نصّه كاملا.",
+  "termShowAll": "عرض الكل ({count})",
   "@termShowAll": {
     "placeholders": {
       "count": {

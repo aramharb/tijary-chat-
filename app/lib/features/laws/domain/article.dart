@@ -1,3 +1,18 @@
+/// Something the app must say next to an article because the list it belongs to
+/// is not complete.
+enum ArticleNote {
+  /// One licence of annex 1 and one of annex 3 are left out.
+  licenceListIncomplete,
+
+  /// One licence of annex 1 is left out.
+  licenceAnnex1Incomplete;
+
+  /// The note for a key of `laws.json`, or null for one this version of the
+  /// app does not know.
+  static ArticleNote? fromKey(String key) =>
+      values.where((n) => n.name == key).firstOrNull;
+}
+
 /// One article of a Tunisian legal text about starting a business.
 ///
 /// [id] is the stable key: the [article] label (الفصل 4) repeats across laws.
@@ -15,6 +30,12 @@ final class Article {
     this.section,
     this.chapterExplanation,
     this.sectionExplanation,
+    this.version,
+    this.lastChecked,
+    this.amendedBy,
+    this.repealedBy,
+    this.inForceFrom,
+    this.notes = const [],
   });
 
   factory Article.fromJson(Map<String, Object?> json) => Article(
@@ -31,6 +52,15 @@ final class Article {
     section: json['section'] as String?,
     chapterExplanation: json['chapterExplanation'] as String?,
     sectionExplanation: json['sectionExplanation'] as String?,
+    version: json['version'] as String?,
+    lastChecked: json['lastChecked'] as String?,
+    amendedBy: json['amendedBy'] as String?,
+    repealedBy: json['repealedBy'] as String?,
+    inForceFrom: json['inForceFrom'] as String?,
+    notes: [
+      for (final n in json['notes'] as List<Object?>? ?? const [])
+        ?ArticleNote.fromKey(n! as String),
+    ],
   );
 
   final int id;
@@ -51,6 +81,30 @@ final class Article {
   final String? section;
   final String? chapterExplanation;
   final String? sectionExplanation;
+
+  /// Which version of the law the text is, in words.
+  final String? version;
+
+  /// The day (yyyy-MM-dd) someone last looked for later changes to the law,
+  /// or null when no such check is known.
+  final String? lastChecked;
+
+  /// The texts that amended this article, or null. Never part of [text].
+  final String? amendedBy;
+
+  /// The text that repealed this article, or null while it is in force. A
+  /// repealed article can be read but never supports an answer.
+  final String? repealedBy;
+
+  /// The day (yyyy-MM-dd) a new article starts to apply, or null.
+  final String? inForceFrom;
+
+  /// What is known to be missing from the list the article belongs to.
+  final List<ArticleNote> notes;
+
+  /// Whether this is a licence of an annex (labelled النشاط عدد ...) and not an
+  /// article.
+  bool get isLicence => article.startsWith('النشاط عدد');
 
   /// What the filter chips group by: the law, or the chapter when a dataset
   /// has a single law.

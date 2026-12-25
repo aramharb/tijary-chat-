@@ -132,6 +132,88 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String licencesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ترخيص',
+      many: '$count ترخيصا',
+      few: '$count تراخيص',
+      two: 'ترخيصان',
+      one: 'ترخيص واحد',
+      zero: 'لا توجد تراخيص',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lawsResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة',
+      many: '$count نتيجة',
+      few: '$count نتائج',
+      two: 'نتيجتان',
+      one: 'نتيجة واحدة',
+      zero: 'لا توجد نتائج',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lawVersion(String version) {
+    return 'نسخة النص: $version';
+  }
+
+  @override
+  String lawLastChecked(String date) {
+    return 'آخر تحقّق من التنقيحات: $date';
+  }
+
+  @override
+  String articleAmendedBy(String text) {
+    return 'نُقّح بمقتضى $text';
+  }
+
+  @override
+  String get licenceListIncomplete =>
+      'القائمة غير كاملة: لم نُدرج الترخيص عدد 38 بالملحق عدد 1 والترخيص عدد 42 بالملحق عدد 3، لأن تنقيح سنة 2022 حذفهما في بعض الحالات فقط.';
+
+  @override
+  String get licenceAnnex1Incomplete =>
+      'قائمة تراخيص الملحق عدد 1 غير كاملة: لم نُدرج الترخيص عدد 38، لأن تنقيح سنة 2022 حذفه في بعض الحالات فقط.';
+
+  @override
+  String articleRepealed(String text) {
+    return 'أُلغي هذا الفصل بمقتضى $text، ولم يعد ساري المفعول.';
+  }
+
+  @override
+  String dayMonthYear(String day, String month, String year) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      '1': 'جانفي',
+      '2': 'فيفري',
+      '3': 'مارس',
+      '4': 'أفريل',
+      '5': 'ماي',
+      '6': 'جوان',
+      '7': 'جويلية',
+      '8': 'أوت',
+      '9': 'سبتمبر',
+      '10': 'أكتوبر',
+      '11': 'نوفمبر',
+      'other': 'ديسمبر',
+    });
+    return '$day $_temp0 $year';
+  }
+
+  @override
+  String articleInForceFrom(String date) {
+    return 'يدخل هذا الفصل حيز النفاذ ابتداءً من $date.';
+  }
+
+  @override
   String get lawsEmpty => 'لا توجد نتائج لهذا البحث.';
 
   @override
@@ -211,7 +293,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutScopeBody =>
-      'يعرض التطبيق نسخا تاريخية من ثمانية نصوص تونسية تتعلق ببعث المشاريع. لا تشمل الإجابات الآلية المجلة التجارية أو جداول التراخيص الملحقة أو جميع التنقيحات اللاحقة. راجع الملاحق في مصادر أوامر التراخيص وتحقّق من النص الساري في الرائد الرسمي.';
+      'يغطي التطبيق أهمّ النصوص القانونية التونسية لبعث مشروع، ويمكنك قراءتها كاملة في قسم النصوص مع مصدر كل نص. لا يغطي كل التشريع التونسي، وقد يكون نص ما نُقّح بعد إدراجه، فارجع دائما إلى الرائد الرسمي.';
 
   @override
   String get aboutDisclaimerTitle => 'تنبيه';
@@ -285,11 +367,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String faqHowStep2(String articles) {
-    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب خمسة فصول إلى سؤالك.';
+    return 'يبحث الخادم في نصوص التطبيق ($articles) عن أقرب خمسة فصول أو تراخيص إلى سؤالك.';
   }
 
   @override
-  String get faqHowTheArticles => 'الفصول القانونية';
+  String faqHowArticlesAndLicences(String articles, String licences) {
+    return '$articles و$licences';
+  }
+
+  @override
+  String get faqHowTheArticles => 'الفصول والتراخيص';
 
   @override
   String get faqHowStep3 =>
@@ -391,7 +478,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get termRelated => 'مصطلحات قريبة';
 
   @override
-  String termFoundIn(int count) {
+  String termFoundIn(String entries) {
+    return 'يرد في $entries';
+  }
+
+  @override
+  String termInBoth(String articles, String licences) {
+    return '$articles و$licences';
+  }
+
+  @override
+  String termInArticles(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
@@ -402,15 +499,30 @@ class AppLocalizationsAr extends AppLocalizations {
       one: 'فصل واحد',
       zero: 'أي فصل',
     );
-    return 'يرد في $_temp0';
+    return '$_temp0';
   }
 
   @override
-  String get termFoundInHint => 'اضغط على الفصل لتقرأ نصّه كاملا.';
+  String termInLicences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ترخيص',
+      many: '$count ترخيصا',
+      few: '$count تراخيص',
+      two: 'ترخيصين',
+      one: 'ترخيص واحد',
+      zero: 'أي ترخيص',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get termFoundInHint => 'اضغط على أي عنصر من القائمة لتقرأ نصّه كاملا.';
 
   @override
   String termShowAll(int count) {
-    return 'عرض كل الفصول ($count)';
+    return 'عرض الكل ($count)';
   }
 
   @override
