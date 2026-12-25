@@ -1,8 +1,9 @@
 """Scores what the chat sends to the model, with the server's own ranking.
 
 Question sets: the held-out "test" questions of data/eval/questions.json, the
-everyday-wording questions of questions-real.json, expanded.json, and the follow-up
-pairs of followups.json. Counts of questions, any labelled article is a hit:
+everyday-wording questions of questions-real.json, expanded.json, the questions about
+the laws added later (questions-new-laws.json, reported apart), and the follow-up pairs
+of followups.json. Counts of questions, any labelled article is a hit:
 
   top-1, top-3, top-5  the right article is in the first 1, 3, 5
   sent                 it is among the articles the chat sends: the 5 best and their
@@ -91,7 +92,7 @@ def texts_to_fetch(articles, sets, pairs, train):
         for a in articles:
             yield from field_parts(a, name)
     yield from ARTICLE_19
-    yield from (q["question"] for name in ("real", "expanded") for q in sets[name])
+    yield from (q["question"] for name in ("real", "expanded", "new-laws") for q in sets[name])
     for p in pairs:
         yield retrieval_question(p["question"], [{"role": "user", "content": p["previous"]}])
         yield follow_up_text(p["previous"], p["question"])
@@ -144,6 +145,7 @@ def main():
         "held-out": [q for q in questions if q["split"] == "test"],
         "real": read("eval", "questions-real.json"),
         "expanded": read("eval", "expanded.json"),
+        "new-laws": read("eval", "questions-new-laws.json"),
     }
     pairs = read("eval", "followups.json")
     off_topic = read("eval", "followups-off-topic.json")

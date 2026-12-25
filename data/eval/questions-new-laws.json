@@ -1,0 +1,567 @@
+[
+ {
+  "id": 1,
+  "question": "كم يبلغ رأس المال الأدنى لتأسيس شركة خفية الاسم؟",
+  "articleIds": [
+   223
+  ],
+  "style": "msa",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 2,
+  "question": "قداش لازم من مساهم باش نعملو شركة خفية الاسم؟",
+  "articleIds": [
+   222
+  ],
+  "style": "tunisian",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 3,
+  "question": "Quel est le capital minimum pour créer une SA ?",
+  "articleIds": [
+   223
+  ],
+  "style": "french",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 4,
+  "question": "ما هي نسبة المبلغ الواجب دفعها عند الاكتتاب في أسهم الشركة خفية الاسم؟",
+  "articleIds": [
+   227
+  ],
+  "style": "msa",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 5,
+  "question": "Combien de membres peut avoir le conseil d'administration d'une SA ?",
+  "articleIds": [
+   251
+  ],
+  "style": "french",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 6,
+  "question": "لكم سنة تعيّن الجلسة العامة مراقب الحسابات في الشركة خفية الاسم؟",
+  "articleIds": [
+   325
+  ],
+  "style": "msa",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 7,
+  "question": "وقتاش لازم الشركة خفية الاسم تخلص المرابيح للمساهمين بعد الجلسة العامة؟",
+  "articleIds": [
+   355
+  ],
+  "style": "tunisian",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 8,
+  "question": "Quel délai faut-il respecter pour convoquer l'assemblée générale des actionnaires ?",
+  "articleIds": [
+   342
+  ],
+  "style": "french",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 9,
+  "question": "ماذا يجب فعله إذا أصبحت الأموال الذاتية للشركة خفية الاسم أقل من نصف رأس مالها؟",
+  "articleIds": [
+   457
+  ],
+  "style": "msa",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 10,
+  "question": "ما معنى اندماج شركتين وماذا يحدث للشركة المدمجة؟",
+  "articleIds": [
+   480
+  ],
+  "style": "msa",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 11,
+  "question": "Est-ce qu'une SA peut se transformer en SARL ?",
+  "articleIds": [
+   502,
+   503
+  ],
+  "style": "french",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 12,
+  "question": "شنوة معناها تجمع الشركات والشركة الأم؟",
+  "articleIds": [
+   530
+  ],
+  "style": "tunisian",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 13,
+  "question": "ما هو تجمع المصالح الاقتصادية ومن يمكنه تكوينه؟",
+  "articleIds": [
+   508
+  ],
+  "style": "msa",
+  "law": "مجلة الشركات التجارية"
+ },
+ {
+  "id": 14,
+  "question": "من هم الأشخاص الملزمون بالتسجيل في السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   555
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 15,
+  "question": "وقتاش لازم نسجل في السجل الوطني للمؤسسات، قبل ما نبدا نخدم ولا بعد؟",
+  "articleIds": [
+   565
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 16,
+  "question": "Quels documents faut-il pour immatriculer une société au RNE ?",
+  "articleIds": [
+   571
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 17,
+  "question": "شنوة الوثائق اللي لازمة باش نسجل كشخص طبيعي في السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   570
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 18,
+  "question": "هل يمكن التسجيل في السجل الوطني للمؤسسات دون معرف جبائي؟",
+  "articleIds": [
+   562
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 19,
+  "question": "On a changé de gérant, dans quel délai faut-il mettre à jour le registre national des entreprises ?",
+  "articleIds": [
+   574,
+   573
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 20,
+  "question": "توقفت نهائيا عن النشاط، في أي أجل يجب أن أطلب التشطيب من السجل؟",
+  "articleIds": [
+   585
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 21,
+  "question": "شنوة الخطية كان ما سجلتش مؤسستي في السجل الوطني؟",
+  "articleIds": [
+   601,
+   600
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 22,
+  "question": "كيف أطعن في قرار رفض التسجيل الصادر عن المركز الوطني لسجل المؤسسات؟",
+  "articleIds": [
+   592,
+   591
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 23,
+  "question": "Comment obtenir un extrait du registre national des entreprises ?",
+  "articleIds": [
+   597
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 24,
+  "question": "من هو المستفيد الحقيقي حسب قانون السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   550
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 25,
+  "question": "ما عقوبة تقديم تصريح كاذب إلى السجل الوطني للمؤسسات؟",
+  "articleIds": [
+   603
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 26,
+  "question": "ما هو سقف رقم المعاملات السنوي للانتفاع بنظام المبادر الذاتي؟",
+  "articleIds": [
+   614
+  ],
+  "style": "msa",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 27,
+  "question": "شكون ينجم يولي مبادر ذاتي؟",
+  "articleIds": [
+   614
+  ],
+  "style": "tunisian",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 28,
+  "question": "Combien paie un auto-entrepreneur par an ?",
+  "articleIds": [
+   619
+  ],
+  "style": "french",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 29,
+  "question": "ما قيمة المساهمة الوحيدة التي يدفعها المبادر الذاتي داخل المناطق البلدية؟",
+  "articleIds": [
+   619
+  ],
+  "style": "msa",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 30,
+  "question": "كيفاش نعمل باش ناخو بطاقة المبادر الذاتي؟",
+  "articleIds": [
+   617
+  ],
+  "style": "tunisian",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 31,
+  "question": "في أي حالات يتم شطب المبادر الذاتي من السجل؟",
+  "articleIds": [
+   622
+  ],
+  "style": "msa",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 32,
+  "question": "Quand l'auto-entrepreneur doit-il payer sa contribution unique ?",
+  "articleIds": [
+   620
+  ],
+  "style": "french",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 33,
+  "question": "شنوة الخطية كان المبادر الذاتي وخر في الخلاص؟",
+  "articleIds": [
+   620
+  ],
+  "style": "tunisian",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 34,
+  "question": "ما هي واجبات المبادر الذاتي؟",
+  "articleIds": [
+   618
+  ],
+  "style": "msa",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 35,
+  "question": "Combien d'années peut-on rester sous le régime de l'auto-entrepreneur ?",
+  "articleIds": [
+   614,
+   617
+  ],
+  "style": "french",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 36,
+  "question": "من يحوّل المساهمات الاجتماعية للمبادر الذاتي إلى الصندوق الوطني للضمان الاجتماعي؟",
+  "articleIds": [
+   679
+  ],
+  "style": "msa",
+  "law": "مرسوم المبادر الذاتي"
+ },
+ {
+  "id": 37,
+  "question": "نحب نحل صيدلية، شنوة الشروط؟",
+  "articleIds": [
+   1314
+  ],
+  "style": "tunisian",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 38,
+  "question": "ما هي شروط الحصول على رخصة تاكسي فردي؟",
+  "articleIds": [
+   1275
+  ],
+  "style": "msa",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 39,
+  "question": "Quelles conditions pour obtenir une licence de café de deuxième catégorie ?",
+  "articleIds": [
+   1351
+  ],
+  "style": "french",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 40,
+  "question": "كيف أحصل على ترخيص لإحداث مدرسة أو مؤسسة تربوية خاصة؟",
+  "articleIds": [
+   1318
+  ],
+  "style": "msa",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 41,
+  "question": "نحب نحل كوشة خبز، شنوة لازمني باش ناخو بطاقة خباز؟",
+  "articleIds": [
+   1328
+  ],
+  "style": "tunisian",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 42,
+  "question": "Faut-il une autorisation pour ouvrir une grande surface commerciale ?",
+  "articleIds": [
+   1324
+  ],
+  "style": "french",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 43,
+  "question": "ما هي شروط ممارسة نشاط المراقبة والحراسة؟",
+  "articleIds": [
+   1332
+  ],
+  "style": "msa",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 44,
+  "question": "كيفاش ناخو رخصة لواج؟",
+  "articleIds": [
+   1277,
+   1278
+  ],
+  "style": "tunisian",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 45,
+  "question": "Comment obtenir la carte de commerçant étranger ?",
+  "articleIds": [
+   1379
+  ],
+  "style": "french",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 46,
+  "question": "ما هي الوثائق المطلوبة للحصول على رخصة بناء؟",
+  "articleIds": [
+   1359
+  ],
+  "style": "msa",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 47,
+  "question": "في كم يوم تجيب الإدارة على مطلب ترخيص إذا لم يحدد النص أجلا؟",
+  "articleIds": [
+   632
+  ],
+  "style": "msa",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 48,
+  "question": "شنوة يصير كان الإدارة ما جاوبتش على مطلب الرخصة؟",
+  "articleIds": [
+   635
+  ],
+  "style": "tunisian",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 49,
+  "question": "Quelle autorisation pour ouvrir un hôtel ou un projet d'hébergement touristique ?",
+  "articleIds": [
+   1348
+  ],
+  "style": "french",
+  "law": "الأمر الحكومي عدد 417 لسنة 2018"
+ },
+ {
+  "id": 50,
+  "question": "ما هي العناصر التي يتكون منها الأصل التجاري؟",
+  "articleIds": [
+   702
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 51,
+  "question": "شريت أصل تجاري، لازم ننشر البيع وفي قداش من يوم؟",
+  "articleIds": [
+   705
+  ],
+  "style": "tunisian",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 52,
+  "question": "Peut-on donner un fonds de commerce en nantissement pour garantir un prêt ?",
+  "articleIds": [
+   751,
+   752
+  ],
+  "style": "french",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 53,
+  "question": "كم سنة يجب على التاجر أن يحتفظ بالوثائق المحاسبية؟",
+  "articleIds": [
+   696
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 54,
+  "question": "من يعتبر تاجرا حسب القانون؟",
+  "articleIds": [
+   691
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 55,
+  "question": "كريت أصل تجاري في وكالة حرة، نولي تاجر ولازمني نتسجل؟",
+  "articleIds": [
+   746
+  ],
+  "style": "tunisian",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 56,
+  "question": "هل يعاقب من أصدر شيكا دون رصيد بمبلغ أقل من خمسة آلاف دينار؟",
+  "articleIds": [
+   918
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 57,
+  "question": "Quelle est la peine pour un chèque sans provision ?",
+  "articleIds": [
+   922
+  ],
+  "style": "french",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 58,
+  "question": "عملت شيك بلا رصيد، نجم نعمل صلح مع اللي خذاه؟",
+  "articleIds": [
+   920
+  ],
+  "style": "tunisian",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 59,
+  "question": "كيف يحدد البنك السقف العام لدفتر الشيكات؟",
+  "articleIds": [
+   912
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 60,
+  "question": "Quelles mentions doit contenir une lettre de change (traite) ?",
+  "articleIds": [
+   784
+  ],
+  "style": "french",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 61,
+  "question": "مؤسستي تمر بصعوبات اقتصادية، من يجب إشعاره بذلك؟",
+  "articleIds": [
+   939
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ },
+ {
+  "id": 62,
+  "question": "متى تحكم المحكمة بتفليس التاجر؟",
+  "articleIds": [
+   994
+  ],
+  "style": "msa",
+  "law": "المجلة التجارية"
+ }
+]
