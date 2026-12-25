@@ -47,7 +47,7 @@ model is asked to quote that passage word for word in «»; when it doesn't, the
 app picks the sentence of the article that shares most words with the answer
 (`lib/features/chat/domain/citations.dart`).
 
-## The texts (689 articles)
+## The texts (1,509 entries: 1,265 articles and 244 licences)
 
 | Text | Articles | Official source |
 |---|---|---|
@@ -55,28 +55,36 @@ app picks the sentence of the article that shares most words with the answer
 | Startups law, law 20 of 2018 (قانون المؤسسات الناشئة) | 20 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Loi2018_20%20start%20up%20Arabe.pdf) |
 | Commercial companies code, books 1 to 5 (مجلة الشركات التجارية), amended up to law 47 of 2019 | 492 | [cmf.tn PDF](https://cmf.tn/sites/default/files/pdfs/reglementation/textes-reference/Code%20des%20soci%C3%A9t%C3%A9s%20commerciales%20arabe.pdf) |
 | National business register, law 52 of 2018 | 64 | legislation-securite.tn |
-| Auto-entrepreneur, decree-law 33 of 2020 and additions | 16 | emploi.gov.tn and finances.gov.tn |
-| Licensing, decree 417 of 2018 | 12 | culture.gov.tn |
+| Auto-entrepreneur, decree-law 33 of 2020 as amended by the finance laws for 2023, 2025 and 2027 | 16 | emploi.gov.tn and finances.gov.tn |
+| Licensing, decree 417 of 2018 (أمر التراخيص), annexes updated by decree 317 of 2022: 12 articles and 244 licences | 256 | [culture.gov.tn](https://www.culture.gov.tn) and [tunisie-societe.com PDF](https://www.tunisie-societe.com/417_2018.pdf) |
 | Licensing amendment, decree 317 of 2022 | 9 | culture.gov.tn |
 | Investment climate, law 47 of 2019 | 38 | jurisitetunisie.com |
+| Commercial Code (المجلة التجارية), January 2017 edition merged with law 41 of 2024 | 576 | [WIPO Lex](https://www.wipo.int/wipolex/ar/legislation/details/20000) |
 
 These are historical snapshots. The investment law includes additions 15 bis
 and 22 bis from separate sources. Later amendments are incomplete. The licensing annexes ([2018](data/references/licences-2018.pdf) and
 [2022](data/references/licences-2022.pdf)) and the [Commercial Code](data/references/commerce-2019.pdf)
-are available as reference PDFs. Tables and the Commercial Code are excluded
-from automatic answers. Article notes flag selected changes and repeals.
+are available as reference PDFs. The licences replaced or added in 2022 (annex 1 nos 19 bis, 32
+and 49 bis, annex 3 nos 24 to 34) were read from the scanned pages of the 2022 PDF. Two licences
+are left out because the 2022 decree removed them only for some cases: annex 1 no. 38 and annex 3
+no. 42; the app says so. Article 456 of the Commercial Code is kept and article 465 left out.
+The code was not compared with the 2019 edition, a scan.
+
+Each article shows its version, what amended it and when it was last checked. Articles 9, 12 and
+13 of the auto-entrepreneur decree are repealed: they stay readable with a note and never support
+an answer. The 2020 wording of the changed articles is kept only in `data/sources/auto.txt`.
 Article 8 bis of the auto-entrepreneur decree applies to payments from 1 January 2027. New transcriptions
 marked `checked: false` still need manual verification against the JORT.
 
 Run `python tool/build_laws.py` and `python tool/build_glossary.py` from the
-repository root. Source URLs and stable ID ranges are in
+repository root. Existing ids never change: new entries go at the end. Source URLs and stable ID ranges are in
 `data/sources/manifest.json`. Only the first three files are regenerated
 by `tool/extract_sources.py`.
 
 - `app/`: the Flutter app. Chat, browse and search the articles offline, bookmarks.
 - `server/`: small Flask server. It finds the closest articles and asks the language
   model. The API key, model and prompt live only here, never in the app.
-- `data/laws.json`: the 689 articles (built by `tool/build_laws.py` from `data/sources/`).
+- `data/laws.json`: the 1,509 entries (built by `tool/build_laws.py` from `data/sources/`).
 - `docs/plan.md`: the plan. `docs/test-reports/`: test reports and screenshots.
 - `.claude/agents/`: prompt-engineer, flutter-engineer and tester-engineer.
 
@@ -182,7 +190,7 @@ changes the order. With Gemini first, set `PRELOAD_LOCAL=1` so the local model i
 question for follow-ups; `EMBED_PROVIDERS=local,hash` keeps the search on the server. `GET /api/health` lists the providers in use (never the keys).
 
 Gemini's free tier embeds at most 100 texts a minute and 1,000 a day (a question is 1
-text, a follow-up 2, the index about 1,020), so the server builds a remote
+text, a follow-up 2, the index about 3,120), so the server builds a remote
 index in the background, at most `EMBED_TEXTS_PER_MINUTE` texts a minute (default 90,
 retries included): longer when the daily limit stops it. Questions share the 100 a minute; past it, the
 next backend answers. Until it is ready, search uses the next backend. Received vectors

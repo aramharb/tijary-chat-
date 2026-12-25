@@ -15,7 +15,7 @@ Not created yet.
 | Screen | What it does | Works offline |
 |---|---|---|
 | Chat | Welcome + suggested questions, bubbles, streamed answer, source chips, copy, clear, disclaimer | No (shows an offline state) |
-| Laws | 3 law chips (investment, startups, companies code), search across article / text / explanations, list | Yes |
+| Laws | 9 law chips (investment, startups, companies code, business register, auto-entrepreneur, licences decree 2018-417, investment climate law 2019-47, decree 2022-317, Commercial Code; 1,509 entries), search across article / text / explanations, list | Yes |
 | Article | Text, chapter, section, explanations, bookmark, "ask about this article" | Yes |
 | Bookmarks | Saved articles | Yes |
 | About | Disclaimer, privacy note, data source, server status | Yes |
@@ -35,7 +35,7 @@ Flutter app ──HTTPS──► our server (server/) ──► OpenRouter LLM
   temperature, adds a system message, sends the last 6 messages, streams the answer and
   returns the source articles.
 - Embeddings are saved once to a file instead of being rebuilt at every start.
-- Search: Gemini first, then the local model; long texts split; chat sends the 5 best articles plus neighbours (10 at most).
+- Search: Gemini first, then the local model; long texts split; chat sends the 5 best articles plus neighbours (10 at most), within 12,000 characters.
 - Rate limit per device, closed CORS, no question text in logs.
 - The old keys stay compromised: they should be revoked on OpenRouter and are never copied.
 

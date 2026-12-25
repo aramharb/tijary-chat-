@@ -74,6 +74,31 @@ them as regression checks. The original test split shares 107 target article
 IDs with training. A different article can also answer a question correctly.
 These figures measure retrieval, not legal correctness or provider reliability.
 
+## Results on 1,509 entries
+
+After the Commercial Code (576) and the licences (244) were added. "Before" is the
+previous server code on 689 entries, with the same questions. The question sets on the first laws are kept
+apart from the 62 questions on the new laws (`data/eval/questions-new-laws.json`).
+
+| Backend and questions | Top 1 before | after | Top 3 before | after | Top 5 before | after | Sent before | after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MPNet, 150 test | 101 | 100 | 124 | 123 | 136 | 135 | 138 | 137 |
+| MPNet, 199 realistic | 96 | 92 | 142 | 139 | 157 | 155 | 157 | 155 |
+| MPNet, 21 expanded | 15 | 15 | 20 | 20 | 21 | 21 | 21 | 21 |
+| MPNet, 62 new laws | 15 | 30 | 24 | 41 | 26 | 46 | 28 | 51 |
+| Hash, 150 test | 104 | 102 | 128 | 127 | 134 | 133 | 135 | 133 |
+| Hash, 199 realistic | 89 | 87 | 138 | 136 | 149 | 148 | 152 | 151 |
+| Hash, 21 expanded | 13 | 13 | 16 | 16 | 18 | 18 | 19 | 19 |
+| Hash, 62 new laws | 11 | 24 | 18 | 35 | 20 | 38 | 25 | 43 |
+
+"Sent" is the right article among those the chat sends to the model. Without the two
+rules below, MPNet lost 4 test and 7 realistic questions in the top 3. The rules: the Commercial Code
+and the licences lose 0.2 when the question names none of their subjects, and the first laws keep
+their own word statistics. The value was compared on the 350 training questions, where 0.2 and 0.3 are
+equal and at least as good as 0 and 0.1; the test and realistic figures were also seen before
+shipping. The cost: a question about the Commercial Code that uses none of the
+words listed in `COMMERCIAL_CODE` (`server/app/relevance.py`) ranks its articles lower.
+
 ## Reproduction
 
 From the repository root, with the server dependencies installed, run
