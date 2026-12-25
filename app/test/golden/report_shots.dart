@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fixtures.dart';
@@ -23,10 +24,12 @@ final _screens = <String, Future<void> Function(WidgetTester)>{
   'article_amended': (t) => _article(t, 976),
   'licence_note': (t) => _see(t, 1267, _annex1Note),
   'licence_32_note': (t) => _see(t, 1294, _annex1Note),
-  'decree_note': (t) => _see(t, 627, 'article.note.licenceListIncomplete'),
-  'decree_note_end': (t) => _see(t, 627, 'article.lastChecked'),
+  'annex3_note': (t) => _see(t, 1499, 'article.note.licenceListIncomplete'),
   'article_bis': (t) => _article(t, 912),
   'article_long': (t) => _article(t, 1429),
+  'article_repealed': (t) => _article(t, 621),
+  'article_8bis': (t) => _article(t, 680),
+  'article_amended_2025': (t) => _article(t, 619),
   'chat_sources': (t) async {
     await ask(t, 'ما هي شروط الحصول على رخصة تاكسي فردي؟');
     await t.ensureVisible(find.byKey(const Key('chat.sources')));
@@ -74,7 +77,7 @@ Future<void> _see(WidgetTester tester, int id, String key) async {
   await tester.scrollUntilVisible(
     find.byKey(Key(key)),
     300,
-    scrollable: find.byType(Scrollable).last,
+    scrollable: _scrollable('article.body'),
   );
   await tester.pumpAndSettle();
 }
@@ -83,6 +86,12 @@ Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key(key)));
+  await tester.pumpAndSettle();
+}
+
+/// Opens an article from its link.
+Future<void> _article(WidgetTester tester, int id) async {
+  GoRouter.of(tester.element(find.byType(Scaffold).last)).go('/laws/$id');
   await tester.pumpAndSettle();
 }
 
@@ -98,19 +107,6 @@ Future<void> _filter(WidgetTester tester, int chip) async {
     scrollable: _scrollable('laws.chapters'),
   );
   await _tap(tester, 'laws.chapter.$chip');
-}
-
-Future<void> _article(WidgetTester tester, int id) async {
-  final article = loadArticles().firstWhere((a) => a.id == id);
-  await _filter(tester, article.law == 'المجلة التجارية' ? 6 : 5);
-  await tester.enterText(find.byKey(const Key('laws.search')), article.article);
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    find.byKey(Key('laws.article.$id')),
-    400,
-    scrollable: _scrollable('laws.list'),
-  );
-  await _tap(tester, 'laws.article.$id');
 }
 
 void main() {
