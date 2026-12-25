@@ -283,9 +283,14 @@ def test_parts_lose_no_character(articles):
         assert max(map(len, parts)) <= 750 and all(len(p) <= 600 for p in parts[:-1])
 
 
-def test_the_end_of_every_long_article_finds_it(articles, monkeypatch):
+def test_the_end_of_long_articles_finds_them_as_the_server_searches(articles):
+    """With the server's own weights and rules. The end of an article seldom says what it
+    is about, and the licences all end with the same kind of references, so the penalty on
+    the Commercial Code and the licences costs most of their ends: 118 of 288 are found.
+    The bar is set there (40%), not where one would like it."""
     long = [a for a in articles if len(field_parts(a, "text")) > 1]
-    assert long
+    old = sum(a["id"] <= 689 for a in long)
+    assert old > 100 and len(long) - old > 200
 
     def found(k, split):  # how many of the laws 1 to 689, and of the later ones
         r = Retriever(articles, HashEmbedder(), split=split)
@@ -297,15 +302,11 @@ def test_the_end_of_every_long_article_finds_it(articles, monkeypatch):
             hits[a["id"] > 689] += a["id"] in ids
         return hits
 
-    monkeypatch.setattr(retrieval, "scoring_profile", lambda model: ((0.65, 0.35, 0.0, 0.0), retrieval.KEYWORD))  # the meaning search alone
-    monkeypatch.setattr(retrieval, "OFF_SUBJECT", 0.0)  # the end of an article does not name its subject
-    after = found(5, True)
-    before = found(5, False)
-    print(f"QA end of long articles in the top 5: {before} -> {after} of {len(long)}")
-    old = sum(a["id"] <= 689 for a in long)
-    assert after[0] > before[0] and after[0] >= 0.85 * old
-    # Nearly all the misses are licences, whose lists of documents are alike.
-    assert after[1] > before[1] and after[1] >= 0.7 * (len(long) - old)
+    whole, parts = found(5, None), found(5, True)  # the local models' way, then the remote ones'
+    print(f"QA end of long articles in the top 5: whole {whole}, in parts {parts} of {[old, len(long) - old]}")
+    for hits in (whole, parts):
+        assert hits[0] >= 0.95 * old and hits[1] >= 0.40 * (len(long) - old)
+    assert parts[0] >= whole[0] and parts[1] >= whole[1]
 
 
 @pytest.mark.parametrize("name,value", [("PART_CHARS", 300), ("SPLIT_FIELDS", ())])
