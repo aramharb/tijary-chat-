@@ -47,9 +47,7 @@ void main() {
   Future<void> open(WidgetTester tester, Article a) async {
     GoRouter.of(tester.element(find.byType(Scaffold).last)).go('/laws/${a.id}');
     await tester.pumpAndSettle();
-    // The page keeps the place of the article before it (known bug, 25 Dec).
-    page(tester).jumpTo(0);
-    await tester.pumpAndSettle();
+    expect(page(tester).pixels, 0, reason: 'id ${a.id} opens at its top');
   }
 
   for (final (scale, size) in const [

@@ -32,14 +32,15 @@ class TermScreen extends ConsumerWidget {
                 key: const Key('term.notFound'),
                 child: Text(l10n.termNotFound),
               )
-            : _TermBody(glossary: g, term: term),
+            // Each term starts at its top, as in ArticleScreen.
+            : _TermBody(key: ValueKey(term.id), glossary: g, term: term),
       ),
     );
   }
 }
 
 class _TermBody extends StatelessWidget {
-  const _TermBody({required this.glossary, required this.term});
+  const _TermBody({required this.glossary, required this.term, super.key});
 
   final Glossary glossary;
   final GlossaryTerm term;

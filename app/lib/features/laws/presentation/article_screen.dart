@@ -42,14 +42,16 @@ class ArticleScreen extends ConsumerWidget {
                 key: const Key('article.notFound'),
                 child: Text(l10n.articleNotFound),
               )
-            : _ArticleBody(article: a),
+            // The key starts each article at its top: the page is reused when
+            // another one is opened, and would keep the scroll position.
+            : _ArticleBody(key: ValueKey(a.id), article: a),
       ),
     );
   }
 }
 
 class _ArticleBody extends StatelessWidget {
-  const _ArticleBody({required this.article});
+  const _ArticleBody({required this.article, super.key});
 
   final Article article;
 
