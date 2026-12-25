@@ -359,7 +359,8 @@ def test_search_falls_back_when_first_embedder_cannot_load(tmp_path, articles):
 def test_search_falls_back_when_query_embedding_fails(tmp_path, articles):
     first = Failing(fail_on_build=False)  # builds fine, then the API goes down
     r = Retriever(articles, [first, HashEmbedder()], tmp_path)
-    assert r.ready() == ["broken-model"]
+    # The offline index is ready too: it compares questions with the examples.
+    assert r.ready() == ["broken-model", "hash-3gram-512"]
     target = articles[20]
     assert r.search(target["text"], 3)[0][0]["id"] == target["id"]
     assert r.last_backend == "hash-3gram-512"

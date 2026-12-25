@@ -1,6 +1,7 @@
 """Local checks before embedding a question and after ranking candidate articles."""
 import re
 from collections import Counter
+from collections.abc import Callable
 
 from .glossary import expand
 from .keyword import fold, tokens
@@ -33,7 +34,7 @@ _BUSINESS = re.compile(
 )
 _OTHER_LAW = re.compile(
     r"\b(?:ال)?طلاق\b|حضانه|ميراث|مواريث|نفقه الزوج|احوال شخصيه|الاحوال الشخصيه|قانون (?:المرور|الاسره)|"
-    r"رخصه (?:السياقه|القياده)|مخالفات المرور|"
+    r"رخصه (?:ال)?(?:سياقه|قياده)|مخالفات المرور|"
     r"\b(?:divorce|custody|inheritance|alimony|mariage|succession familiale|permis de conduire)\b"
 )
 _OTHER_CODE = re.compile(
@@ -104,7 +105,7 @@ _LEGAL_INTENT = re.compile(
 )
 
 
-# Everyday questions, checked in follow-ups only: "وكم الساعة؟".
+# Everyday questions, checked in follow-ups and before the examples (ruled_out): "وكم الساعة؟".
 _EVERYDAY = re.compile(
     r"حراره|الساعه|الوقت الان|تاريخ اليوم|اليوم تاريخ|اي يوم (?:نحن|احنا|هذا|اليوم)|"
     r"\bفاز|يفوز|كاس العالم|بطوله|ماتش|منتخب|الترجي|دوري الابطال|"
@@ -191,6 +192,14 @@ def in_scope(query: str) -> bool:
         or _LICENCE_CITATION.search(text))
 
 
+def ruled_out(query: str) -> bool:
+    """Off-topic whatever it is close to: another code or country, everyday small talk,
+    or a question that needs the one before it."""
+    text = _clean(query)
+    return (_off_topic(text) or bool(_EVERYDAY.search(text)) or is_follow_up(query)
+            or bool(_ABROAD.search(text) and not _PEOPLE.search(text)))
+
+
 def is_follow_up(question: str) -> bool:
     """A short question that only makes sense after another one: "وشكون يخلصها؟"."""
     text = _clean(question).strip(" ؟?.!،")
@@ -205,7 +214,7 @@ def is_follow_up(question: str) -> bool:
     return bool(_CONNECTOR.match(text) or _DEPENDENT.fullmatch(text))
 
 
-def follow_up_topic(question: str, history: list[dict]) -> str:
+def follow_up_topic(question: str, history: list[dict], covers: Callable[[str], bool] = in_scope) -> str:
     """The user's question a follow-up is about, or "". Only other follow-ups
     and small talk may stand between the two; an unrelated question ends the topic."""
     if not is_follow_up(question):
@@ -213,7 +222,7 @@ def follow_up_topic(question: str, history: list[dict]) -> str:
     for turn in reversed(history):
         if turn["role"] != "user":
             continue
-        if in_scope(turn["content"]):
+        if covers(turn["content"]):
             return turn["content"]
         small_talk = _SMALL_TALK.fullmatch(_clean(turn["content"]).strip(" ؟?.!،"))
         if not small_talk and not is_follow_up(turn["content"]):
@@ -222,7 +231,8 @@ def follow_up_topic(question: str, history: list[dict]) -> str:
 
 
 def _terms(text: str) -> set[str]:
-    return {t for t in tokens(text) if not t.isdigit()}
+    """The words of a text, without the alef of the accusative: "تاجرا" is "تاجر"."""
+    return {t[:-1] if len(t) > 3 and t[-1] == "ا" else t for t in tokens(text) if not t.isdigit()}
 
 
 class EvidenceFilter:
@@ -251,6 +261,9 @@ class EvidenceFilter:
         focus = named | {law for law, pattern in _TOPICS if re.search(pattern, text)}
         focused = any(a.get("law") in focus for a, _ in candidates)
         specific = terms - self.common
+        # An everyday question that names no legal subject was let in, and is matched, by
+        # its meaning (examples.py): it may share no word with the law that answers it.
+        by_meaning = not in_scope(query)
         best = max(score for _, score in candidates)
         focus_names = [fold(law) for law in focus]
         seen = set()
@@ -273,8 +286,8 @@ class EvidenceFilter:
                 ratio = 0.48 if same_law and len(overlap) >= 2 else 0.66
                 if score < 0.10 or (kept and score < best * ratio):
                     continue
-                if not overlap or (specific and not overlap & specific and len(overlap) < 2
-                                   and score < best * 0.85):
+                if not by_meaning and (not overlap or (
+                        specific and not overlap & specific and len(overlap) < 2 and score < best * 0.85)):
                     continue
             seen.add(body)
             kept.append((article, score))

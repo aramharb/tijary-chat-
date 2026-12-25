@@ -3,7 +3,8 @@
 Each backend uses its own cosine weights and BM25 settings (scoring_profile). The
 fields stored in the cache stay the same when the ranking profile changes. The two
 large texts, the Commercial Code and the licences, rank lower when the question is not
-about them (_Subjects). After the scores, _order() puts cited articles and definitions
+about them (_Subjects), unless it is closest to example questions on them (examples.py).
+After the scores, _order() puts cited articles and definitions
 first and leaves out repealed ones.
 
 For the remote models, long texts are also cut into parts of about 600 characters for
@@ -34,7 +35,7 @@ import os
 import re
 import threading
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
 
@@ -42,6 +43,7 @@ import numpy as np
 
 from .config import EMBEDDING_MODEL
 from .embedder import EmbedError, Embedder, HashEmbedder, OverBudget, TextBudget
+from .examples import LIMITS, Examples, Judgement, Limits
 from .glossary import expand
 from .keyword import KeywordIndex, fold, tokens
 from .relevance import COMMERCIAL_CODE, LICENCES
@@ -74,7 +76,7 @@ INDEX_MAX_FAILURES = 5  # in a row, then rest and resume at a later question
 
 
 # Taken off the score of a Commercial Code article or a licence when the question is
-# about neither. Chosen on the train questions of data/eval/questions.json.
+# about neither, less the lift of examples.py. Chosen on the train questions of data/eval/questions.json.
 OFF_SUBJECT = 0.2
 COMMERCIAL_LAW = "المجلة التجارية"
 LICENCE_LABEL = "النشاط عدد"  # articles of the annexes of decree 2018-417
@@ -83,6 +85,9 @@ _LICENCE_FORM = frozenset(tokens(
     "ترخيص تراخيص رخصة رخص الموافقة المسبقة النهائية المبدئية مسبق إسناد شهادة بطاقة قرار مصادقة نشاط أنشطة "
     "ممارسة تعاطي إحداث فتح استغلال إنجاز إنشاء بعث تكوين القيام متعلقة"
 ))
+
+
+QUESTION_CACHE = 64  # question vectors kept in memory, for the local models
 
 
 class _Subjects:
@@ -255,6 +260,8 @@ class _Backend:
         self.matrices: dict[str, np.ndarray] | None = None
         self.resting_until = 0.0
         self.lock = threading.Lock()
+        self.examples: np.ndarray | None = None  # vectors of the example questions
+        self.questions: OrderedDict[str, np.ndarray] = OrderedDict()  # and of the last questions
 
 
 class Retriever:
@@ -309,6 +316,7 @@ class Retriever:
         index_limit = min(texts_per_minute, limit - QUESTION_RESERVE)
         self._backends = [_Backend(e, TextBudget(limit, clock, sleep, index_limit), articles, split) for e in embedders]
         self.subjects = _Subjects(articles)
+        self.examples = Examples()
         self.keywords = {}  # word statistics of every article
         self.other_keywords = {}  # and without the Commercial Code and the licences
         for b in self._backends:
@@ -326,6 +334,7 @@ class Retriever:
             # is slow, limited or still building its index. Its model is loaded by the
             # first question that needs it, or at startup with PRELOAD_LOCAL=1.
             next((b for b in self._backends if not b.remote and self._ensure(b)), None)
+            next(self._judges(), None)  # and of the one that compares questions with the examples
 
     # Kept for callers that use a single embedder.
     @property
@@ -563,11 +572,7 @@ class Retriever:
         last_error: Exception | None = None
         for b in self._usable():
             try:
-                if b.remote:
-                    vectors = b.embedder.encode(queries, allow=b.budget.try_take)
-                else:
-                    vectors = b.embedder.encode(queries)
-                q = _normalize(np.asarray(vectors, dtype=np.float32))
+                q = self._question_vectors(b, queries)
                 matrices = b.matrices
                 if q.shape != (len(queries), matrices["text"].shape[1]):
                     raise ValueError("query and article vectors differ in size")
@@ -584,13 +589,83 @@ class Retriever:
             for (name, _), weight in zip(FIELDS, b.weights):
                 if weight:
                     scores += weight * text_score(q @ matrices[name].T, b.starts[name])
-            off = np.stack([self.subjects.off(query) for query in queries])
             if b.weights[-1]:
                 scores += b.weights[-1] * np.stack([self._keyword_scores(b, query) for query in queries])
-            scores -= OFF_SUBJECT * off
+            scores -= self._penalties(queries)
             self.last_backend = b.embedder.name
             return scores
         raise RuntimeError("no embedder could answer") from last_error
+
+    def _question_vectors(self, b: _Backend, queries: list[str]) -> np.ndarray:
+        if b.remote:
+            return _normalize(np.asarray(b.embedder.encode(queries, allow=b.budget.try_take), dtype=np.float32))
+        # The scope check, the penalties and the search ask for the same vectors.
+        known = {q: b.questions[q] for q in queries if q in b.questions}
+        if missing := [q for q in dict.fromkeys(queries) if q not in known]:
+            known.update(zip(missing, _normalize(np.asarray(b.embedder.encode(missing), dtype=np.float32)), strict=True))
+            with b.lock:
+                b.questions.update((q, known[q]) for q in missing[-QUESTION_CACHE:])
+                while len(b.questions) > QUESTION_CACHE:
+                    b.questions.popitem(last=False)
+        return np.stack([known[q] for q in queries])
+
+    def covers(self, question: str) -> bool:
+        """Whether the question is close enough to what the laws answer to be searched."""
+        judged = self._judge([question])
+        return judged is not None and bool(judged.covered[0])
+
+    def _judges(self) -> Iterator[tuple[_Backend, Limits]]:
+        """The local models that can compare a question with the examples: a remote one
+        would spend its quota on off-topic questions. A model that only steps in for
+        another one is used once it is loaded, so that nobody waits for it."""
+        if not self.examples.texts:
+            return
+        for n, b in enumerate(self._backends):
+            limits = LIMITS.get(b.embedder.name)
+            if b.remote or limits is None or b.resting_until > self._clock():
+                continue
+            if (n == 0 or getattr(b.embedder, "loaded", True)) and self._ensure(b):
+                yield b, limits
+
+    def _judge(self, queries: list[str]) -> Judgement | None:
+        for b, limits in self._judges():
+            try:
+                q = self._question_vectors(b, queries)
+                if b.examples is None:
+                    b.examples = self._example_vectors(b.embedder)
+                closest = text_score(q @ b.matrices["text"].T, b.starts["text"]).max(axis=1)
+                return self.examples.judge(q, b.examples, closest, limits)
+            except Exception as e:  # noqa: BLE001
+                b.resting_until = self._clock() + FAILED_BACKEND_REST_S
+                log.warning("examples not compared by %s (%s)", b.embedder.name, type(e).__name__)
+        return None
+
+    def _example_vectors(self, embedder: Embedder) -> np.ndarray:
+        texts = self.examples.texts
+        key = hashlib.sha256(json.dumps([embedder.name, texts], ensure_ascii=False).encode()).hexdigest()[:16]
+        path = self.cache_dir / f"examples-{key}.npz" if self.cache_dir else None
+        try:
+            if path and path.exists():
+                with np.load(path, allow_pickle=False) as z:
+                    if len(z["vectors"]) == len(texts):
+                        return z["vectors"]
+        except Exception:  # noqa: BLE001
+            pass  # a damaged file is written again
+        vectors = _normalize(np.asarray(embedder.encode(texts), dtype=np.float32))
+        try:
+            if path:
+                _write_npz(path, vectors=vectors)
+        except OSError as e:
+            log.warning("example vectors not cached: %s (%s)", embedder.name, type(e).__name__)
+        return vectors
+
+    def _penalties(self, queries: list[str]) -> np.ndarray:
+        """(queries x articles) what the articles on another subject lose."""
+        off = np.stack([self.subjects.off(query) for query in queries]).astype(np.float32)
+        if off.any() and (judged := self._judge(queries)) is not None:
+            for rows, lift in zip((self.subjects.code, self.subjects.licence), judged.lift.T, strict=True):
+                off[:, rows] *= 1 - lift[:, None]
+        return OFF_SUBJECT * off
 
     def _keyword_scores(self, b: _Backend, query: str) -> np.ndarray:
         """BM25 of every article. The other laws keep their own word statistics, as

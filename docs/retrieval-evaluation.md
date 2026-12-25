@@ -83,7 +83,7 @@ apart from the 62 questions on the new laws (`data/eval/questions-new-laws.json`
 | Backend and questions | Top 1 before | after | Top 3 before | after | Top 5 before | after | Sent before | after |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | MPNet, 150 test | 101 | 100 | 124 | 123 | 136 | 135 | 138 | 137 |
-| MPNet, 199 realistic | 96 | 92 | 142 | 139 | 157 | 155 | 157 | 155 |
+| MPNet, 199 realistic | 96 | 92 | 142 | 139 | 157 | 153 | 157 | 153 |
 | MPNet, 21 expanded | 15 | 15 | 20 | 20 | 21 | 21 | 21 | 21 |
 | MPNet, 62 new laws | 15 | 30 | 24 | 41 | 26 | 46 | 28 | 51 |
 | Hash, 150 test | 104 | 102 | 128 | 127 | 134 | 133 | 135 | 133 |
@@ -96,8 +96,48 @@ rules below, MPNet lost 4 test and 7 realistic questions in the top 3. The rules
 and the licences lose 0.2 when the question names none of their subjects, and the first laws keep
 their own word statistics. The value was compared on the 350 training questions, where 0.2 and 0.3 are
 equal and at least as good as 0 and 0.1; the test and realistic figures were also seen before
-shipping. The cost: a question about the Commercial Code that uses none of the
-words listed in `COMMERCIAL_CODE` (`server/app/relevance.py`) ranks its articles lower.
+shipping. The figures are with the examples below, which left the top 3 unchanged on the first four sets.
+
+## Everyday questions, judged by examples
+
+A question such as "the goods arrived broken" uses no word of the lists in
+`server/app/relevance.py`: it was refused, or ranked the Commercial Code lower. Such questions
+are now compared, by meaning, with the questions of `data/search-examples.json`
+(`server/app/examples.py`): 137 everyday ones on what the laws answer, the 350 training
+questions, and 198 off-topic ones.
+
+- **Let in.** Mean similarity to the 5 closest everyday examples, minus the same for the
+  off-topic ones, plus 0.3 times the closest article, must reach a limit: 0.16 for MPNet, 0.12
+  offline. The limit is where 7 of the 121 off-topic development questions (6%) still pass.
+  Explicit refusals (other codes, other countries, weather, instructions to ignore the
+  rules...) come first and always win; a question with a listed word is still let in by it.
+- **Penalty.** The 0.2 taken off the Commercial Code and the licences shrinks to 0 as the question
+  gets closer to the examples on them than to those on the first laws.
+- **Evidence.** A question let in this way does not have to share a word with the article.
+
+A model without its own limits (Gemini) leaves these decisions to the local model if it
+is loaded, else to the offline index, which is much weaker at them: with Gemini first, set
+`PRELOAD_LOCAL=1`. New everyday wordings that are refused can be added to the file (never a
+test question: a test checks it); then run `tool/build_index.py` and the scores again.
+
+The values were chosen on `data/eval/dev-everyday.json` (96 questions, none of them an
+example), `dev-off-topic.json` (121) and the training questions. The tester's 50 questions
+(`docs/test-reports/2026-12-25-laws-v3/natural-questions.json`) were scored once, at the end.
+
+| Backend and questions | Refused before | after | Top 3 before | after | Top 5 before | after | Sent before | after |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| MPNet, 96 development | 92 | 9 | 17 | 38 | 22 | 45 | 2 | 44 |
+| MPNet, 50 of the tester | 32 | 3 | 9 | 14 | 11 | 18 | 4 | 15 |
+| Hash, 96 development | 92 | 52 | 8 | 11 | 10 | 14 | 1 | 9 |
+| Hash, 50 of the tester | 32 | 13 | 3 | 4 | 3 | 4 | 1 | 2 |
+| Either, 121 off-topic | 121 | 114 | | | | | | |
+| Either, 49 off-topic follow-ups | 46 | 46 | | | | | | |
+
+The development questions, the examples and the limits have one author, so the tester's
+figures are the ones to trust: most everyday questions on the added laws are now searched,
+but the right article is sent for 15 of 50. The rest is the ranking: neither model matches
+dialect or French well with the wording of the Commercial Code. An off-topic question that is let
+in reaches the AI, which is told to decline it.
 
 ## Reproduction
 

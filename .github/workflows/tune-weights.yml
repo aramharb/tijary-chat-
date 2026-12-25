@@ -12,21 +12,27 @@ on:
     paths:
       - data/eval/*.json
       - data/laws.json
+      - data/search-examples.json
       - tool/tune_weights.py
       - tool/score_search.py
       - server/app/keyword.py
       - server/app/glossary.py
       - server/app/retrieval.py
+      - server/app/relevance.py
+      - server/app/examples.py
       - .github/workflows/tune-weights.yml
   pull_request:
     paths:
       - data/eval/*.json
       - data/laws.json
+      - data/search-examples.json
       - tool/tune_weights.py
       - tool/score_search.py
       - server/app/keyword.py
       - server/app/glossary.py
       - server/app/retrieval.py
+      - server/app/relevance.py
+      - server/app/examples.py
       - .github/workflows/tune-weights.yml
 
 jobs:

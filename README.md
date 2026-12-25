@@ -14,6 +14,9 @@ accuracy and the optional provider configuration.
 - **Score.** Meaning plus keyword match, with weights for each embedding model
   (`scoring_profile` in `server/app/retrieval.py`). Cited articles and definitions come
   first; repealed articles appear only when cited.
+- **Scope.** A question is searched if it names a subject of the laws, or if it is closer to
+  the everyday examples of `data/search-examples.json` than to its off-topic ones
+  (`server/app/examples.py`). Explicit off-topic subjects are always refused.
 - **Neighbours.** The chat sends the 5 best articles, then the articles just before and
   after the strongest ones in the same law, chapter and section, up to 10 articles and
   7,000 characters of text. The evidence filter (`server/app/relevance.py`) then drops the
@@ -186,7 +189,7 @@ local multilingual model (free, offline) answers; without the key it is the firs
 OpenRouter's free Nemotron embed model, then an offline 3-gram index, so search
 always answers. Each model keeps its own cached article vectors, and a question is
 only compared with vectors made by the same model. `EMBED_PROVIDERS=local,gemini,hash`
-changes the order. With Gemini first, set `PRELOAD_LOCAL=1` so the local model is ready to step in at once; otherwise the first question that needs it waits for it to load. With Gemini first, questions go to Google, together with the previous
+changes the order. With Gemini first, set `PRELOAD_LOCAL=1` so the local model is ready to step in at once, and to judge which everyday questions the laws cover; otherwise the first question that needs it waits for it to load, and until then the much weaker offline index judges them. With Gemini first, questions go to Google, together with the previous
 question for follow-ups; `EMBED_PROVIDERS=local,hash` keeps the search on the server. `GET /api/health` lists the providers in use (never the keys).
 
 Gemini's free tier embeds at most 100 texts a minute and 1,000 a day (a question is 1
@@ -200,8 +203,8 @@ their texts are sent. More than about 1,000 texts take several days on the free 
 
 After updating the corpus, run `python tool/build_index.py` from the repository
 root to build and verify the local multilingual and offline indexes. Use
-`--offline-only` to skip the model download. Copy the printed cache files together
-with the matching `data/laws.json` when deploying. Changing the corpus or the
+`--offline-only` to skip the model download. Copy the cache files (`embeddings-*` and `examples-*`) together
+with the matching `data/laws.json` and `data/search-examples.json` when deploying. Changing the corpus, the examples or the
 embedding model creates a different cache key.
 
 ## Tests

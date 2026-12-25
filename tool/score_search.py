@@ -2,8 +2,9 @@
 
 Question sets: the held-out "test" questions of data/eval/questions.json, the
 everyday-wording questions of questions-real.json, expanded.json, the questions about
-the laws added later (questions-new-laws.json, reported apart), and the follow-up pairs
-of followups.json. Counts of questions, any labelled article is a hit:
+the laws added later (questions-new-laws.json, reported apart), everyday questions about
+the added laws (dev-everyday.json, on which the limits of examples.py were chosen), and
+the follow-up pairs of followups.json. Counts of questions, any labelled article is a hit:
 
   top-1, top-3, top-5  the right article is in the first 1, 3, 5
   sent                 it is among the articles the chat sends: the 5 best and their
@@ -13,7 +14,8 @@ of followups.json. Counts of questions, any labelled article is a hit:
 Each set is scored without and with neighbours, and with whole and split texts.
 Follow-ups compare main.retrieval_question alone with the chat's full rule, both
 decided by main.chat_search. followups-off-topic.json counts the off-topic questions
-asked after a business question that the chat refuses.
+asked after a business question that the chat refuses, dev-off-topic.json those asked
+alone. --questions FILE scores one more set, such as a tester's.
 
     python tool/score_search.py                    # local model
     python tool/score_search.py --embedder hash    # offline
@@ -38,7 +40,7 @@ from tune_weights import FIELDS, ROOT, field_parts, make_embedder  # noqa: E402
 
 from app.config import load_env_file  # noqa: E402
 from app.embedder import EmbedError, RemoteEmbedder, TextBudget  # noqa: E402
-from app.main import chat_search, retrieval_question  # noqa: E402
+from app.main import chat_search, retrieval_question, scope_check  # noqa: E402
 from app.providers import embed_route  # noqa: E402
 from app.relevance import EvidenceFilter  # noqa: E402
 from app.retrieval import INDEX_BATCH, Retriever, add_neighbours, follow_up_text, merge_follow_up  # noqa: E402
@@ -56,7 +58,8 @@ def measure(server, evidence, questions, scores, gold, neighbours, refused=None)
     """gold: for each question, the ids of the articles that answer it.
     refused: for each question, True if the chat refuses it."""
     if refused is None:
-        refused = [chat_search(q, []) is None for q in questions]
+        covers = scope_check(server)
+        refused = [chat_search(q, [], covers) is None for q in questions]
     ranks, sent = [], []
     for question, row, ids, no in zip(questions, scores, gold, refused):
         order = server._order(question, row)
@@ -92,7 +95,7 @@ def texts_to_fetch(articles, sets, pairs, train):
         for a in articles:
             yield from field_parts(a, name)
     yield from ARTICLE_19
-    yield from (q["question"] for name in ("real", "expanded", "new-laws") for q in sets[name])
+    yield from (q["question"] for name in ("real", "expanded", "new-laws", "dev-everyday") for q in sets[name])
     for p in pairs:
         yield retrieval_question(p["question"], [{"role": "user", "content": p["previous"]}])
         yield follow_up_text(p["previous"], p["question"])
@@ -133,6 +136,7 @@ def main():
     p.add_argument("--fetch", action="store_true", help="send the missing texts to Gemini first")
     p.add_argument("--minutes", type=float, default=9, help="longest --fetch, then run it again")
     p.add_argument("--per-minute", type=int, default=90)
+    p.add_argument("--questions", type=Path, help="one more set of questions with articleIds")
     p.add_argument("--out")
     args = p.parse_args()
 
@@ -146,7 +150,10 @@ def main():
         "real": read("eval", "questions-real.json"),
         "expanded": read("eval", "expanded.json"),
         "new-laws": read("eval", "questions-new-laws.json"),
+        "dev-everyday": read("eval", "dev-everyday.json"),
     }
+    if args.questions:
+        sets[args.questions.stem] = json.loads(args.questions.read_text(encoding="utf-8"))
     pairs = read("eval", "followups.json")
     off_topic = read("eval", "followups-off-topic.json")
     embedder = make_embedder(args.embedder)
@@ -181,6 +188,7 @@ def main():
                 say(f"{args.embedder} {name}, {label}", show(m))
 
     server = servers[used]
+    covers = scope_check(server)
     # Each real question after another, unrelated one: what searching with the
     # previous question costs when the topic changes.
     # Not for Gemini: it would double the texts to send.
@@ -192,7 +200,7 @@ def main():
         ]
     carried = [retrieval_question(x["question"], [{"role": "user", "content": x["previous"]}]) for x in pairs]
     # The chat's own decision for each pair: the query and the previous question, or None.
-    searches = [chat_search(x["question"], [{"role": "user", "content": x["previous"]}]) for x in pairs]
+    searches = [chat_search(x["question"], [{"role": "user", "content": x["previous"]}], covers) for x in pairs]
     ready = [(x, c, s) for x, c, s in zip(pairs, carried, searches) if known(c) and known(follow_up_text(x["previous"], x["question"]))]
     report["follow_ups"] = {}
     if ready:
@@ -214,9 +222,15 @@ def main():
         print("follow-ups: not measured")
 
     passed = [x["question"] for x in off_topic
-              if chat_search(x["question"], [{"role": "user", "content": x["previous"]}])]
+              if chat_search(x["question"], [{"role": "user", "content": x["previous"]}], covers)]
     report["off_topic_follow_ups"] = {"n": len(off_topic), "refused": len(off_topic) - len(passed), "passed": passed}
     say("off-topic follow-ups", f"{len(off_topic) - len(passed)} of {len(off_topic)} refused"
+        + (f", let through: {' | '.join(passed)}" if passed else ""))
+
+    alone = [x["question"] for x in read("eval", "dev-off-topic.json")]
+    passed = [q for q in alone if chat_search(q, [], covers)]
+    report["off_topic"] = {"n": len(alone), "refused": len(alone) - len(passed), "passed": passed}
+    say(f"{args.embedder} off-topic questions", f"{len(alone) - len(passed)} of {len(alone)} refused"
         + (f", let through: {' | '.join(passed)}" if passed else ""))
 
     report["article_19"] = {}
