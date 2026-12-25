@@ -4,6 +4,10 @@ import re
 from .keyword import fold, normalize_digits
 
 NO_EVIDENCE = "النصوص المتاحة لا تكفي للإجابة عن سؤالك."
+# The same sentence as models reword or misspell it, after fold().
+_REFUSAL = re.compile(r"النصو\w*(?: \w+){0,3} (?:لا تكفي|غير كافيه) للاجابه (?:عن|علي) (?:هذا )?(?:ال)?سوال\w*")
+_REFUSAL_START = "النصو"
+_REFUSAL_CHARS = 90
 
 SYSTEM_PROMPT = f"""أنت مساعد قانوني متخصص في بعث المشاريع وتسيير الشركات في تونس.
 أجب بالعربية الفصحى المبسطة حتى عندما يكتب السائل بالدارجة أو الفرنسية. خاطب صاحب المشروع مباشرة.
@@ -16,6 +20,7 @@ SYSTEM_PROMPT = f"""أنت مساعد قانوني متخصص في بعث الم
 - عند طلب شرح فصل مرفق برقم مطابق اشرح موضوع الفصل ومن يخاطبه وأثره في حدود ما ورد فيه.
 - ميّز بين الحق والواجب، وبين الحد الأدنى والحد الأقصى، ولا تغيّر دلالة النسب أو الاستثناءات.
 - اقرأ كل فصل على حدة. يكفي فصل واحد يجيب عن المطلوب، حتى لو كانت بقية الفصول غير ذات صلة.
+- إذا سأل المستخدم عن مبلغ أو حد أدنى أو أجل ووجدت فصلا ينظم المسألة دون أن يحدده، فهذا جواب وليس نقصا في الدليل. قل إن الفصل لا يحدده واذكر ما يقوله، مثل ترك التحديد للعقد التأسيسي.
 - إن توفّر دليل جزئي، بيّن ما يثبته وما بقي دون دليل. إذا توقف الجواب على معلومة ناقصة فاسأل سؤالا توضيحيا واحدا محددا.
 
 صياغة الجواب
@@ -27,8 +32,25 @@ SYSTEM_PROMPT = f"""أنت مساعد قانوني متخصص في بعث الم
 - لا تستنتج وجوب ترخيص أو الإعفاء منه من دون القائمة المعنية. لا تخترع إجراءات أو جهات أو آجالا.
 - قدّم معلومات عامة دون حسم ملف شخصي. اختم بتنبيه موجز واحد يحدد تاريخ النسخة عند توفره ويدعو إلى مراجعة الرائد الرسمي للتحقق من التنقيحات.
 
-فقط إذا لم يدعم أي فصل المطلوب أو كان السؤال خارج اختصاصك، اكتب هذه الجملة وحدها
+فقط إذا لم يدعم أي فصل المطلوب أو كان السؤال خارج اختصاصك، اكتب هذه الجملة وحدها. لا تكتبها إذا كان أحد الفصول ينظم المسألة دون ذكر رقم
 {NO_EVIDENCE}"""
+
+
+SECOND_LOOK = f"""راجع الفصول واحدا واحدا قبل الاعتذار.
+- إذا كان أحدها ينظم المسألة المسؤول عنها دون أن يحدد المبلغ أو الأجل، فأجب بما ينص عليه مع الاستشهاد به، وقل إنه لا يحدد رقما.
+- إذا لم يتناول أي منها المسألة فاكتب هذه الجملة وحدها: {NO_EVIDENCE}"""
+
+
+def is_refusal(answer: str) -> bool:
+    """The first sentence only says that the texts are not enough."""
+    return bool(_REFUSAL.fullmatch(re.split(r"[.\n]", fold(answer).strip(), maxsplit=1)[0].strip()))
+
+
+def may_become_refusal(start: str) -> bool:
+    """The first sentence is not finished and could still be a refusal."""
+    text = fold(start).lstrip()
+    return (len(text) <= _REFUSAL_CHARS and not re.search(r"[.\n]", text)
+            and (text.startswith(_REFUSAL_START) or _REFUSAL_START.startswith(text)))
 
 
 def citation(article: dict) -> str:
@@ -65,12 +87,16 @@ def format_articles(retrieved: list[tuple[dict, float]]) -> str:
     return "\n\n".join(blocks)
 
 
-def build_messages(history: list[dict], question: str, retrieved: list[tuple[dict, float]], *, query=None) -> list[dict]:
-    """System message, earlier turns, then the question with the articles."""
+def build_messages(history: list[dict], question: str, retrieved: list[tuple[dict, float]], *, query=None,
+                   second_look: bool = False) -> list[dict]:
+    """System message, earlier turns, then the question with the articles.
+    second_look: the model has just refused to answer from them."""
     context = f"سياق المتابعة: {query[len(question):].strip()}\n" if query and query != question else ""
     user = (
         "فصول مرشحة للإجابة. استعمل منها ما يثبت الجواب فقط.\n\n"
         f"{format_articles(retrieved)}\n\n"
         f"{context}السؤال: {normalize_digits(question)}"
     )
+    if second_look:
+        user += f"\n\n{SECOND_LOOK}"
     return [{"role": "system", "content": SYSTEM_PROMPT}, *history, {"role": "user", "content": user}]

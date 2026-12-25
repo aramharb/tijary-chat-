@@ -1,7 +1,6 @@
 """Flask app: /api/chat (streamed), /api/search, /api/articles/<id>, /api/health."""
 import json
 import logging
-import re
 import time
 
 from flask import Flask, Response, jsonify, request, stream_with_context
@@ -12,34 +11,35 @@ from .data import load_articles
 from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransformerEmbedder
 from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
-from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference
+from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference, is_refusal, may_become_refusal
 from .ratelimit import RateLimiter
-from .relevance import EvidenceFilter, OUT_OF_SCOPE, in_scope
+from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope
 from .retrieval import Retriever
 
 log = logging.getLogger("legal_chatbot")
 
+# Closest articles sent again when the model says that the texts are not enough.
+SECOND_LOOK_ARTICLES = 5
+
 
 def retrieval_question(question: str, history: list[dict]) -> str:
-    """Carry the previous user topic into short dependent follow-ups only."""
-    if not history or len(question.split()) > 8:
-        return question
-    text = fold(question).strip(" ؟?.")
-    dependent = re.fullmatch(
-        r"(?:و?ما هي |و?ما هو |و?ما |و?قداش |و?شنوه |و?كم |و?ماذا عن |و?هل |و)?"
-        r"(?:الاجل|المده|الكلفه|التكلفه|المعاليم|الوثائق|الشروط|الاجراءات|العقوبه|الاستثناءات|"
-        r"الخطوات|المصاريف|الثمن|هذا|ذلك)(?: المطلوبه| اللازمه| في هذه الحاله| قانوني| اجباري)?",
-        text,
-    ) or re.fullmatch(
-        r"(?:et |and )?(?:(?:quels? (?:est|sont) )?(?:le |les )?(?:d[eé]lais?|documents?|frais|co[uû]ts?)"
-        r"|(?:what is |what are )?(?:the )?(?:deadline|fees|cost|documents)|how long does it take"
-        r"|قداش (?:يلزم|تكلف|المده)|شنو[اه] (?:الاوراق|الوثايق|الشروط))",
-        text,
-    )
-    if not dependent:
-        return question
-    topic = next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
+    """Carry the topic of the conversation into short dependent follow-ups only."""
+    topic = follow_up_topic(question, history)
     return f"{question} {topic[:300]}" if topic else question
+
+
+def chat_search(question: str, history: list[dict]) -> tuple[str, str] | None:
+    """What the chat searches: the query and the previous question. None if off topic."""
+    query = retrieval_question(question, history)
+    if query != question:
+        return query, ""  # a follow-up already carries its topic
+    if not in_scope(question):
+        return None
+    # Any other question that names no article is also searched with the previous
+    # one, at a lower weight ("and for an SARL?").
+    if "الفصل" in fold(question):
+        return question, ""
+    return question, next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
 
 
 def _sse(payload: dict) -> str:
@@ -191,13 +191,10 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             return jsonify(error="rate_limited"), 429
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:] if cfg.max_history_turns else []
-        query, previous = retrieval_question(question, history), ""
-        if not in_scope(query):
+        search = chat_search(question, history)
+        if search is None:
             return _local_answer(OUT_OF_SCOPE)
-        # A dependent follow-up carries its topic. Any other question that names no article is
-        # also searched with the previous one, at a lower weight ("and for an SARL?").
-        if query == question and "الفصل" not in fold(question):
-            previous = next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
+        query, previous = search
         started = time.monotonic()
         try:
             candidates = retriever.search_for_chat(
@@ -211,35 +208,56 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         llm_messages = build_messages(history, question, retrieved, query=query)
 
         def generate():
-            chars = 0
-            prefix = ""
             answer = []
+            refused = False
+            messages = llm_messages
             try:
-                for item in llm.stream(llm_messages):
-                    if item is RESET:
-                        prefix = ""
-                        answer.clear()
-                        # The provider broke mid-answer; the next one starts over.
-                        chars = 0
-                        yield _sse({"type": "reset"})
-                    elif item is WAITING:
-                        yield ": waiting\n\n"  # SSE comment: keeps the connection alive
-                    else:
-                        # An abstention must not continue with irrelevant citations.
-                        if prefix == NO_EVIDENCE:
-                            continue
-                        if len(prefix) < len(NO_EVIDENCE):
-                            if not prefix:
-                                item = item.lstrip()
-                            remaining = len(NO_EVIDENCE) - len(prefix)
-                            prefix += item[:remaining]
-                            if prefix == NO_EVIDENCE:
-                                item = item[:remaining]
-                        if not item:
-                            continue
-                        chars += len(item)
-                        answer.append(item)
-                        yield _sse({"type": "delta", "text": item})
+                for second in (False, True):
+                    refused = False
+                    held = ""  # not shown while it may still become the refusal sentence
+                    try:
+                        for item in llm.stream(messages):
+                            if item is RESET:
+                                # The provider broke mid-answer; the next one starts over.
+                                answer.clear()
+                                held, refused = "", False
+                                yield _sse({"type": "reset"})
+                            elif item is WAITING:
+                                yield ": waiting\n\n"  # SSE comment: keeps the connection alive
+                            elif refused:
+                                continue  # an abstention must not continue with irrelevant citations
+                            elif answer:
+                                if item:
+                                    answer.append(item)
+                                    yield _sse({"type": "delta", "text": item})
+                            else:
+                                held = (held + item).lstrip()
+                                if may_become_refusal(held):
+                                    continue
+                                refused = is_refusal(held)
+                                if not refused:
+                                    answer.append(held)
+                                    yield _sse({"type": "delta", "text": held})
+                    except LlmError:
+                        if not second:
+                            raise
+                        # The first try did answer: keep its refusal.
+                        if answer:
+                            answer.clear()
+                            yield _sse({"type": "reset"})
+                        held, refused = "", True
+                    if held and not refused and not answer:  # ended inside its first sentence
+                        refused = is_refusal(held)
+                        if not refused:
+                            answer.append(held)
+                            yield _sse({"type": "delta", "text": held})
+                    if not refused or explicit_reference(question, retrieved):
+                        break
+                    # The evidence filter kept articles, and small models often refuse when
+                    # the right one sets no amount. Ask once more, with the best articles only.
+                    messages = build_messages(
+                        history, question, retrieved[:SECOND_LOOK_ARTICLES], query=query, second_look=True
+                    )
             except LlmError as e:
                 # The app keeps the question and offers to send it again.
                 log.warning("llm failed on every provider: %s", e)
@@ -249,15 +267,15 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
                 log.error("chat stream failed: %s", type(e).__name__)
                 yield _sse({"type": "error", "code": "server_error", "retryable": True})
                 return
-            # A request for a known article can still be satisfied verbatim if the
-            # model declines to explain it. Never do this for a substantive question.
-            if prefix == NO_EVIDENCE and (ref := explicit_reference(question, retrieved)):
-                note = ref.get("versionNote") or ref.get("lawTitle") or ""
-                passage = f"**{citation(ref)}**\n{note}\n\n«{ref['text']}»\n\nتحقّق من النسخة السارية في الرائد الرسمي."
-                answer = [passage]
-                chars = len(passage)
-                yield _sse({"type": "reset"})
-                yield _sse({"type": "delta", "text": passage})
+            if refused:
+                text = NO_EVIDENCE
+                # A request for a known article can still be satisfied verbatim if the
+                # model declines to explain it. Never do this for a substantive question.
+                if ref := explicit_reference(question, retrieved):
+                    note = ref.get("versionNote") or ref.get("lawTitle") or ""
+                    text = f"**{citation(ref)}**\n{note}\n\n«{ref['text']}»\n\nتحقّق من النسخة السارية في الرائد الرسمي."
+                answer = [text]
+                yield _sse({"type": "delta", "text": text})
             # Do not show cards for passages the model ignored or a discarded retry.
             final = " ".join(fold("".join(answer)).split())
             sources = [_source(a, s) for a, s in retrieved if fold(citation(a)) in final]
@@ -267,7 +285,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             log.info(
                 "chat q_len=%d a_len=%d ms=%d route=%s search=%s",
                 len(question),
-                chars,
+                sum(map(len, answer)),
                 (time.monotonic() - started) * 1000,
                 getattr(llm, "last_label", None),
                 retriever.last_backend,
