@@ -29,6 +29,9 @@ log = logging.getLogger("legal_chatbot.examples")
 EXAMPLES_PATH = ROOT / "data" / "search-examples.json"
 CLOSEST = 5  # examples compared on each side
 ARTICLE_SHARE = 0.3  # weight of the closest article
+# A question let in by less than this is a doubtful one: 5 of the 7 off-topic development
+# questions that pass are, and a quarter of the right ones (see ChatSearch in main.py).
+DOUBT = 0.06
 ADDED = ("commercial", "licences")  # the subjects OFF_SUBJECT is about
 
 
@@ -47,6 +50,7 @@ LIMITS = {
 class Judgement(NamedTuple):
     covered: np.ndarray  # per question
     lift: np.ndarray  # questions x ADDED, 0 to 1
+    doubtful: np.ndarray  # per question: covered, but only just
 
 
 def _closeness(similarities: np.ndarray) -> np.ndarray:
@@ -76,4 +80,5 @@ class Examples:
         first = _closeness(similar[:, self._first])
         lead = np.stack([_closeness(similar[:, rows]) - first for rows in self._added], axis=1)
         lift = 1 - np.clip((limits.lift_from - lead) / limits.lift_over, 0, 1)
-        return Judgement(score >= limits.covered, lift)
+        covered = score >= limits.covered
+        return Judgement(covered, lift, covered & (score < limits.covered + DOUBT))

@@ -230,6 +230,15 @@ def follow_up_topic(question: str, history: list[dict], covers: Callable[[str], 
     return ""
 
 
+def previous_question(history: list[dict]) -> str:
+    """The last user's question that stands on its own, else the last one."""
+    asked = [turn["content"] for turn in history if turn["role"] == "user"]
+    for question in reversed(asked):
+        if not is_follow_up(question) and not _SMALL_TALK.fullmatch(_clean(question).strip(" ؟?.!،")):
+            return question
+    return asked[-1] if asked else ""
+
+
 def _terms(text: str) -> set[str]:
     """The words of a text, without the alef of the accusative: "تاجرا" is "تاجر"."""
     return {t[:-1] if len(t) > 3 and t[-1] == "ا" else t for t in tokens(text) if not t.isdigit()}

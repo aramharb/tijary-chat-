@@ -58,7 +58,7 @@ class LlmError(Exception):
         super().__init__(f"{kind}" + (f" status {status}" if status else ""))
 
 
-def _retry_after(r: requests.Response) -> float | None:
+def retry_after(r: requests.Response) -> float | None:
     value = r.headers.get("Retry-After")
     if not value:
         return None
@@ -132,7 +132,7 @@ class OpenAICompatClient:
             raise LlmError("network") from None
         with r:
             if r.status_code != 200:
-                raise error_for_status(r.status_code, _retry_after(r))
+                raise error_for_status(r.status_code, retry_after(r))
             yield from self._read(r)
 
     def _read(self, r: requests.Response) -> Iterator[str]:

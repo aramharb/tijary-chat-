@@ -214,6 +214,31 @@ def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
     return routes
 
 
+# Rewords the question before the search (rewording.py): small and fast models, tried in
+# this order. Qwen is the fastest and Groq does not train on prompts, but it is limited to
+# 100 free requests a day; each Gemini Flash-Lite allows 500 and fails more often. Limits
+# are per model. gpt-oss-120b is left out: its 100 requests are kept for the answers.
+REWORD_MODELS = (
+    ("groq", "qwen/qwen3.8-27b"),
+    ("gemini", "gemini-flash-lite-latest"),
+    ("gemini", "gemini-3.1-flash-lite"),
+)
+
+
+def reword_routes(env=None) -> list[Route]:
+    """The free routes that reword questions, among the providers LLM_PROVIDERS allows.
+    None if REWORD_QUESTIONS is 0."""
+    env = os.environ if env is None else env
+    if _env(env, "REWORD_QUESTIONS").lower() in {"0", "false", "no", "off"}:
+        return []
+    allowed = _csv(_env(env, "LLM_PROVIDERS")) or list(DEFAULT_LLM_ORDER)
+    return [
+        Route(name, CATALOG[name].base_url, model, key, CATALOG[name].headers)
+        for name, model in REWORD_MODELS
+        if name in allowed and (key := _env(env, CATALOG[name].key_env))
+    ]
+
+
 def model_size_b(model: str) -> float | None:
     return SIZES_B.get(model)
 

@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .providers import CATALOG, Route, embed_order, embed_route, llm_routes
+from .providers import CATALOG, Route, embed_order, embed_route, llm_routes, reword_routes
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -60,6 +60,7 @@ class Config:
     openrouter_api_key: str = field(default="", repr=False)
     model: str = DEFAULT_MODEL
     llm_routes: tuple[Route, ...] = ()
+    reword_routes: tuple[Route, ...] = ()  # rewords questions before the search; empty = off
     embed_order: tuple[str, ...] = ("local", "hash")
     embed_routes: tuple[Route, ...] = ()
     embed_texts_per_minute: int = DEFAULT_EMBED_TEXTS_PER_MINUTE  # building a remote index
@@ -76,6 +77,7 @@ class Config:
     # Their neighbours are added in chat up to these totals.
     max_chat_articles: int = 10
     max_chat_chars: int = 7000
+    max_reworded_articles: int = 8  # sent when the question was reworded, without neighbours
     max_question_chars: int = 1000
     max_history_turns: int = 6
     rate_per_minute: int = 10
@@ -95,6 +97,7 @@ class Config:
             openrouter_api_key=os.environ.get("OPENROUTER_API_KEY", "").strip(),
             model=legacy_model,
             llm_routes=tuple(llm_routes(legacy_model=legacy_model)),
+            reword_routes=tuple(reword_routes()),
             embed_order=order,
             embed_routes=tuple(r for r in (embed_route(n) for n in order) if r),
             embed_texts_per_minute=_positive_int("EMBED_TEXTS_PER_MINUTE", DEFAULT_EMBED_TEXTS_PER_MINUTE),
