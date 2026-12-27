@@ -141,19 +141,25 @@ in reaches the AI, which is told to decline it.
 
 ## Reworded questions
 
-Before the search, a small AI rewrites the question in legal Arabic and adds 4 to 8 legal
-terms (`server/app/rewording.py`). `ChatSearch` in `server/app/main.py` then:
+Before the search, a small AI rewrites the question in legal Arabic and adds the rule that
+probably answers (one sentence), 4 to 8 terms and the law it expects (`server/app/rewording.py`).
+Names of laws are then left out of the searched text, because an article seldom names its own.
+`ChatSearch` in `server/app/main.py` then:
 
 - **Scores** both wordings and takes a weighted mean: the reworded one counts for 0.65 with
   MPNet and 0.80 offline, 0.50 with remote embeddings (not measured). A Commercial Code article or a
-  licence loses the 0.2 only if neither wording names its subject. The 8 best articles are
-  sent, without neighbours and without the evidence filter.
+  licence loses the 0.2 only if neither wording names its subject. The articles of the expected
+  law gain 0.1. Ten articles are sent, always with the 2 closest to the question as asked,
+  without neighbours and without the evidence filter.
 - **Lets in** a question the local check refuses only if the AI says the laws cover it and the
   local check accepts the reworded question. A subject refused by name (weather, penal law, other
   countries, "ignore your instructions") is never sent to the AI.
 - **Refuses** a question the local check accepts only if the AI says it is off topic, the check
   accepted it by its meaning and by less than 0.06 (`DOUBT` in `examples.py`), and neither
   wording has a legal word.
+
+The first version (8 articles, no rule, no law) gave the figures below; the
+[changes of the second round](#second-round-of-the-reworded-questions) follow.
 
 The weights, the 0.06 and the prompt were chosen on `dev-everyday.json`, `dev-off-topic.json`
 and `dev-register.json` (36 questions on the business register, written from the law before
@@ -194,6 +200,59 @@ What these figures are and are not:
 - Times: Qwen 0.7 s (median; slowest 0.9 s, no failure in 24). Gemini Flash-Lite 1.0 s, with 9 of
   164 answers over 2.5 s and 35 more calls refused (mostly "server busy"). Gemini 3.1 Flash-Lite
   1.0 s, with 55 of 375 answers over 2.5 s and 34 more calls failed.
+
+### Second round of the reworded questions
+
+The tester's fresh questions (`docs/test-reports/2026-12-27-rewording`) showed that rewordings
+repeated names of laws, and lost articles that the question alone finds. What was tried, on 110
+development questions (23 register, 45 everyday, 42 new laws) that have both a Gemini
+rewording and the law named by a weaker model:
+
+| Right article sent, of 110 | MPNet | Offline |
+|---|---:|---:|
+| Before: 8 best articles | 97 | 80 |
+| Names of laws left out | 96 | 85 |
+| 0.1 more for the law named, names kept | not run | 83 |
+| Both | 99 | 91 |
+| Both, 10 best articles | 102 | 96 |
+| Both, 8 best and the 2 best of the question alone (up to 10) | 102 | 92 |
+| The same with the neighbours of the best one (up to 10) | 103 | 92 |
+
+- **Kept:** no names of laws, the 0.1, and 10 articles of which 2 are the best of the question alone.
+- **Not kept:** neighbours add 0 or 1 question over the same number of articles; taking the 0.2
+  penalty off the law named changes nothing; bonuses of 0.15 and 0.20 are no better at 10 articles.
+- **The rule asked from the AI:** with weaker models on 101 questions, at 8 articles, the question
+  with the rule found 88 with MPNet and the question with the terms 84; offline, 71 and 69. The
+  server searches the question, the rule and the terms together: 88 and 70.
+- Three wordings of the prompt were compared on 23 to 32 questions with Gemma 4 26B, too few to
+  settle anything. A list of legal words in the prompt was copied into the answers and dropped.
+- With the server's own code, all the sets of the table above (the law is known for 118 questions only):
+
+| Questions | MPNet, first version | now | Offline, first version | now |
+|---|---:|---:|---:|---:|
+| 36 register, development | 30 | 33 | 26 | 34 |
+| 96 everyday, development | 83 | 84 | 64 | 68 |
+| 62 new laws | 56 | 59 | 53 | 56 |
+| 199 realistic (no law named) | 170 | 171 | 167 | 167 |
+
+These rewordings still come from the old prompt. The models of the server had no free requests
+left that day, so **the new prompt was never measured with them**, for the articles or for the
+time (its answers are longer). On 14 new questions (`data/eval/dev-answers.json`) reworded by
+Gemma, the right article was sent for 13 with MPNet and 7 offline.
+
+A call now ends after 2.5 seconds in all, and the next model is asked after 1.0 second instead of
+1.3. With the times of the first round (10% of the calls over 2.5 s), and if two models are slow
+independently, about 2% of the questions would get no rewording in time.
+
+`gpt-oss-120b` also has a limit of 200,000 tokens a day on Groq's free tier. A question uses about
+7,000, so it answers about 30 questions a day, not 100; the next models answer the others.
+
+The answering prompt was tightened at the same time (one article on the exact subject, nothing the
+text does not say) and tried on `dev-answers.json`. That limit was reached after a few answers of
+`gpt-oss-120b`, on questions 1, 2 and 9, and none of them was right without an addition: it still applied the
+cheque rules to an overdrawn account. Gemma 4 26B, with the final prompt, gave 12 right answers of
+13, without an invented detail; the 13th cited the article on current accounts instead of the one
+on deposits, with the same time limit. There was no comparison with the former prompt.
 
 ## Reproduction
 

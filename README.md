@@ -11,9 +11,10 @@ accuracy and the optional provider configuration.
 
 ## How the articles are found
 
-- **Rewording.** A small free AI first puts the question in legal Arabic, with a few legal
-  terms (`server/app/rewording.py`), because everyday words are rarely those of the laws. The
-  search uses both wordings and sends the 8 best articles. The AI that answers, and the user,
+- **Rewording.** A small free AI first puts the question in legal Arabic, with the likely rule, a
+  few terms and the law that should answer (`server/app/rewording.py`), because everyday words are
+  rarely those of the laws. The search uses both wordings and sends 10 articles, among them the 2
+  closest to the question as asked. The AI that answers, and the user,
   only see the question as asked. See [Rewording](#rewording-the-question) below.
 - **Score.** Meaning plus keyword match, with weights for each embedding model
   (`scoring_profile` in `server/app/retrieval.py`). Cited articles and definitions come
@@ -192,10 +193,12 @@ Gemini's and Mistral's free tiers may use prompts to improve their models.
 It is on when `GROQ_API_KEY` or `GEMINI_API_KEY` is set; `REWORD_QUESTIONS=0` turns it off. The
 models are Groq's Qwen 3.8 27B (100 free requests a day), then Gemini Flash-Lite and Gemini 3.1
 Flash-Lite (500 a day each), within the providers of `LLM_PROVIDERS`. One question uses one
-request, or a second one when the first model fails or takes more than 1.3 seconds. After 2.5
+request, or a second one when the first model fails or takes more than 1 second. After 2.5
 seconds in all, or if the answer is not the expected JSON, the chat searches with the question
 alone, with its neighbours and evidence filter, as when the setting is off.
 
+- Each request is cut after 2.5 seconds, whatever the provider sends. At most 8 run at once; when
+  all are busy, the log says "rewording skipped".
 - The question, and the previous one, go to that provider. Nothing is written to the logs. The
   last 256 rewordings are kept in memory only.
 - A question that gives an article number is not reworded, nor one on a subject refused by name.
