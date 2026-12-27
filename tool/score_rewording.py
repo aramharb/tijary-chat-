@@ -100,7 +100,7 @@ def main():
         a = saved.get(key(question, previous))
         if a is None or (args.within and a["s"] > args.within):
             return None
-        return Rewording(a["in_scope"], a["question"], a["text"])
+        return Rewording(a["in_scope"], a["question"], a["text"], a.get("law"))
 
     cfg = Config()
     articles = load_articles(cfg.laws_path)

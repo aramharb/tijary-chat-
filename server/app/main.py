@@ -100,7 +100,7 @@ class ChatSearch:
         previous = previous[: cfg.max_question_chars]
         if rewording:
             return Found(query, self.retriever.search_reworded(
-                query, previous, rewording.text, cfg.max_reworded_articles), True)
+                query, previous, rewording.text, cfg.max_reworded_articles, rewording.law), True)
         candidates = self.retriever.search_for_chat(
             query, previous, cfg.top_k, cfg.max_chat_articles, cfg.max_chat_chars)
         return Found(query, self.evidence.select(query, candidates))

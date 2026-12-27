@@ -77,7 +77,7 @@ class Config:
     # Their neighbours are added in chat up to these totals.
     max_chat_articles: int = 10
     max_chat_chars: int = 7000
-    max_reworded_articles: int = 8  # sent when the question was reworded, without neighbours
+    max_reworded_articles: int = 10  # sent when the question was reworded, without neighbours
     max_question_chars: int = 1000
     max_history_turns: int = 6
     rate_per_minute: int = 10

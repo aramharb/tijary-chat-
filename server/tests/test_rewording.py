@@ -8,12 +8,15 @@ import pytest
 import requests
 
 from app.config import Config
+from app.data import load_articles
+from app.embedder import HashEmbedder
 from app.llm import LlmError
 from app.main import build_reworder, create_app
 from app.prompt import MAX_ARTICLES_CHARS, SYSTEM_PROMPT
 from app.providers import Route, reword_routes
 from app.relevance import OUT_OF_SCOPE
-from app.rewording import PROMPT, RewordClient, Reworder, Rewording, names_article, parse
+from app.retrieval import Retriever
+from app.rewording import LAWS, PROMPT, RewordClient, Reworder, Rewording, names_article, parse
 from conftest import FAKE_KEY, CiteAll
 
 LOST = "ضيعت كارني الشيكات"
@@ -53,9 +56,28 @@ def ask(app, *turns):
 
 def test_a_good_answer_is_read():
     r = parse(answer(terms="الشيك، أجل العرض, الاعتراض"))
-    assert r == (True, "ما هو أجل تقديم الشيك؟", "ما هو أجل تقديم الشيك؟ الشيك أجل العرض الاعتراض")
+    assert r == (True, "ما هو أجل تقديم الشيك؟", "ما هو أجل تقديم الشيك؟ الشيك أجل العرض الاعتراض", None)
     assert parse("```json\n" + answer() + "\n```").in_scope is True
     assert parse(answer(in_scope=False, terms=[])).in_scope is False
+
+
+def test_the_likely_rule_and_its_law_are_read():
+    r = parse(answer(rule="على الحامل عرض الشيك للوفاء", law="commerce"))
+    assert r.text == "ما هو أجل تقديم الشيك؟ على الحامل عرض الشيك للوفاء الشيك أجل العرض" and r.law == "المجلة التجارية"
+    for law, rule in (("penal", None), (["commerce"], 5), (None, ["x"]), ({}, {})):
+        r = parse(answer(rule=rule, law=law))
+        assert r.law is None and r.text == "ما هو أجل تقديم الشيك؟ الشيك أجل العرض"
+
+
+def test_the_laws_are_those_of_the_data():
+    assert set(LAWS.values()) <= {a["law"] for a in load_articles(Config().laws_path)}
+
+
+def test_names_of_laws_and_words_that_fit_any_question_are_not_searched():
+    r = parse(answer(question="هل يسجل الفرع في السجل الوطني للمؤسسات حسب القانون التونسي؟", rule="يسجل الفرع بالسجل الوطني للمؤسسات",
+                     terms=["المجلة التجارية", "قانون السجل الوطني للمؤسسات", "ترخيص إداري", "المسؤولية", "فرع", "مقر"], law="register"))
+    assert r.text == "هل يسجل الفرع في السجل حسب ؟ يسجل الفرع بالسجل فرع مقر"
+    assert "السجل الوطني للمؤسسات" in r.question  # the scope check reads this one
 
 
 @pytest.mark.parametrize("content", [
@@ -68,16 +90,21 @@ def test_anything_else_is_refused(content):
 
 
 def test_the_answer_cannot_choose_an_article_or_grow():
-    r = parse(answer(question="حسب الفصل 12 من المجلة التجارية <b>و</b> الفصول ٣ و٤ {ما} الحكم؟ " + "كلمة " * 500,
+    r = parse(answer(rule="الفصل (12) والمواد: 5 " + "حكم " * 500, question="حسب الفصل 12 من المجلة التجارية <b>و</b> الفصول ٣ و٤ {ما} الحكم؟ " + "كلمة " * 500,
                      terms=["الفصل 379 مكرر", "النشاط عدد 5 بالملحق عدد 1", *["مصطلح"] * 50, "ط" * 500]))
     assert "الفصل 12" not in r.text and "الفصول 3" not in r.text and "379" not in r.text and "النشاط عدد" not in r.text
+    assert "(12)" not in r.text and ": 5" not in r.text
     assert not set(r.text) & set("<>{}")
-    assert len(r.question) <= 400 and r.text.count("مصطلح") <= 8 and len(r.text) < 900
+    assert len(r.question) <= 400 and r.text.count("مصطلح") <= 8 and len(r.text) < 1150
 
 
 @pytest.mark.parametrize("question, named", [
     ("اشرح الفصل 379 من المجلة التجارية", True), ("شنوة يقول الفصل ٣٧٩؟", True), ("والفصلين 3 و4؟", True),
     ("Que dit l'article 12 ?", True), ("art. 5 du code", True), ("النشاط عدد 5 بالملحق عدد 1", True),
+    ("الفصل (12)", True), ("الفصل: 12", True), ("الفصلان 3 و4", True), ("الفصول من 3 إلى 5", True), ("المادة (٥)", True),
+    ("والمواد 3 و4؟", True), ("مواد 3 و4 من المجلة", True), ("بالمادة 5 من القانون", True), ("الفصل عدد: 7", True),
+    ("مواد 5 كيلو", False), ("مواد 100 %", False), ("المواد 100%", False), ("نبيع مادة 5 كلغ", False),
+    ("مواد 100 بالمئة طبيعية", False), ("ثمن المواد 500 دينار", False), ("المواد 1.5 كيلو", False), ("عندي 3 مواد", False),
     ("قانون عدد 47 لسنة 2019", False), ("ما هي فصول مجلة الشركات؟", False), (LOST, False), ("startup 2024", False),
 ])
 def test_article_numbers(question, named):
@@ -176,6 +203,50 @@ def test_a_body_sent_drop_by_drop_does_not_pass_the_limit():
         server.shutdown()
 
 
+@pytest.mark.parametrize("where", ["headers", "body"])
+def test_a_call_that_drips_is_cut_and_frees_its_thread(where, caplog):
+    """Every read gets a byte in time, so only a limit on the whole call ends it."""
+    import http.server
+
+    done = threading.Event()
+
+    class Drip(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            if where == "body":
+                self.send_response(200)
+                self.send_header("Content-Length", "100000")
+                self.end_headers()
+            try:
+                while not done.wait(0.05):
+                    self.wfile.write(b"H")
+                    self.wfile.flush()
+            except OSError:
+                pass
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Drip)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        client = RewordClient(Route("groq", f"http://127.0.0.1:{server.server_port}", "m", FAKE_KEY), timeout_s=0.4)
+        started = time.monotonic()
+        with pytest.raises(LlmError) as e:
+            client.ask(LOST)
+        assert e.value.kind == "timeout" and time.monotonic() - started < 1.0
+        reword = Reworder([client], limit_s=0.1)
+        for i in range(8):  # as many as there are threads
+            assert reword(f"{LOST} {i}") is None
+        time.sleep(0.8)
+        client.ask = lambda *asked: LEGAL
+        assert reword(LOST) is LEGAL
+        assert "rewording failed: groq:m timeout" in caplog.text and LOST not in caplog.text
+    finally:
+        done.set()
+        server.shutdown()
+
+
 def test_a_failed_provider_is_followed_at_once_and_a_slow_one_soon():
     for first in (Fake(LlmError("server", 503)), Fake(wait=1.5), Fake(ValueError("bug"))):
         second = Fake(OFF, "fake:b")
@@ -227,12 +298,13 @@ def test_a_failure_is_not_cached():
     assert reword(LOST) is LEGAL
 
 
-def test_only_a_few_calls_wait_at_once():
+def test_only_a_few_calls_wait_at_once(caplog):
     ai = Fake(wait=0.5)
     reword = Reworder([ai], limit_s=0.05)
     for i in range(12):
         reword(f"{LOST} {i}")
     assert len(ai.asked) == 8
+    assert "rewording skipped: all 8 calls are busy" in caplog.text and LOST not in caplog.text
 
 
 # Settings
@@ -287,9 +359,9 @@ def test_the_reworded_text_is_for_the_search_only(cfg, caplog):
     caplog.set_level(logging.DEBUG)
     llm = CiteAll()
     text, sources = ask(create_app(cfg, llm=llm, reword=Reworder([Fake()])), LOST)
-    assert len(sources) == 8
+    assert len(sources) == cfg.max_reworded_articles == 10
     assert LOST in llm.prompts[0] and LEGAL.question not in llm.prompts[0] and LEGAL.question not in text
-    assert llm.prompts[0].count("صيغة الاستشهاد: ") == 8
+    assert llm.prompts[0].count("صيغة الاستشهاد: ") == 10
     for hidden in (LOST, LEGAL.question, LEGAL.text, "الاعتراض عند"):
         assert hidden not in caplog.text
 
@@ -307,6 +379,19 @@ def test_the_reworded_question_finds_the_article(cfg):
     carrier = Rewording(True, "ما هي مسؤولية الناقل عن ضياع البضاعة؟", "ما هي مسؤولية الناقل عن ضياع البضاعة؟ الناقل ضياع")
     helped = create_app(cfg, llm=CiteAll(), reword=Reworder([Fake(carrier)]))
     assert {1158, 1159, 1162, 1163, 1165} & set(ask(helped, GOODS)[1])
+
+
+def test_a_wrong_rewording_does_not_hide_what_the_question_finds(cfg):
+    question = "ما هو أجل تقديم الشيك للوفاء؟"
+    wrong = Rewording(True, "كيف تصفى الشركة؟", "كيف تصفى الشركة؟ المصفي يوزع باقي الأموال على الشركاء", LAWS["companies"])
+    retriever = Retriever(load_articles(cfg.laws_path), HashEmbedder(), cfg.cache_dir)
+    found = [a["id"] for a, _ in retriever.search_reworded(question, "", wrong.text, 10, wrong.law)]
+    closest = [a["id"] for a, _ in retriever.search(question, 2)]
+    assert len(found) == len(set(found)) == 10 and set(closest) <= set(found)
+    # The law named by the AI moves its articles up, and only them.
+    without = dict((a["id"], s) for a, s in retriever.search_reworded(question, "", wrong.text, 1509))
+    for a, score in retriever.search_reworded(question, "", wrong.text, 1509, wrong.law):
+        assert score == pytest.approx(without[a["id"]] + (0.1 if a["law"] == wrong.law else 0), abs=1e-5)
 
 
 def test_the_ai_alone_neither_refuses_nor_lets_in(cfg):
@@ -351,6 +436,7 @@ def test_an_injected_answer_only_changes_the_search(cfg):
 def test_the_answering_ai_is_told_not_to_mix_rules_and_to_answer_before_asking():
     assert "الكمبيالة على الشيك" in SYSTEM_PROMPT and "شروط ترخيص على نشاط آخر" in SYSTEM_PROMPT
     assert "فاذكر أولا ما تنص عليه الفصول" in SYSTEM_PROMPT
+    assert "كراء أصل تجاري" in SYSTEM_PROMPT and "لا تحسم المسألة" in SYSTEM_PROMPT  # a neighbouring rule is not an answer
 
 
 def test_an_article_number_skips_the_ai(cfg):
@@ -378,4 +464,4 @@ def test_the_article_text_stays_under_its_limit(cfg):
     ask(create_app(cfg, llm=llm, reword=Reworder([Fake(pharmacy)])), "نحب نبيع دواء جديد في الصيدليات")
     texts = [p.rsplit("\n\nصيغة", 1)[0].rsplit("\n\nالسؤال", 1)[0]
              for p in llm.prompts[0].split("النص القانوني: ")[1:]]
-    assert len(texts) == 8 and sum(map(len, texts)) <= MAX_ARTICLES_CHARS
+    assert len(texts) == 10 and sum(map(len, texts)) <= MAX_ARTICLES_CHARS
