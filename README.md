@@ -11,13 +11,17 @@ accuracy and the optional provider configuration.
 
 ## How the articles are found
 
+- **Rewording.** A small free AI first puts the question in legal Arabic, with a few legal
+  terms (`server/app/rewording.py`), because everyday words are rarely those of the laws. The
+  search uses both wordings and sends the 8 best articles. The AI that answers, and the user,
+  only see the question as asked. See [Rewording](#rewording-the-question) below.
 - **Score.** Meaning plus keyword match, with weights for each embedding model
   (`scoring_profile` in `server/app/retrieval.py`). Cited articles and definitions come
   first; repealed articles appear only when cited.
 - **Scope.** A question is searched if it names a subject of the laws, or if it is closer to
   the everyday examples of `data/search-examples.json` than to its off-topic ones
   (`server/app/examples.py`). Explicit off-topic subjects are always refused.
-- **Neighbours.** The chat sends the 5 best articles, then the articles just before and
+- **Neighbours.** When the question was not reworded, the chat sends the 5 best articles, then the articles just before and
   after the strongest ones in the same law, chapter and section, up to 10 articles and
   7,000 characters of text. The evidence filter (`server/app/relevance.py`) then drops the
   weak ones, and only the articles the answer cites are shown as sources.
@@ -163,7 +167,7 @@ paid provider off, leave its key empty.
   xAI key with `xai-`.
 
 **Groq's limits.** The free tier allows 100 requests a day and 8,000 tokens a minute for
-`openai/gpt-oss-120b`, so 1 or 2 questions a minute. After that Groq refuses and the next
+`openai/gpt-oss-120b`, so about 1 question a minute (8 articles are 5,000 to 7,000 tokens). After that Groq refuses and the next
 model answers.
 
 **Answer length.** `LLM_MAX_TOKENS` (default 3000) is the longest answer a model may
@@ -182,6 +186,25 @@ skipped for a while, and a failure still falls back to the next available model.
 
 Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
 Gemini's and Mistral's free tiers may use prompts to improve their models.
+
+### Rewording the question
+
+It is on when `GROQ_API_KEY` or `GEMINI_API_KEY` is set; `REWORD_QUESTIONS=0` turns it off. The
+models are Groq's Qwen 3.8 27B (100 free requests a day), then Gemini Flash-Lite and Gemini 3.1
+Flash-Lite (500 a day each), within the providers of `LLM_PROVIDERS`. One question uses one
+request, or a second one when the first model fails or takes more than 1.3 seconds. After 2.5
+seconds in all, or if the answer is not the expected JSON, the chat searches with the question
+alone, with its neighbours and evidence filter, as when the setting is off.
+
+- The question, and the previous one, go to that provider. Nothing is written to the logs. The
+  last 256 rewordings are kept in memory only.
+- A question that gives an article number is not reworded, nor one on a subject refused by name.
+- The AI alone never refuses a question nor lets one in: see
+  [the rules](docs/retrieval-evaluation.md#reworded-questions).
+
+`python tool/score_rewording.py` compares the search with and without it.
+
+### Search models
 
 Search uses Gemini `gemini-embedding-001` first (with `GEMINI_API_KEY`). While its index
 is being built, or if it fails, reaches its limit or takes more than 4 seconds, the

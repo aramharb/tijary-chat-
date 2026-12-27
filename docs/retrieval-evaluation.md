@@ -139,6 +139,62 @@ but the right article is sent for 15 of 50. The rest is the ranking: neither mod
 dialect or French well with the wording of the Commercial Code. An off-topic question that is let
 in reaches the AI, which is told to decline it.
 
+## Reworded questions
+
+Before the search, a small AI rewrites the question in legal Arabic and adds 4 to 8 legal
+terms (`server/app/rewording.py`). `ChatSearch` in `server/app/main.py` then:
+
+- **Scores** both wordings and takes a weighted mean: the reworded one counts for 0.65 with
+  MPNet and 0.80 offline, 0.50 with remote embeddings (not measured). A Commercial Code article or a
+  licence loses the 0.2 only if neither wording names its subject. The 8 best articles are
+  sent, without neighbours and without the evidence filter.
+- **Lets in** a question the local check refuses only if the AI says the laws cover it and the
+  local check accepts the reworded question. A subject refused by name (weather, penal law, other
+  countries, "ignore your instructions") is never sent to the AI.
+- **Refuses** a question the local check accepts only if the AI says it is off topic, the check
+  accepted it by its meaning and by less than 0.06 (`DOUBT` in `examples.py`), and neither
+  wording has a legal word.
+
+The weights, the 0.06 and the prompt were chosen on `dev-everyday.json`, `dev-off-topic.json`
+and `dev-register.json` (36 questions on the business register, written from the law before
+any measure). "Sent" is the right article among those sent. Only the reworded questions are helped;
+the others are searched as before and are in the figures too.
+
+| Questions | Reworded | MPNet before | after | Offline before | after |
+|---|---:|---:|---:|---:|---:|
+| 36 register, development | 36 | 14 | 30 | 13 | 26 |
+| 96 everyday, development | 96 | 44 | 83 | 9 | 64 |
+| 62 new laws | 56 | 51 | 56 | 43 | 53 |
+| 199 realistic | 123 | 153 | 170 | 151 | 167 |
+| 24 follow-ups | 21 | 21 | 23 | 20 | 20 |
+| 60 of the tester (25 Dec, round 2) | 59 | 30 | 47 | 13 | 38 |
+| the same, answers over 2.5 s ignored | 48 | 30 | 43 | 13 | 33 |
+
+| Refused or let in | MPNet before | after | Offline before | after |
+|---|---:|---:|---:|---:|
+| Good questions refused, 60 of the tester | 3 | 0 | 11 | 0 |
+| Good questions refused, 132 development | 14 | 2 | 64 | 4 |
+| Off-topic let in, 60 of the tester | 5 | 5 | 5 | 5 |
+| Off-topic let in, 121 development | 7 | 3 | 7 | 2 |
+| Off-topic follow-ups let in, 49 | 3 | 3 | 3 | 3 |
+
+What these figures are and are not:
+
+- They come from the chat's own code with saved answers (27 December 2026), from Gemini Flash-Lite
+  and Gemini 3.1 Flash-Lite, because Groq's Qwen, asked first by the server, allows 100 a day. On 24
+  development questions, Qwen gave 19 right articles, Gemini 20 and the question alone 12.
+- Three wordings of the prompt are mixed. The 123 realistic questions come from an earlier trial.
+  The list of licensed activities was added after the first development answers, and only the
+  tester's questions and about 50 development ones were asked again. After all the measures, the names of
+  the company forms and "ضمان الناقل للضياع والتعيب" were added; only the 24 Qwen answers have them.
+- The tester's questions of 25 December were seen by earlier work, so new ones are needed to
+  confirm the result. The 150 test questions were not reworded: 137 (MPNet) and 133, unchanged.
+- MPNet stays better than the offline index with rewording: 47 against 38 of the tester's 60. It needs
+  about 1.5 GB of memory, the offline index 115 MB.
+- Times: Qwen 0.7 s (median; slowest 0.9 s, no failure in 24). Gemini Flash-Lite 1.0 s, with 9 of
+  164 answers over 2.5 s and 35 more calls refused (mostly "server busy"). Gemini 3.1 Flash-Lite
+  1.0 s, with 55 of 375 answers over 2.5 s and 34 more calls failed.
+
 ## Reproduction
 
 From the repository root, with the server dependencies installed, run
