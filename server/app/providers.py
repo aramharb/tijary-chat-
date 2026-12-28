@@ -182,8 +182,8 @@ def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
     """The chat routes for which a key is set: PREFERRED, then the other free ones,
     biggest model first, then the paid ones.
 
-    - PREFERRED is only a default: with LLM_ORDER, LLM_PROVIDERS or GEMINI_MODELS
-      set, those settings alone decide.
+    - PREFERRED applies among the providers and models that are allowed, unless
+      LLM_ORDER is set.
     - LLM_PROVIDERS picks which providers to use (and breaks size ties).
     - <NAME>_MODELS replaces a provider's model list; a model whose size is
       unknown goes after the known ones.
@@ -216,7 +216,7 @@ def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
             ranked.append((m.rank, route))
     if _env(env, "LLM_ORDER") != "providers":
         ranked.sort(key=lambda pair: -pair[0])  # stable: provider order breaks ties
-    if not any(_env(env, name) for name in ("LLM_ORDER", "LLM_PROVIDERS", "GEMINI_MODELS")):
+    if not _env(env, "LLM_ORDER"):
         first = {label: i for i, label in enumerate(PREFERRED)}
         ranked.sort(key=lambda pair: first.get(pair[1].label, len(first)))
     # Stable too: each paid provider keeps the order of its own models.

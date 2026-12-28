@@ -186,10 +186,8 @@ write. A lower value uses less of Groq's limit but cuts more answers.
 
 `LLM_MIN_PARAMS_B=30` raises the minimum size. `LLM_PROVIDERS=groq,openrouter`
 limits the providers, and `LLM_ORDER=providers` uses that order instead of size
-(the paid ones still come last). Flash-Lite comes first only by default: with `LLM_ORDER`
-(`size` or `providers`), `LLM_PROVIDERS` or `GEMINI_MODELS` set, the order is by size or by
-provider, as set. A model of unknown size goes last, so with `GEMINI_MODELS` also set
-`LLM_PROVIDERS=gemini,...` and `LLM_ORDER=providers` to keep Gemini first.
+(the paid ones still come last). The two Flash-Lite models come first, when they are among
+the allowed ones, unless `LLM_ORDER` (`size` or `providers`) is set.
 
 When several questions arrive at the same time, each Flash-Lite model takes up to 4 of them,
 then each further question goes to the next model in the table, one at a time.

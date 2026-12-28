@@ -286,12 +286,12 @@ def test_without_a_gemini_key_the_biggest_model_is_first():
     [
         ({"LLM_ORDER": "size"}, "groq:openai/gpt-oss-120b", 3),
         ({"LLM_ORDER": "providers"}, "groq:openai/gpt-oss-120b", 3),
-        ({"LLM_PROVIDERS": "gemini,groq"}, "groq:openai/gpt-oss-120b", 3),
+        ({"LLM_PROVIDERS": "gemini,groq"}, "gemini:gemini-flash-lite-latest", 3),
         ({"LLM_PROVIDERS": "gemini,groq", "LLM_ORDER": "providers"}, "gemini:gemini-flash-latest", 3),
-        ({"GEMINI_MODELS": "gemini-flash-lite-latest"}, "groq:openai/gpt-oss-120b", 1),
+        ({"GEMINI_MODELS": "gemini-flash-lite-latest"}, "gemini:gemini-flash-lite-latest", 1),
     ],
 )
-def test_explicit_settings_win_over_flash_lite_first(setting, first, gemini):
+def test_only_llm_order_replaces_flash_lite_first(setting, first, gemini):
     env = {"GEMINI_API_KEY": "a", "GROQ_API_KEY": "b"}
     assert llm_routes(env)[0].label == "gemini:gemini-flash-lite-latest"
     routes = llm_routes({**env, **setting})
