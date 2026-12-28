@@ -67,7 +67,8 @@ class Config:
     temperature: float = 0.2
     max_tokens: int = DEFAULT_MAX_TOKENS
     llm_timeout_s: int = 45  # longest wait for the next piece of an answer
-    max_concurrent_per_model: int = 1  # questions answered by one model at once
+    # Questions answered by one model at once; None = each model's own number (providers.py).
+    max_concurrent_per_model: int | None = None
     fake_llm: bool = False
     fake_embed: bool = False
     preload_local: bool = False
@@ -102,7 +103,7 @@ class Config:
             embed_routes=tuple(r for r in (embed_route(n) for n in order) if r),
             embed_texts_per_minute=_positive_int("EMBED_TEXTS_PER_MINUTE", DEFAULT_EMBED_TEXTS_PER_MINUTE),
             max_tokens=_positive_int("LLM_MAX_TOKENS", DEFAULT_MAX_TOKENS),
-            max_concurrent_per_model=max(1, int(os.environ.get("LLM_MAX_PER_MODEL", "1"))),
+            max_concurrent_per_model=_positive_int("LLM_MAX_PER_MODEL", 0) or None,
             fake_llm=_flag("FAKE_LLM"),
             fake_embed=_flag("FAKE_EMBED"),
             preload_local=_flag("PRELOAD_LOCAL"),

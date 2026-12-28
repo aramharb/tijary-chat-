@@ -109,6 +109,10 @@ class OpenAICompatClient:
     def paid(self) -> bool:
         return self.route.paid
 
+    @property
+    def max_concurrent(self) -> int:
+        return self.route.max_concurrent
+
     def stream(self, messages: list[dict]) -> Iterator[str]:
         url = self.route.base_url.rstrip("/") + "/chat/completions"
         headers = {
@@ -197,20 +201,21 @@ class ChainSettings:
     rate_limit_cooldown_s: float = 60.0
     broken_route_cooldown_s: float = 600.0  # bad key, model gone, no credits
     # Answers one model streams at the same time before the next question goes
-    # to the next model. 1 = every question in flight gets its own model.
-    max_concurrent_per_route: int = 1
+    # to the next model. None = each model's own number (1 unless its client has a
+    # max_concurrent, see providers.py); a number applies to every model.
+    max_concurrent_per_route: int | None = None
 
 
 class LlmChain:
     """Spreads questions over the routes and falls back when one fails.
 
-    Picking a route (biggest model first, see providers.py):
-    - A route that is free (not resting, fewer answers in flight than
-      max_concurrent_per_route) is taken first, in order. So when questions
-      arrive together, the first goes to the biggest model, the second to the
-      next one, and so on, instead of queuing on one model.
-    - When every route is busy, the least busy one is shared (ties: bigger
-      first). Resting routes come last, and are still tried rather than refuse.
+    Picking a route (in the order of providers.py):
+    - A route that is free (not resting, fewer answers in flight than its
+      limit) is taken first, in order. So when questions arrive together, the
+      first model takes as many as its limit, the next ones go to the second
+      model, and so on, instead of queuing on one model.
+    - When every route is busy, the least busy one for its limit is shared
+      (ties: in order). Resting routes come last, and are still tried rather than refuse.
     - A paid route is taken only when every free route has failed for this
       question or is resting; free routes that are only busy are shared. Paid
       routes are tried strictly in order, busy or not.
@@ -267,7 +272,6 @@ class LlmChain:
 
     def _acquire(self, tried: set[str]):
         """Picks the best route not yet tried for this question and counts it busy."""
-        cap = max(1, self.settings.max_concurrent_per_route)
         now = self._clock()
         with self._lock:
             best = None
@@ -279,7 +283,8 @@ class LlmChain:
                 resting = self._resting_until.get(label, 0.0) > now
                 paid = getattr(client, "paid", False)
                 load = 0 if paid else self._in_flight.get(label, 0)
-                key = (resting, paid, load >= cap, load if load >= cap else 0, index)
+                cap = max(1, self.settings.max_concurrent_per_route or getattr(client, "max_concurrent", 1))
+                key = (resting, paid, load >= cap, load / cap if load >= cap else 0, index)
                 if best_key is None or key < best_key:
                     best, best_key = client, key
             if best is not None:

@@ -4,8 +4,10 @@ Every provider here speaks the OpenAI chat-completions protocol, so one client
 serves them all. A provider is used only when its key is set in the server's
 environment; keys never live in the code or in the app.
 
-The chain tries the biggest free models first and goes down to 7B parameters at
-least (sizes are total parameters; mixture-of-experts models use fewer per
+Gemini's two Flash-Lite models answer first: on the questions of
+data/eval/dev-answers.json they stay close to the article text, while gpt-oss-120b
+added or mixed rules. The chain then tries the biggest free models and goes down to
+7B parameters at least (sizes are total parameters; mixture-of-experts models use fewer per
 word). Models whose size is not published (Gemini Flash) sit after the 120B
 ones. Paid providers always come after every free one.
 
@@ -14,10 +16,10 @@ be replaced with an environment variable, see README):
 
 - OpenRouter: ":free" models, 20 requests/min and 50/day per key without credits.
   "openrouter/free" is left out: it can pick models smaller than 7B.
-- Groq: gpt-oss-120b (100 requests/day, 8,000 tokens/min, so 1 or 2 questions a
-  minute), Qwen 3.8 27B and Allam 2 7B (an Arabic model). No training on prompts.
+- Groq: gpt-oss-120b (100 requests/day, 8,000 tokens/min and 200,000 tokens/day, so
+  1 question a minute and about 30 a day), Qwen 3.8 27B and Allam 2 7B (an Arabic model). No training on prompts.
 - Cerebras: gpt-oss-120b and Qwen 3.8 27B. No training on prompts.
-- Google AI Studio (Gemini): free tier with low daily limits; prompts on the free
+- Google AI Studio (Gemini): 500 requests/day for each Flash-Lite; prompts on the free
   tier may be used by Google to improve its products outside the EU/UK.
   gemini-flash-latest is sometimes slow or down; the chain then skips it.
 - Mistral: free "Experiment" tier, 1 request/s; needs phone verification and
@@ -45,6 +47,7 @@ class Model:
     id: str
     params_b: float | None  # total parameters in billions; None if not published
     sort_b: float | None = None  # where to place a model of unpublished size
+    max_concurrent: int = 1  # answers at the same time before the next model is used
 
     @property
     def rank(self) -> float:
@@ -101,7 +104,8 @@ CATALOG: dict[str, ProviderSpec] = {
         key_env="GEMINI_API_KEY",
         models=(
             Model("gemini-flash-latest", None, sort_b=60),
-            Model("gemini-flash-lite-latest", None, sort_b=50),
+            Model("gemini-flash-lite-latest", None, sort_b=50, max_concurrent=4),
+            Model("gemini-3.1-flash-lite", None, sort_b=50, max_concurrent=4),
         ),
         embed_models=("gemini-embedding-001",),
     ),
@@ -137,8 +141,11 @@ CATALOG: dict[str, ProviderSpec] = {
 # The paid providers, always after the free ones and always in this order.
 PAID_ORDER = ("huggingface", "meta", "xai")
 DEFAULT_LLM_ORDER = ("openrouter", "groq", "cerebras", "gemini", "mistral", *PAID_ORDER)
+# Answer before the bigger models unless a setting says otherwise (see llm_routes).
+PREFERRED = ("gemini:gemini-flash-lite-latest", "gemini:gemini-3.1-flash-lite")
 DEFAULT_MIN_PARAMS_B = 7.0
 SIZES_B = {m.id: m.params_b for spec in CATALOG.values() for m in spec.models if m.params_b}
+MAX_CONCURRENT = {m.id: m.max_concurrent for spec in CATALOG.values() for m in spec.models}
 # "local" = sentence-transformers on this machine, "hash" = offline 3-gram index.
 DEFAULT_EMBED_ORDER = ("gemini", "local", "openrouter", "hash")
 
@@ -153,6 +160,7 @@ class Route:
     api_key: str
     headers: tuple[tuple[str, str], ...] = ()
     paid: bool = False
+    max_concurrent: int = 1  # answers at the same time before the next model is used
 
     @property
     def label(self) -> str:
@@ -171,13 +179,16 @@ def _env(env, name: str) -> str:
 
 
 def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
-    """The chat routes for which a key is set: free ones first, biggest model first.
+    """The chat routes for which a key is set: PREFERRED, then the other free ones,
+    biggest model first, then the paid ones.
 
+    - PREFERRED is only a default: with LLM_ORDER, LLM_PROVIDERS or GEMINI_MODELS
+      set, those settings alone decide.
     - LLM_PROVIDERS picks which providers to use (and breaks size ties).
     - <NAME>_MODELS replaces a provider's model list; a model whose size is
       unknown goes after the known ones.
     - LLM_MIN_PARAMS_B (default 7) drops smaller models of known size.
-    - LLM_ORDER=providers keeps provider order instead of size order.
+    - LLM_ORDER=providers keeps provider order; any other value (size) is size order.
     - Paid providers come last, in PAID_ORDER, whatever the settings above say.
     - LLM_MODEL (older setting) is tried first, on OpenRouter.
     """
@@ -200,9 +211,14 @@ def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
         for m in models:
             if m.params_b is not None and m.params_b < min_b:
                 continue
-            ranked.append((m.rank, Route(name, spec.base_url, m.id, key, spec.headers, spec.paid)))
+            parallel = MAX_CONCURRENT.get(m.id, 1)
+            route = Route(name, spec.base_url, m.id, key, spec.headers, spec.paid, parallel)
+            ranked.append((m.rank, route))
     if _env(env, "LLM_ORDER") != "providers":
         ranked.sort(key=lambda pair: -pair[0])  # stable: provider order breaks ties
+    if not any(_env(env, name) for name in ("LLM_ORDER", "LLM_PROVIDERS", "GEMINI_MODELS")):
+        first = {label: i for i, label in enumerate(PREFERRED)}
+        ranked.sort(key=lambda pair: first.get(pair[1].label, len(first)))
     # Stable too: each paid provider keeps the order of its own models.
     ranked.sort(key=lambda pair: PAID_ORDER.index(pair[1].provider) if pair[1].paid else -1)
     routes = [r for _, r in ranked]
@@ -217,11 +233,12 @@ def llm_routes(env=None, legacy_model: str = "") -> list[Route]:
 # Rewords the question before the search (rewording.py): small and fast models, tried in
 # this order. Qwen is the fastest and Groq does not train on prompts, but it is limited to
 # 100 free requests a day; each Gemini Flash-Lite allows 500 and fails more often. Limits
-# are per model. gpt-oss-120b is left out: its 100 requests are kept for the answers.
+# are per model: gemini-flash-lite-latest comes last because it is the first to answer, and
+# gpt-oss-120b is left out to keep its few requests for the answers.
 REWORD_MODELS = (
     ("groq", "qwen/qwen3.8-27b"),
-    ("gemini", "gemini-flash-lite-latest"),
     ("gemini", "gemini-3.1-flash-lite"),
+    ("gemini", "gemini-flash-lite-latest"),
 )
 
 

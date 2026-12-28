@@ -314,7 +314,7 @@ def test_free_providers_only_and_the_switch():
     env = {"GEMINI_API_KEY": "a", "GROQ_API_KEY": "b", "XAI_API_KEY": "c", "HF_TOKEN": "d"}
     routes = reword_routes(env)
     assert [r.label for r in routes] == [
-        "groq:qwen/qwen3.8-27b", "gemini:gemini-flash-lite-latest", "gemini:gemini-3.1-flash-lite"]
+        "groq:qwen/qwen3.8-27b", "gemini:gemini-3.1-flash-lite", "gemini:gemini-flash-lite-latest"]
     assert not any(r.paid for r in routes)
     assert [r.provider for r in reword_routes({**env, "LLM_PROVIDERS": "groq,xai"})] == ["groq"]
     assert reword_routes({"XAI_API_KEY": "c"}) == []
