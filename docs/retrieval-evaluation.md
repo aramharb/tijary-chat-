@@ -254,15 +254,14 @@ cheque rules to an overdrawn account. Gemma 4 26B, with the final prompt, gave 1
 13, without an invented detail; the 13th cited the article on current accounts instead of the one
 on deposits, with the same time limit. There was no comparison with the former prompt.
 
-On 28 December the answering prompt was changed again: verb, scope and starting point of a rule,
-exceptions, and a line above every shortened text. Questions 19 to 24 of `dev-answers.json` were
-added for it; `withheld` lists articles to remove from what the search sends, to see what the AI
-does with the neighbours only. With `gemini-flash-lite-latest` and the same articles, the quotes
-that were cut or over 25 words went from 11 of 18 answers to 3 of 12 with the final wording, which
-was tried on 12 of the 24 questions only. Still wrong: 21 (it applies the carrier's rule to the
-forwarding agent). 1 and 24 are refused at the first try. The matching change of the rewording
-prompt (a lease stays a lease) was not measured: the calls allowed for it
-were used up by rate limits and a script error, and no result was kept.
+On 28 December, blind tests with fresh questions (`docs/test-reports/2026-12-28-rewording/`):
+the right article was sent for 57 of 60 everyday questions (33 without rewording), and 24 of 30
+real answers from `gemini-flash-lite-latest` were right; 2 stated an altered rule. A stricter
+answering prompt (commit 1c8cd22) was then compared with this one on 21 pairs of answers
+(`docs/test-reports/2026-12-28-round3/`). It was not clearly better (strictly right: 10 against
+11, altered rules: 3 against 2), so the server keeps the prompt measured in round 2. Questions
+19 to 24 of `dev-answers.json` were written for that trial; `withheld` lists articles to remove
+from what the search sends.
 
 ## Reproduction
 

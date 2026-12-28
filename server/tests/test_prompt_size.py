@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.prompt import CUT, LAST_CHECK_SHORTENED, MAX_ARTICLES_CHARS, SHORTENED, SYSTEM_PROMPT, build_messages, format_articles
+from app.prompt import CUT, MAX_ARTICLES_CHARS, SYSTEM_PROMPT, build_messages, format_articles
 
 ROOT = Path(__file__).resolve().parents[2]
 ARTICLES = json.loads((ROOT / "data/laws.json").read_text(encoding="utf-8"))
@@ -99,7 +99,6 @@ def test_an_item_keeps_the_headings_it_is_under():
 
 def test_notes_titles_and_version_stay_whole():
     prompt = format_articles([(a, 1.0) for a in LONGEST[:5]], "سؤال")
-    prompt = prompt.replace(f"\n{SHORTENED}\n", "\n")  # comes between the header and the text
     for a in LONGEST[:5]:
         header = format_articles([({**a, "text": ""}, 1.0)])
         assert header in prompt and a["version"] in header
@@ -117,19 +116,6 @@ def test_same_question_same_prompt_and_the_articles_are_not_changed():
     first = build_messages([], "ما هي الآجال؟", retrieved)
     assert first == build_messages([], "ما هي الآجال؟", retrieved)
     assert retrieved == before
-
-
-def test_a_shortened_article_says_so_above_its_text():
-    prompt = format_articles([(a, 1.0) for a in (SHORT[0], MEDICINE, SHORT[1])], "رخصة دواء")
-    blocks = prompt.split("صيغة الاستشهاد: ")[1:]
-    assert [SHORTENED in b for b in blocks] == [False, True, False]
-    assert f"\n{SHORTENED}\nالنص القانوني: {MEDICINE['text'].split(chr(10))[0]}\n" in blocks[1]
-
-
-def test_the_last_check_mentions_shortened_texts_only_if_there_are_some():
-    for articles, said in ((SHORT[:3], False), ([*SHORT[:2], MEDICINE], True)):
-        user = build_messages([], "رخصة دواء", [(a, 1.0) for a in articles])[-1]["content"]
-        assert user.endswith(LAST_CHECK_SHORTENED) == said and (LAST_CHECK_SHORTENED in user) == said
 
 
 def test_model_is_told_what_the_mark_means():
