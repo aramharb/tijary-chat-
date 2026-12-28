@@ -1,0 +1,74 @@
+{
+ "c08X": [
+  "wrong/wrong rule applied",
+  "Treats the transfer as payment once the payer's account is debited (681); article 686 (1205) keeps the debt alive until the money reaches the creditor's account."
+ ],
+ "c08Y": [
+  "wrong/altered rule",
+  "Same as the other answer, and turns a clause of article 679 on third-party objections into a duty to notify the bank."
+ ],
+ "c09X": [
+  "right",
+  ""
+ ],
+ "c09Y": [
+  "wrong/altered rule",
+  "Tells the creditor to deposit the money (298 is a right of the debtor) and uses the protest for lost or stolen bills (303)."
+ ],
+ "s01X": [
+  "wrong/altered rule",
+  "Says yes: leaves out that the regime is for people who had not filed a declaration of existence (614)."
+ ],
+ "s01Y": [
+  "borderline/misleading",
+  "Right conclusion (no), but suggests cancelling the patente first; the article asks for ten years without activity, not mentioned."
+ ],
+ "c10X": [
+  "right",
+  ""
+ ],
+ "c10Y": [
+  "right",
+  ""
+ ],
+ "s02X": [
+  "right",
+  ""
+ ],
+ "s02Y": [
+  "borderline/imprecise",
+  "'Three years from registration' instead of the end of the third calendar year after the year of registration."
+ ],
+ "c06X": [
+  "wrong/no answer",
+  "Says the texts are not enough; article 410 (911) answers."
+ ],
+ "c06Y": [
+  "wrong/no answer",
+  "Says the texts are not enough; article 410 (911) answers."
+ ],
+ "c07X": [
+  "wrong/no answer",
+  "Says the texts are not enough; articles 217 and 218 (731, 732) answer."
+ ],
+ "c07Y": [
+  "wrong/no answer",
+  "Says the texts are not enough; articles 217 and 218 (731, 732) answer."
+ ],
+ "s03X": [
+  "right",
+  ""
+ ],
+ "s03Y": [
+  "borderline/imprecise",
+  "The 5 dinars a month punish late payment (620); given here for a missing declaration."
+ ],
+ "c11X": [
+  "wrong/altered rule",
+  "Says small shops have no exemption; article 7 (695) exempts natural persons under a yearly amount."
+ ],
+ "c12X": [
+  "right",
+  ""
+ ]
+}
