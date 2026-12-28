@@ -11,13 +11,18 @@ accuracy and the optional provider configuration.
 
 ## How the articles are found
 
+- **Rewording.** A small free AI first puts the question in legal Arabic, with the likely rule, a
+  few terms and the law that should answer (`server/app/rewording.py`), because everyday words are
+  rarely those of the laws. The search uses both wordings and sends 10 articles, among them the 2
+  closest to the question as asked. The AI that answers, and the user,
+  only see the question as asked. See [Rewording](#rewording-the-question) below.
 - **Score.** Meaning plus keyword match, with weights for each embedding model
   (`scoring_profile` in `server/app/retrieval.py`). Cited articles and definitions come
   first; repealed articles appear only when cited.
 - **Scope.** A question is searched if it names a subject of the laws, or if it is closer to
   the everyday examples of `data/search-examples.json` than to its off-topic ones
   (`server/app/examples.py`). Explicit off-topic subjects are always refused.
-- **Neighbours.** The chat sends the 5 best articles, then the articles just before and
+- **Neighbours.** When the question was not reworded, the chat sends the 5 best articles, then the articles just before and
   after the strongest ones in the same law, chapter and section, up to 10 articles and
   7,000 characters of text. The evidence filter (`server/app/relevance.py`) then drops the
   weak ones, and only the articles the answer cites are shown as sources.
@@ -134,23 +139,26 @@ provider fails, the app keeps the question and shows a retry button. Questions a
 never written to the logs.
 
 Set at least one key. Each provider is used only when its key is set. The server
-tries the biggest free models first and goes down to 7B parameters at least (sizes are
-total parameters):
+asks Gemini's two Flash-Lite models first: in our trial they stayed closest to the article
+text. It then tries the biggest free models and goes down to 7B parameters at least (sizes
+are total parameters). Without a Gemini key it starts with the biggest model:
 
 | # | Model | Size | Provider (key) |
 |---|---|---|---|
-| 1 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
-| 2 | Nemotron 3 Ultra | 550B | OpenRouter |
-| 3-4 | gpt-oss-120b | 117B | Groq (`GROQ_API_KEY`), Cerebras (`CEREBRAS_API_KEY`) |
-| 5-6 | Gemini Flash, Flash-Lite | not published | Google (`GEMINI_API_KEY`) |
-| 7 | Gemma 4 31B | 31B | OpenRouter |
-| 8-9 | Qwen 3.8 27B | 27B | Groq, Cerebras |
-| 10 | Gemma 4 26B | 26B | OpenRouter |
-| 11 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
-| 12 | Allam 2 (Arabic) | 7B | Groq |
-| 13 | gpt-oss-120b | 117B | **Paid:** Hugging Face (`HF_TOKEN`) |
-| 14 | Muse Spark 1.3 | not published | **Paid:** Meta (`META_API_KEY`) |
-| 15 | Grok 4.3 | not published | **Paid:** xAI (`XAI_API_KEY`) |
+| 1 | Gemini Flash-Lite (latest) | not published | Google (`GEMINI_API_KEY`) |
+| 2 | Gemini 3.1 Flash-Lite | not published | Google |
+| 3 | GLM-5.3 | 753B | OpenRouter (`OPENROUTER_API_KEY`) |
+| 4 | Nemotron 3 Ultra | 550B | OpenRouter |
+| 5-6 | gpt-oss-120b | 117B | Groq (`GROQ_API_KEY`), Cerebras (`CEREBRAS_API_KEY`) |
+| 7 | Gemini Flash | not published | Google |
+| 8 | Gemma 4 31B | 31B | OpenRouter |
+| 9-10 | Qwen 3.8 27B | 27B | Groq, Cerebras |
+| 11 | Gemma 4 26B | 26B | OpenRouter |
+| 12 | Mistral Small | 24B | Mistral (`MISTRAL_API_KEY`) |
+| 13 | Allam 2 (Arabic) | 7B | Groq |
+| 14 | gpt-oss-120b | 117B | **Paid:** Hugging Face (`HF_TOKEN`) |
+| 15 | Muse Spark 1.3 | not published | **Paid:** Meta (`META_API_KEY`) |
+| 16 | Grok 4.3 | not published | **Paid:** xAI (`XAI_API_KEY`) |
 
 **Paid providers.** Hugging Face, Meta and xAI cost money once the account has billing
 or credits; without them they refuse the question and the server moves on. They are
@@ -162,26 +170,55 @@ paid provider off, leave its key empty.
 - Groq and xAI's Grok are two different companies: a Groq key starts with `gsk_`, an
   xAI key with `xai-`.
 
-**Groq's limits.** The free tier allows 100 requests a day and 8,000 tokens a minute for
-`openai/gpt-oss-120b`, so 1 or 2 questions a minute. After that Groq refuses and the next
-model answers.
+**Free limits.** After a limit the provider refuses and the next model answers.
+
+- Gemini: 500 requests a day for each Flash-Lite model, so about 1,000 answers a day for the
+  two together, less the questions they reword.
+- Groq, `openai/gpt-oss-120b`: 100 requests and 200,000 tokens a day, 8,000 tokens a minute. A
+  question uses about 7,000 tokens, so about 1 question a minute and 30 a day.
+
+**Privacy.** Google may use prompts sent on Gemini's free tier to improve its products, and
+Mistral's free tier asks for the same. With a Gemini key, most questions now go to Google. To
+avoid it, leave `GEMINI_API_KEY` empty.
 
 **Answer length.** `LLM_MAX_TOKENS` (default 3000) is the longest answer a model may
 write. A lower value uses less of Groq's limit but cuts more answers.
 
 `LLM_MIN_PARAMS_B=30` raises the minimum size. `LLM_PROVIDERS=groq,openrouter`
 limits the providers, and `LLM_ORDER=providers` uses that order instead of size
-(the paid ones still come last).
+(the paid ones still come last). The two Flash-Lite models come first, when they are among
+the allowed ones, unless `LLM_ORDER` (`size` or `providers`) is set.
 
-When several questions arrive at the same time, each one goes to a different model:
-the first to the biggest available model, the next to the next biggest, and so on. A model
-answers one question at a time (`LLM_MAX_PER_MODEL=2` allows more). If every model is
-busy, the least busy free one takes the question. A model that is rate-limited or broken is
+When several questions arrive at the same time, each Flash-Lite model takes up to 4 of them,
+then each further question goes to the next model in the table, one at a time.
+`LLM_MAX_PER_MODEL=2` sets the same number for every model. If every model is busy, the free
+one least busy for its limit takes the question. A model that is rate-limited or broken is
 skipped for a while, and a failure still falls back to the next available model.
 `GET /api/health` shows how many answers each model is streaming (`llm_in_flight`).
 
 Free model lists change often. `GROQ_MODELS=a,b` (or `OPENROUTER_MODELS`, `CEREBRAS_MODELS`...) replaces a list.
-Gemini's and Mistral's free tiers may use prompts to improve their models.
+
+### Rewording the question
+
+It is on when `GROQ_API_KEY` or `GEMINI_API_KEY` is set; `REWORD_QUESTIONS=0` turns it off. The
+models are Groq's Qwen 3.8 27B (100 free requests a day), then Gemini 3.1 Flash-Lite and
+Gemini Flash-Lite (500 a day each; the second answers first, so its requests are spent last),
+within the providers of `LLM_PROVIDERS`. One question uses one
+request, or a second one when the first model fails or takes more than 1 second. After 2.5
+seconds in all, or if the answer is not the expected JSON, the chat searches with the question
+alone, with its neighbours and evidence filter, as when the setting is off.
+
+- Each request is cut after 2.5 seconds, whatever the provider sends. At most 8 run at once; when
+  all are busy, the log says "rewording skipped".
+- The question, and the previous one, go to that provider. Nothing is written to the logs. The
+  last 256 rewordings are kept in memory only.
+- A question that gives an article number is not reworded, nor one on a subject refused by name.
+- The AI alone never refuses a question nor lets one in: see
+  [the rules](docs/retrieval-evaluation.md#reworded-questions).
+
+`python tool/score_rewording.py` compares the search with and without it.
+
+### Search models
 
 Search uses Gemini `gemini-embedding-001` first (with `GEMINI_API_KEY`). While its index
 is being built, or if it fails, reaches its limit or takes more than 4 seconds, the

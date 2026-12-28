@@ -1,0 +1,2739 @@
+{
+ "local off": {
+  "everyday": {
+   "R01": {
+    "found": false,
+    "refused": true,
+    "sent": [],
+    "rank": null,
+    "reworded": false
+   },
+   "R02": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     535,
+     76,
+     544,
+     581,
+     589
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     599,
+     209,
+     580,
+     910,
+     221,
+     600
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "R04": {
+    "found": false,
+    "refused": true,
+    "sent": [],
+    "rank": null,
+    "reworded": false
+   },
+   "R05": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     539,
+     76,
+     165,
+     68,
+     158,
+     77,
+     166
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R06": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     585,
+     573,
+     107,
+     566,
+     632,
+     586,
+     584,
+     574
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     557,
+     597,
+     231,
+     200,
+     238,
+     556
+    ],
+    "rank": 2,
+    "reworded": false
+   },
+   "R08": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     571,
+     562,
+     556,
+     581,
+     582
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R09": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     805,
+     611,
+     337,
+     261,
+     809,
+     336
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     585,
+     564,
+     474,
+     1214,
+     586
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "R11": {
+    "found": false,
+    "refused": false,
+    "sent": [],
+    "rank": null,
+    "reworded": false
+   },
+   "R12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     562,
+     565,
+     611,
+     557,
+     609,
+     566,
+     564
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "R13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     555,
+     110,
+     157,
+     91,
+     581,
+     556
+    ],
+    "rank": 5,
+    "reworded": false
+   },
+   "R14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     1118,
+     1144,
+     695,
+     1120,
+     696
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "R15": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1034,
+     321,
+     264,
+     376,
+     286,
+     1035
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     929,
+     921,
+     919,
+     918,
+     930,
+     928,
+     922
+    ],
+    "rank": 4,
+    "reworded": false
+   },
+   "C02": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     915,
+     927,
+     917,
+     916,
+     914,
+     928
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C03": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     930,
+     918,
+     868,
+     927,
+     887,
+     931,
+     929,
+     919,
+     917
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     869,
+     787,
+     897,
+     844
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "C05": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     806,
+     804,
+     813,
+     827,
+     837,
+     807,
+     805,
+     814,
+     812,
+     828
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C06": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     872,
+     865,
+     827,
+     1008,
+     789,
+     828
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C07": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     59,
+     238,
+     174,
+     146,
+     553,
+     58,
+     175
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C08": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1273,
+     1336,
+     570,
+     749,
+     747
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C09": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1059,
+     183,
+     277,
+     1089,
+     318
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C10": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1155,
+     735,
+     1159,
+     1082,
+     593
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1162,
+     1183,
+     1181,
+     1186,
+     1174,
+     1163,
+     1161,
+     1184,
+     1182,
+     1180
+    ],
+    "rank": 5,
+    "reworded": false
+   },
+   "C12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1139,
+     1133,
+     1141,
+     1138,
+     1136,
+     1140,
+     1132
+    ],
+    "rank": 5,
+    "reworded": false
+   },
+   "C13": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     590,
+     733,
+     672,
+     331,
+     70
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C14": {
+    "found": false,
+    "refused": true,
+    "sent": [],
+    "rank": null,
+    "reworded": false
+   },
+   "C15": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     183,
+     277,
+     318,
+     950,
+     975
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C16": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1194,
+     1222,
+     422,
+     1244,
+     1210,
+     1195,
+     1193,
+     1223
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C17": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     918,
+     1194,
+     1222,
+     930,
+     1218
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "C18": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     914,
+     918,
+     1222,
+     1204,
+     806,
+     915,
+     917
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C19": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     691,
+     693,
+     695,
+     1144,
+     690
+    ],
+    "rank": 2,
+    "reworded": false
+   },
+   "C20": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     220,
+     212,
+     1139,
+     210,
+     1022,
+     221,
+     213,
+     211
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C21": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     876,
+     879,
+     902,
+     805,
+     877,
+     880
+    ],
+    "rank": 5,
+    "reworded": false
+   },
+   "L01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1279,
+     1275,
+     1276,
+     1498,
+     1277
+    ],
+    "rank": 2,
+    "reworded": false
+   },
+   "L02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1328
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L03": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1354,
+     570,
+     1389,
+     1316,
+     1317
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "L04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1351,
+     1399,
+     201,
+     1356
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L05": {
+    "found": false,
+    "refused": true,
+    "sent": [],
+    "rank": null,
+    "reworded": false
+   },
+   "L06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1415,
+     1448,
+     1418,
+     410,
+     4
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "L07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1359,
+     1462,
+     657,
+     1392,
+     179
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     647,
+     1472,
+     1474,
+     1395,
+     1424,
+     648
+    ],
+    "rank": 4,
+    "reworded": false
+   },
+   "L09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1408,
+     125,
+     486,
+     1164,
+     947
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     273,
+     632,
+     634,
+     1461,
+     585,
+     633,
+     635
+    ],
+    "rank": 7,
+    "reworded": false
+   },
+   "L11": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     464,
+     544,
+     186,
+     185,
+     1335,
+     465
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "L12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1415,
+     595,
+     1418,
+     82,
+     1401,
+     596,
+     594,
+     81
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1443,
+     6,
+     1442,
+     582,
+     555
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L14": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     201,
+     1041,
+     357,
+     358,
+     1399
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "S01": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     680,
+     623,
+     613,
+     618,
+     616,
+     620,
+     622,
+     614,
+     617,
+     615
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "S02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     617,
+     616,
+     614,
+     622,
+     615,
+     618,
+     613,
+     623
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "S03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     623,
+     617,
+     616,
+     619,
+     622,
+     618,
+     615,
+     679
+    ],
+    "rank": 5,
+    "reworded": false
+   },
+   "S04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     617,
+     618,
+     680,
+     616,
+     622,
+     619,
+     620,
+     615
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "S05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     680,
+     613,
+     619,
+     623,
+     616,
+     620,
+     614,
+     679,
+     618
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "S06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     623,
+     620,
+     616,
+     680,
+     601,
+     622,
+     679,
+     617,
+     602
+    ],
+    "rank": 2,
+    "reworded": false
+   },
+   "S07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     620,
+     617,
+     616,
+     615,
+     623,
+     680,
+     679,
+     618,
+     614,
+     622
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "S08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     680,
+     623,
+     622,
+     620
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "S09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     618,
+     680,
+     623,
+     613,
+     622,
+     619,
+     617,
+     620
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "S10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     280,
+     276,
+     615,
+     613,
+     275,
+     281,
+     616,
+     614
+    ],
+    "rank": 8,
+    "reworded": false
+   }
+  },
+  "off_topic_let_in": [
+   "X15",
+   "X28",
+   "X45",
+   "X51",
+   "X59"
+  ]
+ },
+ "local on": {
+  "everyday": {
+   "R01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     1367,
+     1286,
+     1368,
+     1372,
+     562,
+     556,
+     583
+    ],
+    "rank": 6,
+    "reworded": true
+   },
+   "R02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     76,
+     517,
+     583,
+     609,
+     173,
+     539,
+     550,
+     598
+    ],
+    "rank": 3,
+    "reworded": true
+   },
+   "R03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     599,
+     209,
+     580,
+     620,
+     22,
+     221,
+     73,
+     602
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     589,
+     585,
+     550,
+     590,
+     728,
+     703,
+     757,
+     107
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "R05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     76,
+     571,
+     78,
+     232,
+     556,
+     165,
+     557,
+     158
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "R06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     573,
+     566,
+     561,
+     562,
+     107,
+     593,
+     591,
+     592
+    ],
+    "rank": 7,
+    "reworded": true
+   },
+   "R07": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     557,
+     571,
+     549,
+     550,
+     231,
+     556,
+     238,
+     581
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "R08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     571,
+     556,
+     562,
+     567,
+     550,
+     557,
+     238,
+     232
+    ],
+    "rank": 5,
+    "reworded": true
+   },
+   "R09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     562,
+     549,
+     337,
+     550,
+     1112,
+     611,
+     507,
+     603
+    ],
+    "rank": 8,
+    "reworded": true
+   },
+   "R10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     585,
+     587,
+     564,
+     994,
+     550,
+     561,
+     648,
+     728
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     562,
+     564,
+     557,
+     609,
+     746,
+     703,
+     598,
+     1118
+    ],
+    "rank": 7,
+    "reworded": true
+   },
+   "R12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     562,
+     557,
+     550,
+     583,
+     565,
+     572,
+     609,
+     570
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     581,
+     556,
+     582,
+     555,
+     551,
+     550,
+     571,
+     1335
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     512,
+     746,
+     693,
+     1118,
+     695,
+     753,
+     756
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R15": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     264,
+     580,
+     321,
+     1034,
+     190,
+     70,
+     73,
+     599
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     915,
+     918,
+     930,
+     932,
+     929,
+     863,
+     919,
+     922
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C02": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     927,
+     917,
+     912,
+     915,
+     422,
+     911,
+     108,
+     920
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     911,
+     917,
+     73,
+     930,
+     868,
+     932,
+     874,
+     927
+    ],
+    "rank": 7,
+    "reworded": true
+   },
+   "C04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     869,
+     787,
+     70,
+     912,
+     897,
+     915,
+     861,
+     914
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     826,
+     830,
+     893,
+     832,
+     822,
+     828,
+     831,
+     836
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C06": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1118,
+     988,
+     490,
+     731,
+     74,
+     1132,
+     986,
+     804
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     721,
+     719,
+     703,
+     704,
+     735,
+     702,
+     734,
+     765
+    ],
+    "rank": 3,
+    "reworded": true
+   },
+   "C08": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     765,
+     711,
+     489,
+     762,
+     759,
+     735,
+     751,
+     739
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     183,
+     277,
+     318,
+     515,
+     749,
+     989,
+     756,
+     489
+    ],
+    "rank": 5,
+    "reworded": true
+   },
+   "C10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1165,
+     1154,
+     1157,
+     832,
+     1155,
+     1159,
+     1162,
+     595
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1176,
+     1186,
+     1183,
+     1174,
+     1181,
+     1182,
+     1175,
+     1160
+    ],
+    "rank": 4,
+    "reworded": true
+   },
+   "C12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1136,
+     1131,
+     1128,
+     1139,
+     1141,
+     1132,
+     501,
+     1138
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     733,
+     696,
+     590,
+     74,
+     698,
+     1118,
+     71,
+     334
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     954,
+     89,
+     949,
+     974,
+     952,
+     183,
+     941,
+     951
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C15": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     183,
+     277,
+     318,
+     1104,
+     559,
+     547,
+     1031,
+     1058
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C16": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1212,
+     1242,
+     911,
+     1190,
+     930,
+     927,
+     1215,
+     1222
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C17": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1223,
+     918,
+     1194,
+     1190,
+     1217,
+     930,
+     1212,
+     1296
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C18": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     917,
+     911,
+     73,
+     914,
+     932,
+     930,
+     876,
+     1190
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C19": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     691,
+     693,
+     1329,
+     555,
+     1330,
+     746,
+     695
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C20": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1198,
+     1197,
+     1200,
+     1211,
+     1199,
+     1077,
+     1202,
+     219
+    ],
+    "rank": 3,
+    "reworded": true
+   },
+   "C21": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     915,
+     917,
+     876,
+     918,
+     920,
+     914,
+     911,
+     926
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "L01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1275,
+     1279,
+     1276,
+     1277,
+     1278,
+     1412,
+     1413,
+     1327
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1328,
+     1351,
+     1410,
+     1413,
+     1365,
+     1345,
+     1344,
+     1267
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1330,
+     1354,
+     1329,
+     1327,
+     1476,
+     1335,
+     1351,
+     1365
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1351,
+     1328,
+     1326,
+     1365,
+     1327,
+     1354,
+     1410,
+     1316
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L05": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1499,
+     1500,
+     1501,
+     1283,
+     1351,
+     1344,
+     1345,
+     1504
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "L06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1418,
+     1450,
+     1448,
+     1476,
+     1415,
+     1365,
+     687,
+     629
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1359,
+     1462,
+     1419,
+     1392,
+     1422,
+     1357,
+     1414,
+     1417
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1424,
+     647,
+     1395,
+     1392,
+     1483,
+     1393,
+     1425,
+     1474
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1408,
+     1406,
+     1409,
+     1402,
+     1404,
+     1403,
+     1392,
+     1397
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     635,
+     634,
+     632,
+     4,
+     1461,
+     1373,
+     1399,
+     1336
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1335,
+     1332,
+     1345,
+     1351,
+     1333,
+     1334,
+     1300,
+     1344
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "L12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1415,
+     1416,
+     1363,
+     1354,
+     1414,
+     1399,
+     1422,
+     1462
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1443,
+     1442,
+     6,
+     1506,
+     1499,
+     1501,
+     555,
+     582
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1354,
+     1351,
+     1410,
+     1326,
+     1327,
+     1365,
+     1310,
+     1297
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     619,
+     623,
+     680,
+     613,
+     614,
+     618,
+     616,
+     622
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     614,
+     618,
+     622,
+     616,
+     619,
+     617,
+     613,
+     626
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     623,
+     619,
+     622,
+     680,
+     620,
+     616,
+     679,
+     617
+    ],
+    "rank": 3,
+    "reworded": true
+   },
+   "S04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     617,
+     618,
+     616,
+     622,
+     565,
+     623,
+     562,
+     680
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     619,
+     613,
+     618,
+     616,
+     623,
+     680,
+     614,
+     622
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     623,
+     620,
+     619,
+     680,
+     679,
+     613,
+     622,
+     22
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "S07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     620,
+     489,
+     622,
+     69,
+     617,
+     515,
+     380,
+     623
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     680,
+     623,
+     441,
+     619,
+     49,
+     622,
+     508,
+     512
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     618,
+     74,
+     680,
+     616,
+     623,
+     614,
+     622,
+     613
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S10": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     613,
+     45,
+     259,
+     619,
+     680,
+     618,
+     509,
+     616
+    ],
+    "rank": null,
+    "reworded": true
+   }
+  },
+  "off_topic_let_in": [
+   "X45",
+   "X51"
+  ]
+ },
+ "local on<=2.5s": {
+  "everyday": {
+   "R01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     1367,
+     1286,
+     1368,
+     1372,
+     562,
+     556,
+     583
+    ],
+    "rank": 6,
+    "reworded": true
+   },
+   "R02": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     535,
+     76,
+     544,
+     581,
+     589
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     599,
+     209,
+     580,
+     620,
+     22,
+     221,
+     73,
+     602
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R04": {
+    "found": false,
+    "refused": true,
+    "sent": [],
+    "rank": null,
+    "reworded": false
+   },
+   "R05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     76,
+     571,
+     78,
+     232,
+     556,
+     165,
+     557,
+     158
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "R06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     573,
+     566,
+     561,
+     562,
+     107,
+     593,
+     591,
+     592
+    ],
+    "rank": 7,
+    "reworded": true
+   },
+   "R07": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     557,
+     571,
+     549,
+     550,
+     231,
+     556,
+     238,
+     581
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "R08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     571,
+     556,
+     562,
+     567,
+     550,
+     557,
+     238,
+     232
+    ],
+    "rank": 5,
+    "reworded": true
+   },
+   "R09": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     805,
+     611,
+     337,
+     261,
+     809,
+     336
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "R10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     585,
+     587,
+     564,
+     994,
+     550,
+     561,
+     648,
+     728
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     562,
+     564,
+     557,
+     609,
+     746,
+     703,
+     598,
+     1118
+    ],
+    "rank": 7,
+    "reworded": true
+   },
+   "R12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     562,
+     557,
+     550,
+     583,
+     565,
+     572,
+     609,
+     570
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     555,
+     110,
+     157,
+     91,
+     581,
+     556
+    ],
+    "rank": 5,
+    "reworded": false
+   },
+   "R14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     512,
+     746,
+     693,
+     1118,
+     695,
+     753,
+     756
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "R15": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     264,
+     580,
+     321,
+     1034,
+     190,
+     70,
+     73,
+     599
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     915,
+     918,
+     930,
+     932,
+     929,
+     863,
+     919,
+     922
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C02": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     927,
+     917,
+     912,
+     915,
+     422,
+     911,
+     108,
+     920
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     911,
+     917,
+     73,
+     930,
+     868,
+     932,
+     874,
+     927
+    ],
+    "rank": 7,
+    "reworded": true
+   },
+   "C04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     869,
+     787,
+     70,
+     912,
+     897,
+     915,
+     861,
+     914
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     826,
+     830,
+     893,
+     832,
+     822,
+     828,
+     831,
+     836
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C06": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1118,
+     988,
+     490,
+     731,
+     74,
+     1132,
+     986,
+     804
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C07": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     59,
+     238,
+     174,
+     146,
+     553,
+     58,
+     175
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C08": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     765,
+     711,
+     489,
+     762,
+     759,
+     735,
+     751,
+     739
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C09": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1059,
+     183,
+     277,
+     1089,
+     318
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C10": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1155,
+     735,
+     1159,
+     1082,
+     593
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1176,
+     1186,
+     1183,
+     1174,
+     1181,
+     1182,
+     1175,
+     1160
+    ],
+    "rank": 4,
+    "reworded": true
+   },
+   "C12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1136,
+     1131,
+     1128,
+     1139,
+     1141,
+     1132,
+     501,
+     1138
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C13": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     590,
+     733,
+     672,
+     331,
+     70
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     954,
+     89,
+     949,
+     974,
+     952,
+     183,
+     941,
+     951
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "C15": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     183,
+     277,
+     318,
+     950,
+     975
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "C16": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1212,
+     1242,
+     911,
+     1190,
+     930,
+     927,
+     1215,
+     1222
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C17": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1223,
+     918,
+     1194,
+     1190,
+     1217,
+     930,
+     1212,
+     1296
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C18": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     917,
+     911,
+     73,
+     914,
+     932,
+     930,
+     876,
+     1190
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "C19": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     564,
+     691,
+     693,
+     1329,
+     555,
+     1330,
+     746,
+     695
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "C20": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1198,
+     1197,
+     1200,
+     1211,
+     1199,
+     1077,
+     1202,
+     219
+    ],
+    "rank": 3,
+    "reworded": true
+   },
+   "C21": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     915,
+     917,
+     876,
+     918,
+     920,
+     914,
+     911,
+     926
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "L01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1279,
+     1275,
+     1276,
+     1498,
+     1277
+    ],
+    "rank": 2,
+    "reworded": false
+   },
+   "L02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1328,
+     1351,
+     1410,
+     1413,
+     1365,
+     1345,
+     1344,
+     1267
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L03": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1354,
+     570,
+     1389,
+     1316,
+     1317
+    ],
+    "rank": null,
+    "reworded": false
+   },
+   "L04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1351,
+     1328,
+     1326,
+     1365,
+     1327,
+     1354,
+     1410,
+     1316
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L05": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     1499,
+     1500,
+     1501,
+     1283,
+     1351,
+     1344,
+     1345,
+     1504
+    ],
+    "rank": null,
+    "reworded": true
+   },
+   "L06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1415,
+     1448,
+     1418,
+     410,
+     4
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "L07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1359,
+     1462,
+     657,
+     1392,
+     179
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1424,
+     647,
+     1395,
+     1392,
+     1483,
+     1393,
+     1425,
+     1474
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1408,
+     1406,
+     1409,
+     1402,
+     1404,
+     1403,
+     1392,
+     1397
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L10": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     635,
+     634,
+     632,
+     4,
+     1461,
+     1373,
+     1399,
+     1336
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L11": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1335,
+     1332,
+     1345,
+     1351,
+     1333,
+     1334,
+     1300,
+     1344
+    ],
+    "rank": 2,
+    "reworded": true
+   },
+   "L12": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1415,
+     595,
+     1418,
+     82,
+     1401,
+     596,
+     594,
+     81
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "L13": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1443,
+     1442,
+     6,
+     1506,
+     1499,
+     1501,
+     555,
+     582
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "L14": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     1354,
+     1351,
+     1410,
+     1326,
+     1327,
+     1365,
+     1310,
+     1297
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S01": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     619,
+     623,
+     680,
+     613,
+     614,
+     618,
+     616,
+     622
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S02": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     617,
+     616,
+     614,
+     622,
+     615,
+     618,
+     613,
+     623
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "S03": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     623,
+     619,
+     622,
+     680,
+     620,
+     616,
+     679,
+     617
+    ],
+    "rank": 3,
+    "reworded": true
+   },
+   "S04": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     617,
+     618,
+     680,
+     616,
+     622,
+     619,
+     620,
+     615
+    ],
+    "rank": 1,
+    "reworded": false
+   },
+   "S05": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     680,
+     613,
+     619,
+     623,
+     616,
+     620,
+     614,
+     679,
+     618
+    ],
+    "rank": 3,
+    "reworded": false
+   },
+   "S06": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     623,
+     620,
+     616,
+     680,
+     601,
+     622,
+     679,
+     617,
+     602
+    ],
+    "rank": 2,
+    "reworded": false
+   },
+   "S07": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     620,
+     489,
+     622,
+     69,
+     617,
+     515,
+     380,
+     623
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S08": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     680,
+     623,
+     441,
+     619,
+     49,
+     622,
+     508,
+     512
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S09": {
+    "found": true,
+    "refused": false,
+    "sent": [
+     618,
+     74,
+     680,
+     616,
+     623,
+     614,
+     622,
+     613
+    ],
+    "rank": 1,
+    "reworded": true
+   },
+   "S10": {
+    "found": false,
+    "refused": false,
+    "sent": [
+     613,
+     45,
+     259,
+     619,
+     680,
+     618,
+     509,
+     616
+    ],
+    "rank": null,
+    "reworded": true
+   }
+  },
+  "off_topic_let_in": [
+   "X45",
+   "X51",
+   "X59"
+  ]
+ }
+}

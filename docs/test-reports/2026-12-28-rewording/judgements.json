@@ -1,0 +1,152 @@
+{
+ "n01": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n02": {
+  "verdict": "wrong",
+  "type": "invented rule",
+  "reason": "Says the heirs must strike off within one month of the death. The month runs from the final stop of the activity, and article 27 of the register law (id 575) lets them keep the registration one year, renewable once. 575 was not sent."
+ },
+ "n05": {
+  "verdict": "wrong",
+  "type": "article not sent",
+  "reason": "Says the texts are not enough. Ids 564 and 749 were not sent: the rewording turned the lease of the business into a sale, under the wrong law."
+ },
+ "n07": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n09": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n11": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n12": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n15": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n16": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n20": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n21": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n22": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n24": {
+  "verdict": "borderline",
+  "type": "incomplete",
+  "reason": "States that every seizure is suspended, without the exceptions of the article (debts due in the observation period, case opened by a creditor, 12-month cap)."
+ },
+ "n25": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n27": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n28": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n30": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n33": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n34": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n37": {
+  "verdict": "wrong",
+  "type": "altered rule",
+  "reason": "Says the carrier may exempt itself from liability for loss or damage. Article 643 only lets it limit the liability; id 1163 (total exemption void) was not sent."
+ },
+ "n38": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n43": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n45": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n46": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n47": {
+  "verdict": "borderline",
+  "type": "incomplete",
+  "reason": "All that is stated is right, but the conditions on the promoter and the building are missing: the long article was cut, and the answer does not say so."
+ },
+ "n48": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n50": {
+  "verdict": "borderline",
+  "type": "incomplete",
+  "reason": "The rule is right, but the exception by sector is garbled and mostly not listed."
+ },
+ "n55": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n57": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ },
+ "n59": {
+  "verdict": "right",
+  "type": null,
+  "reason": null
+ }
+}

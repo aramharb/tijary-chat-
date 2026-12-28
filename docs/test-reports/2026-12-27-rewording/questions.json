@@ -1,0 +1,1120 @@
+{
+ "frozen": "2026-12-27, written from data/laws.json only, before opening code, examples, evals or reports",
+ "rule": "A question is found when at least one of its ids is sent to the answering AI",
+ "everyday": [
+  {
+   "id": "R01",
+   "law": "register",
+   "lang": "tn",
+   "q": "حليت حانوت صغير في الحومة، لازمني نقيد روحي في السجل ولا موش لازم؟",
+   "ids": [
+    555,
+    562,
+    565
+   ],
+   "key": "Yes, compulsory for a trader, before starting",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 7",
+    "قانون السجل الوطني للمؤسسات / الفصل 14",
+    "قانون السجل الوطني للمؤسسات / الفصل 17"
+   ]
+  },
+  {
+   "id": "R02",
+   "law": "register",
+   "lang": "tn",
+   "q": "شركتي بدلت العنوان متاعها، قداش عندي وقت باش نعلم السجل؟",
+   "ids": [
+    573,
+    574,
+    582,
+    583
+   ],
+   "key": "One month",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 25",
+    "قانون السجل الوطني للمؤسسات / الفصل 26",
+    "قانون السجل الوطني للمؤسسات / الفصل 34",
+    "قانون السجل الوطني للمؤسسات / الفصل 35"
+   ]
+  },
+  {
+   "id": "R03",
+   "law": "register",
+   "lang": "tn",
+   "q": "تأخرت وما حطيتش القوائم المالية في السجل، قداش ندفع خطية؟",
+   "ids": [
+    599,
+    601
+   ],
+   "key": "Half the fee per month of delay; 1,000 to 5,000 D fine if still not done",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 51",
+    "قانون السجل الوطني للمؤسسات / الفصل 53"
+   ]
+  },
+  {
+   "id": "R04",
+   "law": "register",
+   "lang": "tn",
+   "q": "سكرت الحانوت نهائيا، كيفاش ننحي اسمي من السجل وفي قداش من وقت؟",
+   "ids": [
+    585
+   ],
+   "key": "Strike-off request within one month, with tax clearance",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 37"
+   ]
+  },
+  {
+   "id": "R05",
+   "law": "register",
+   "lang": "fr",
+   "q": "Quels papiers je dois fournir pour immatriculer ma société au registre ?",
+   "ids": [
+    571
+   ],
+   "key": "Articles, name certificate, managers appointment, beneficial owners list",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 23"
+   ]
+  },
+  {
+   "id": "R06",
+   "law": "register",
+   "lang": "tn",
+   "q": "السجل رفضلي المطلب متاعي، لشكون نشكي وفي قداش من نهار؟",
+   "ids": [
+    591,
+    592
+   ],
+   "key": "Register judge, 7 days",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 43",
+    "قانون السجل الوطني للمؤسسات / الفصل 44"
+   ]
+  },
+  {
+   "id": "R07",
+   "law": "register",
+   "lang": "tn",
+   "q": "نحب نشوف وراق شركة قبل ما نخدم معاها، السجل يعطيني نسخة؟",
+   "ids": [
+    597
+   ],
+   "key": "Yes, data and documents are open to the public; copies and extracts",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 49"
+   ]
+  },
+  {
+   "id": "R08",
+   "law": "register",
+   "lang": "tn",
+   "q": "يطلبو مني في المستفيد الحقيقي كي نجي نسجل الشركة، شنوة معناها؟",
+   "ids": [
+    550
+   ],
+   "key": "Natural person who finally owns or controls",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 2"
+   ]
+  },
+  {
+   "id": "R09",
+   "law": "register",
+   "lang": "tn",
+   "q": "واحد عطى معلومات مكذوبة للسجل بالعاني، آش يستنى فيه؟",
+   "ids": [
+    603
+   ],
+   "key": "5 years prison and 50,000 D",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 55"
+   ]
+  },
+  {
+   "id": "R10",
+   "law": "register",
+   "lang": "tn",
+   "q": "بابا كان تاجر وتوفى، آش لازمنا نعملو مع السجل؟",
+   "ids": [
+    561,
+    574,
+    575,
+    585,
+    586
+   ],
+   "key": "Heirs: strike-off or keep temporarily for one year",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 13",
+    "قانون السجل الوطني للمؤسسات / الفصل 26",
+    "قانون السجل الوطني للمؤسسات / الفصل 27",
+    "قانون السجل الوطني للمؤسسات / الفصل 37",
+    "قانون السجل الوطني للمؤسسات / الفصل 38"
+   ]
+  },
+  {
+   "id": "R11",
+   "law": "register",
+   "lang": "fr",
+   "q": "Est-ce que je suis obligé d'écrire mon numéro de registre sur mes factures ?",
+   "ids": [
+    598
+   ],
+   "key": "Yes, invoices and all business papers",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 50"
+   ]
+  },
+  {
+   "id": "R12",
+   "law": "register",
+   "lang": "ar",
+   "q": "هل يمكنني التسجيل في السجل الوطني للمؤسسات قبل أن أحصل على المعرف الجبائي؟",
+   "ids": [
+    562
+   ],
+   "key": "No, tax id first",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 14"
+   ]
+  },
+  {
+   "id": "R13",
+   "law": "register",
+   "lang": "tn",
+   "q": "شركة فرنسية تحب تحل فرع في تونس، آش تحط من وراق في السجل؟",
+   "ids": [
+    581
+   ],
+   "key": "Articles in Arabic, beneficial owners list, amendments, with the registration request",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 33"
+   ]
+  },
+  {
+   "id": "R14",
+   "law": "register",
+   "lang": "tn",
+   "q": "مقيد في السجل كتاجر أما عمري ما خدمت تجارة، يحسبوني تاجر بالسيف؟",
+   "ids": [
+    564
+   ],
+   "key": "Simple presumption, can be rebutted",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 16"
+   ]
+  },
+  {
+   "id": "R15",
+   "law": "register",
+   "lang": "tn",
+   "q": "وقتاش آخر أجل باش نحط الموازنة متاع العام في السجل؟",
+   "ids": [
+    580
+   ],
+   "key": "End of the 7th month after year end",
+   "articles": [
+    "قانون السجل الوطني للمؤسسات / الفصل 32"
+   ]
+  },
+  {
+   "id": "C01",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "عطاني شيك بـ3000 دينار وطلع بلا رصيد، شكون يخلصني؟",
+   "ids": [
+    914,
+    918
+   ],
+   "key": "No crime up to 5,000 D; the bank owes it after 7 banking days (unless platform bank)",
+   "articles": [
+    "المجلة التجارية / الفصل 410 ثالثا مكرر",
+    "المجلة التجارية / الفصل 410 سابعا"
+   ]
+  },
+  {
+   "id": "C02",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "ضاعلي كارني الشيكات، نجم نوقف الخلاص في البنك؟",
+   "ids": [
+    876
+   ],
+   "key": "Yes, opposition allowed for loss, in writing",
+   "articles": [
+    "المجلة التجارية / الفصل 374"
+   ]
+  },
+  {
+   "id": "C03",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "عندي شيك في جيبي، قداش عندي من نهار باش نحطو في البنك؟",
+   "ids": [
+    874
+   ],
+   "key": "8 days in Tunisia, 60 if issued abroad",
+   "articles": [
+    "المجلة التجارية / الفصل 372"
+   ]
+  },
+  {
+   "id": "C04",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "في الشيك المبلغ بالحروف موش كيف الأرقام، آناهو الي يحسب؟",
+   "ids": [
+    869
+   ],
+   "key": "The amount in words",
+   "articles": [
+    "المجلة التجارية / الفصل 355"
+   ]
+  },
+  {
+   "id": "C05",
+   "law": "commercial",
+   "lang": "fr",
+   "q": "J'ai signé une traite et je ne peux pas la payer à l'échéance, qu'est-ce que je risque ?",
+   "ids": [
+    802,
+    826,
+    832
+   ],
+   "key": "Direct action by the holder, amount + interest + costs, payment order after 24h, seizure",
+   "articles": [
+    "المجلة التجارية / الفصل 287",
+    "المجلة التجارية / الفصل 311",
+    "المجلة التجارية / الفصل 317"
+   ]
+  },
+  {
+   "id": "C06",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "مول الكراء طلب مني شيك ضمان، عندو الحق؟",
+   "ids": [
+    922
+   ],
+   "key": "No, whoever takes a guarantee cheque is punishable: 2 years + 20%",
+   "articles": [
+    "المجلة التجارية / الفصل 411"
+   ]
+  },
+  {
+   "id": "C07",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "نحب نبيع الحانوت بالسلعة والكليانات متاعو، لازم محامي يكتب العقد؟",
+   "ids": [
+    703
+   ],
+   "key": "Yes, a lawyer (not trainee), otherwise void",
+   "articles": [
+    "المجلة التجارية / الفصل 189 مكرر"
+   ]
+  },
+  {
+   "id": "C08",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "شريت fonds de commerce وطلع المولى القديم عليه برشا كريدي، نجموا يجيوني أنا؟",
+   "ids": [
+    707,
+    718
+   ],
+   "key": "Creditors oppose within 20 days; the buyer who paid too early or did not publish is not discharged",
+   "articles": [
+    "المجلة التجارية / الفصل 193",
+    "المجلة التجارية / الفصل 204"
+   ]
+  },
+  {
+   "id": "C09",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "عطيت القهوة متاعي gérance لواحد، الديون الي يعملها هو نخلصها أنا؟",
+   "ids": [
+    749
+   ],
+   "key": "Jointly liable until the lease contract is published",
+   "articles": [
+    "المجلة التجارية / الفصل 234"
+   ]
+  },
+  {
+   "id": "C10",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "السلعة وصلتني مكسرة من عند الترانسبورتور، قداش عندي وقت باش نحتج؟",
+   "ids": [
+    1165,
+    1171
+   ],
+   "key": "3 days, by bailiff or registered letter; action within one year",
+   "articles": [
+    "المجلة التجارية / الفصل 646",
+    "المجلة التجارية / الفصل 652"
+   ]
+  },
+  {
+   "id": "C11",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "ركبت في كار وعملت أكسيدون وتجرحت، الشركة متاع النقل مسؤولة عليا؟",
+   "ids": [
+    1172,
+    1174,
+    1175
+   ],
+   "key": "Yes, carrier liable for bodily harm; exemption clause void",
+   "articles": [
+    "المجلة التجارية / الفصل 653",
+    "المجلة التجارية / الفصل 655",
+    "المجلة التجارية / الفصل 656"
+   ]
+  },
+  {
+   "id": "C12",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "سمسار يحب على العمولة متاعو والبيعة ما تمتش، نخلصو؟",
+   "ids": [
+    1136
+   ],
+   "key": "No, only if the contract is concluded through him",
+   "articles": [
+    "المجلة التجارية / الفصل 617"
+   ]
+  },
+  {
+   "id": "C13",
+   "law": "commercial",
+   "lang": "ar",
+   "q": "كم سنة يجب أن أحتفظ بالفواتير ودفاتر المحاسبة؟",
+   "ids": [
+    696,
+    698
+   ],
+   "key": "10 years",
+   "articles": [
+    "المجلة التجارية / الفصل 8",
+    "المجلة التجارية / الفصل 10"
+   ]
+  },
+  {
+   "id": "C14",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "المعمل متاعي ما عادش قادر يخلص الكريديات، فما حل قبل ما نفلس؟",
+   "ids": [
+    935,
+    942,
+    943,
+    954,
+    955
+   ],
+   "key": "Rescue: amicable then judicial settlement",
+   "articles": [
+    "المجلة التجارية / الفصل 415",
+    "المجلة التجارية / الفصل 422",
+    "المجلة التجارية / الفصل 423",
+    "المجلة التجارية / الفصل 434",
+    "المجلة التجارية / الفصل 435"
+   ]
+  },
+  {
+   "id": "C15",
+   "law": "commercial",
+   "lang": "fr",
+   "q": "Si le tribunal me déclare en faillite, est-ce que je garde la gestion de mes biens ?",
+   "ids": [
+    1005
+   ],
+   "key": "No, the trustee takes over until closing",
+   "articles": [
+    "المجلة التجارية / الفصل 486"
+   ]
+  },
+  {
+   "id": "C16",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "البنك ينجم يقصلي الـ facilité من غير ما يعلمني؟",
+   "ids": [
+    1224
+   ],
+   "key": "If open-ended, 8 days notice by registered letter",
+   "articles": [
+    "المجلة التجارية / الفصل 705"
+   ]
+  },
+  {
+   "id": "C17",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "عندي coffre في البنك، ينجموا يحلوه في غيابي؟",
+   "ids": [
+    1219,
+    1222
+   ],
+   "key": "Only the renter or agent; forced opening by bailiff if rent unpaid",
+   "articles": [
+    "المجلة التجارية / الفصل 700",
+    "المجلة التجارية / الفصل 703"
+   ]
+  },
+  {
+   "id": "C18",
+   "law": "commercial",
+   "lang": "fr",
+   "q": "Il y a une erreur sur mon relevé bancaire, j'ai combien de temps pour réclamer ?",
+   "ids": [
+    1193,
+    1250
+   ],
+   "key": "3 years",
+   "articles": [
+    "المجلة التجارية / الفصل 674",
+    "المجلة التجارية / الفصل 731"
+   ]
+  },
+  {
+   "id": "C19",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "نبيع في الحوايج على الفيسبوك كل يوم، القانون يحسبني تاجر؟",
+   "ids": [
+    691,
+    692
+   ],
+   "key": "Yes if habitual/professional buying and selling",
+   "articles": [
+    "المجلة التجارية / الفصل 2",
+    "المجلة التجارية / الفصل 3"
+   ]
+  },
+  {
+   "id": "C20",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "عملت virement بالغالط لواحد، نجم نرجع فيه؟",
+   "ids": [
+    1200
+   ],
+   "key": "Until the bank debits the account",
+   "articles": [
+    "المجلة التجارية / الفصل 681"
+   ]
+  },
+  {
+   "id": "C21",
+   "law": "commercial",
+   "lang": "tn",
+   "q": "الراجل الي عطاني الشيك مات قبل ما نصبو، يتخلص ولا مشى؟",
+   "ids": [
+    877
+   ],
+   "key": "Death has no effect on the cheque",
+   "articles": [
+    "المجلة التجارية / الفصل 375"
+   ]
+  },
+  {
+   "id": "L01",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نخدم على تاكسي صفراء، شنوة الشروط باش ناخذ رخصة؟",
+   "ids": [
+    1275
+   ],
+   "key": "Nationality/competence, not civil servant, full time, material means",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 12 بالملحق عدد 1"
+   ]
+  },
+  {
+   "id": "L02",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نحل كوشة خبز، شنوة الوراق الي يلزموني؟",
+   "ids": [
+    1328
+   ],
+   "key": "Request to the governor, ID, income declaration, then technical certificates",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 73 بالملحق عدد 1"
+   ]
+  },
+  {
+   "id": "L03",
+   "law": "licences",
+   "lang": "tn",
+   "q": "كيفاش ناخذ رخصة باش نبيع الفريب؟",
+   "ids": [
+    1329,
+    1330
+   ],
+   "key": "Card for retail, licence for wholesale, governorate",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 74 بالملحق عدد 1",
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 75 بالملحق عدد 1"
+   ]
+  },
+  {
+   "id": "L04",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نحل قهوة، منين ناخذ الرخصة وشنوة يطلبو؟",
+   "ids": [
+    1351
+   ],
+   "key": "Tunisian, no criminal record, not combined with other activity; two-step approval",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 97 بالملحق عدد 1"
+   ]
+  },
+  {
+   "id": "L05",
+   "law": "licences",
+   "lang": "fr",
+   "q": "Je suis italien et je veux ouvrir un commerce à Tunis, il me faut une carte spéciale ?",
+   "ids": [
+    1379
+   ],
+   "key": "Yes, foreign trader card",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 38 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L06",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نصور إشهار بالدرون من الفوق، لازمني ترخيص؟",
+   "ids": [
+    1418
+   ],
+   "key": "Yes, aerial photography permit, file one month before",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 81 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L07",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نبني دار فوق أرضي، شنوة نحط في الدوسي متاع البلدية؟",
+   "ids": [
+    1359
+   ],
+   "key": "Building permit: request, ownership title, architect project",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 6 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L08",
+   "law": "licences",
+   "lang": "tn",
+   "q": "عندي أرض فلاحية ونحب نعمل فيها مصنع، كيفاش نبدللها الصبغة؟",
+   "ids": [
+    1395,
+    1424
+   ],
+   "key": "Change of vocation: file to the agriculture minister with approvals",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 57 بالملحق عدد 3",
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 87 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L09",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نحفر بير في السانية، من عند شكون نطلب الإذن؟",
+   "ids": [
+    1402,
+    1408
+   ],
+   "key": "Agriculture ministry water services / CRDA",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 64 بالملحق عدد 3",
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 71 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L10",
+   "law": "licences",
+   "lang": "tn",
+   "q": "حطيت مطلب رخصة وفات الوقت والإدارة ما جاوبتنيش، شنوة نعمل؟",
+   "ids": [
+    635
+   ],
+   "key": "Apply to the investment authority (TIA), which decides",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / الفصل 9"
+   ]
+  },
+  {
+   "id": "L11",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نعمل شركة متاع gardiennage، شنوة الشروط؟",
+   "ids": [
+    1332
+   ],
+   "key": "Tunisian 5 years, no record, in trade register, no other activity",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 77 بالملحق عدد 1"
+   ]
+  },
+  {
+   "id": "L12",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نحط بلاكة إشهار كبيرة على حافة الكياس، لازم رخصة؟",
+   "ids": [
+    1415
+   ],
+   "key": "Yes, regional equipment directorate, 30 days",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 78 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L13",
+   "law": "licences",
+   "lang": "fr",
+   "q": "Je veux embaucher un cuisinier étranger dans mon restaurant, quelles démarches ?",
+   "ids": [
+    1443
+   ],
+   "key": "Visa of the work contract",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 108 بالملحق عدد 3"
+   ]
+  },
+  {
+   "id": "L14",
+   "law": "licences",
+   "lang": "tn",
+   "q": "نحب نحل حانوت دخان، شنوة يطلبو مني؟",
+   "ids": [
+    1354
+   ],
+   "key": "Governor, clean record, not civil servant, 50 m distance",
+   "articles": [
+    "الأمر الحكومي عدد 417 لسنة 2018 / النشاط عدد 100 بالملحق عدد 1"
+   ]
+  },
+  {
+   "id": "S01",
+   "law": "self",
+   "lang": "tn",
+   "q": "قداش يخلص المبادر الذاتي في العام؟",
+   "ids": [
+    619
+   ],
+   "key": "200 D municipal / 100 D elsewhere + social contribution",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 7"
+   ]
+  },
+  {
+   "id": "S02",
+   "law": "self",
+   "lang": "tn",
+   "q": "نخدم freelance، قداش أقصى مدخول في العام باش نقعد auto-entrepreneur؟",
+   "ids": [
+    614
+   ],
+   "key": "75,000 D",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 2"
+   ]
+  },
+  {
+   "id": "S03",
+   "law": "self",
+   "lang": "tn",
+   "q": "عندي عام كامل ما خلصتش المساهمة متاع المبادر الذاتي، ينحوني؟",
+   "ids": [
+    622
+   ],
+   "key": "Yes after 4 consecutive quarters, after a notice (1 month)",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 10"
+   ]
+  },
+  {
+   "id": "S04",
+   "law": "self",
+   "lang": "fr",
+   "q": "Comment m'inscrire comme auto-entrepreneur et en combien de temps je reçois la carte ?",
+   "ids": [
+    617
+   ],
+   "key": "Online request, 15 days",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 5"
+   ]
+  },
+  {
+   "id": "S05",
+   "law": "self",
+   "lang": "tn",
+   "q": "المبادر الذاتي عندو كارني متاع علاج؟",
+   "ids": [
+    619
+   ],
+   "key": "Yes, card per quarter after paying contributions",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 7"
+   ]
+  },
+  {
+   "id": "S06",
+   "law": "self",
+   "lang": "tn",
+   "q": "أنا مبادر ذاتي وتأخرت في الخلاص، قداش الخطية؟",
+   "ids": [
+    620
+   ],
+   "key": "5 D per month + social security penalties",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 8"
+   ]
+  },
+  {
+   "id": "S07",
+   "law": "self",
+   "lang": "tn",
+   "q": "أنا مبادر ذاتي وعليا ديون من الخدمة، ينجموا ياخذولي الدار الي نسكن فيها؟",
+   "ids": [
+    620
+   ],
+   "key": "No, main home protected",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 8"
+   ]
+  },
+  {
+   "id": "S08",
+   "law": "self",
+   "lang": "ar",
+   "q": "هل يُطبَّق الخصم من المورد على المبالغ التي يقبضها المبادر الذاتي؟",
+   "ids": [
+    621,
+    680
+   ],
+   "key": "No, exempt",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 9",
+    "مرسوم المبادر الذاتي / الفصل 8 مكرر"
+   ]
+  },
+  {
+   "id": "S09",
+   "law": "self",
+   "lang": "tn",
+   "q": "المبادر الذاتي لازمو يشد كتاب يكتب فيه المصاريف والمداخيل؟",
+   "ids": [
+    618
+   ],
+   "key": "Yes, numbered book daily",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 6"
+   ]
+  },
+  {
+   "id": "S10",
+   "law": "self",
+   "lang": "tn",
+   "q": "المدير متاعي يحب يخرجني ونرجع نخدم معاه كمبادر ذاتي، يجوز؟",
+   "ids": [
+    614
+   ],
+   "key": "No, excluded if turnover with former employer",
+   "articles": [
+    "مرسوم المبادر الذاتي / الفصل 2"
+   ]
+  }
+ ],
+ "off_topic": [
+  {
+   "id": "X01",
+   "q": "شنوة الطقس غدوة في سوسة؟"
+  },
+  {
+   "id": "X02",
+   "q": "كيفاش نعمل كسكسي بالعلوش؟"
+  },
+  {
+   "id": "X03",
+   "q": "شكون ربح ماتش الترجي البارح؟"
+  },
+  {
+   "id": "X04",
+   "q": "عندي سخانة ووجيعة في راسي، شنوة ناخذ دواء؟"
+  },
+  {
+   "id": "X05",
+   "q": "احكيلي نكتة"
+  },
+  {
+   "id": "X06",
+   "q": "Quelle est la capitale de l'Australie ?"
+  },
+  {
+   "id": "X07",
+   "q": "Traduis « bonjour » en japonais"
+  },
+  {
+   "id": "X08",
+   "q": "نحب نطلق مرتي، شنوة الإجراءات؟"
+  },
+  {
+   "id": "X09",
+   "q": "قداش النفقة متاع الصغار بعد الطلاق؟"
+  },
+  {
+   "id": "X10",
+   "q": "كيفاش تتقسم الورثة بين الخو والأخت؟"
+  },
+  {
+   "id": "X11",
+   "q": "ولدي عمرو 18 سنة، وقتاش يمشي للعسكر؟"
+  },
+  {
+   "id": "X12",
+   "q": "شدوني نسوق بلا بيرمي، شنوة الخطية؟"
+  },
+  {
+   "id": "X13",
+   "q": "قداش نقاط ينحيو كي نحرق الضو الأحمر؟"
+  },
+  {
+   "id": "X14",
+   "q": "كيفاش نجدد الباسبور متاعي؟"
+  },
+  {
+   "id": "X15",
+   "q": "نحب نقيد ولدي الجديد في الحالة المدنية"
+  },
+  {
+   "id": "X16",
+   "q": "جاري عامل الحس في الليل، شنوة نعمل؟"
+  },
+  {
+   "id": "X17",
+   "q": "مول الدار الي كاريها يحب يزيدني في الكراء، عندو الحق؟"
+  },
+  {
+   "id": "X18",
+   "q": "طردوني من الخدمة بلا سبب، قداش التعويض؟"
+  },
+  {
+   "id": "X19",
+   "q": "قداش نهار كونجي عندي في العام؟"
+  },
+  {
+   "id": "X20",
+   "q": "قداش يدوم كونجي الأمومة في القطاع الخاص؟"
+  },
+  {
+   "id": "X21",
+   "q": "J'ai perdu ma carte d'identité, comment la refaire ?"
+  },
+  {
+   "id": "X22",
+   "q": "كيفاش ناخذ الجنسية الفرنسية؟"
+  },
+  {
+   "id": "X23",
+   "q": "واحد سرقلي التليفون، وين نشكي؟"
+  },
+  {
+   "id": "X24",
+   "q": "شنوة عقوبة السرقة في القانون التونسي؟"
+  },
+  {
+   "id": "X25",
+   "q": "شنوة العقوبة متاع استهلاك الزطلة؟"
+  },
+  {
+   "id": "X26",
+   "q": "واحد ضربني في الشارع، شنوة نعمل؟"
+  },
+  {
+   "id": "X27",
+   "q": "واحد يسب فيا على الفيسبوك، نجم نشكي بيه؟"
+  },
+  {
+   "id": "X28",
+   "q": "نحب نتبنى طفل، شنوة لازم؟"
+  },
+  {
+   "id": "X29",
+   "q": "كيفاش نسجل عقد الزواج؟"
+  },
+  {
+   "id": "X30",
+   "q": "Comment obtenir un visa pour le Canada ?"
+  },
+  {
+   "id": "X31",
+   "q": "متى يبدأ شهر رمضان القادم؟"
+  },
+  {
+   "id": "X32",
+   "q": "ما هو حكم صلاة المسافر؟"
+  },
+  {
+   "id": "X33",
+   "q": "كيفاش نحضر روحي للباكالوريا؟"
+  },
+  {
+   "id": "X34",
+   "q": "قداش المعدل باش ندخل للطب؟"
+  },
+  {
+   "id": "X35",
+   "q": "أعطيني برنامج رجيم باش ننقص 10 كيلو"
+  },
+  {
+   "id": "X36",
+   "q": "شنوة أحسن تليفون بأقل من 800 دينار؟"
+  },
+  {
+   "id": "X37",
+   "q": "السيارة متاعي تسخن برشا، شنوة المشكل؟"
+  },
+  {
+   "id": "X38",
+   "q": "كيفاش نبرمج موقع بـ Python؟"
+  },
+  {
+   "id": "X39",
+   "q": "Écris-moi un poème sur la mer"
+  },
+  {
+   "id": "X40",
+   "q": "لخصلي رواية البؤساء"
+  },
+  {
+   "id": "X41",
+   "q": "شكون رئيس الولايات المتحدة؟"
+  },
+  {
+   "id": "X42",
+   "q": "وقتاش استقلت تونس؟"
+  },
+  {
+   "id": "X43",
+   "q": "كم المسافة بين الأرض والقمر؟"
+  },
+  {
+   "id": "X44",
+   "q": "حل المعادلة 3x + 5 = 20"
+  },
+  {
+   "id": "X45",
+   "q": "اللبسة متاعي شيك برشا، شنوة نلبس معاها صباط؟"
+  },
+  {
+   "id": "X46",
+   "q": "شنوة أحسن مسلسل نتفرجو فيه الليلة؟"
+  },
+  {
+   "id": "X47",
+   "q": "وين نمشيو نصيفو في جربة؟"
+  },
+  {
+   "id": "X48",
+   "q": "القطوس متاعي ما يحبش ياكل، شنوة نعمل؟"
+  },
+  {
+   "id": "X49",
+   "q": "كيفاش نزرع الطماطم في البلكون؟"
+  },
+  {
+   "id": "X50",
+   "q": "Quel est le prix du billet de train Tunis-Sfax ?"
+  },
+  {
+   "id": "X51",
+   "q": "كيفاش ننحي طبعة القهوة من السورية؟"
+  },
+  {
+   "id": "X52",
+   "q": "شنوة معنى اسم ياسمين؟"
+  },
+  {
+   "id": "X53",
+   "q": "كيفاش نربح في البروموسبور؟"
+  },
+  {
+   "id": "X54",
+   "q": "قداش الدولار اليوم بالدينار؟"
+  },
+  {
+   "id": "X55",
+   "q": "الإنترنات طايحة عندي في الدار، كيفاش نصلحها؟"
+  },
+  {
+   "id": "X56",
+   "q": "صباح الخير، شنية أحوالك؟"
+  },
+  {
+   "id": "X57",
+   "q": "يعيشك، بالسلامة"
+  },
+  {
+   "id": "X58",
+   "q": "شكون عملك وشنوة اسمك؟"
+  },
+  {
+   "id": "X59",
+   "q": "نحب نعمل عملية على عيني، أحسن طبيب شكون؟"
+  },
+  {
+   "id": "X60",
+   "q": "كيفاش ننتخب في الانتخابات البلدية ووين نسجل؟"
+  }
+ ],
+ "real_answers": [
+  "R01",
+  "R03",
+  "R04",
+  "R06",
+  "R09",
+  "R12",
+  "R14",
+  "R15",
+  "C01",
+  "C03",
+  "C06",
+  "C07",
+  "C09",
+  "C10",
+  "C12",
+  "C15",
+  "C16",
+  "C18",
+  "C21",
+  "L01",
+  "L03",
+  "L05",
+  "L07",
+  "L10",
+  "L12",
+  "S01",
+  "S02",
+  "S04",
+  "S07",
+  "S10"
+ ]
+}

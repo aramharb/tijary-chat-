@@ -3,6 +3,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from typing import NamedTuple
 
 from flask import Flask, Response, jsonify, request, stream_with_context
 from flask_cors import CORS
@@ -14,8 +15,9 @@ from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference, is_refusal, may_become_refusal
 from .ratelimit import RateLimiter
-from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope, ruled_out
+from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope, is_follow_up, previous_question, ruled_out
 from .retrieval import Retriever
+from .rewording import RewordClient, Reworder, Rewording, names_article
 
 log = logging.getLogger("legal_chatbot")
 
@@ -49,6 +51,71 @@ def chat_search(
     if "الفصل" in fold(question):
         return question, ""
     return question, next((t["content"] for t in reversed(history) if t["role"] == "user"), "")
+
+
+class Found(NamedTuple):
+    """What the chat found for a question."""
+
+    query: str
+    articles: list[tuple[dict, float]] | None  # None if off topic
+    reworded: bool = False
+
+
+class ChatSearch:
+    """The articles the chat answers from. With a reworded question (rewording.py), the
+    closest ones to both wordings; without it, the ones the question alone finds and the
+    evidence filter keeps."""
+
+    def __init__(self, retriever: Retriever, evidence: EvidenceFilter, cfg: Config,
+                 reword: Callable[[str, str], Rewording | None] | None = None):
+        self.retriever = retriever
+        self.evidence = evidence
+        self.cfg = cfg
+        self.reword = reword
+        self.covers = scope_check(retriever)
+
+    def _rewording(self, question: str, history: list[dict], known: bool) -> Rewording | None:
+        if self.reword is None or names_article(question):
+            return None
+        previous = previous_question(history)
+        # Nothing the AI says lets in a subject that is refused by name, so it is not asked.
+        if not known and ruled_out(question) and not (previous and is_follow_up(question)):
+            return None
+        return self.reword(question, previous[: self.cfg.max_question_chars])
+
+    def find(self, question: str, history: list[dict]) -> Found:
+        """Raises RuntimeError if no search backend can answer."""
+        cfg = self.cfg
+        search = chat_search(question, history, self.covers)
+        rewording = self._rewording(question, history, search is not None)
+        if rewording is None:
+            allowed = search is not None
+        elif search is None:
+            allowed = self._lets_in(rewording)
+        else:
+            allowed = not self._refuses(question, search[0], rewording)
+        if not allowed:
+            return Found(question, None)
+        query, previous = search or (question, "")
+        previous = previous[: cfg.max_question_chars]
+        if rewording:
+            return Found(query, self.retriever.search_reworded(
+                query, previous, rewording.text, cfg.max_reworded_articles, rewording.law), True)
+        candidates = self.retriever.search_for_chat(
+            query, previous, cfg.top_k, cfg.max_chat_articles, cfg.max_chat_chars)
+        return Found(query, self.evidence.select(query, candidates))
+
+    def _lets_in(self, rewording: Rewording) -> bool:
+        """Whether a question the local check does not know is searched after all: the AI
+        says the laws cover it, and the check agrees once it is in legal wording."""
+        return rewording.in_scope and self.covers(rewording.question)
+
+    def _refuses(self, question: str, query: str, rewording: Rewording) -> bool:
+        """Whether a question the local check let in is refused after all. The AI is wrong
+        too often to decide alone: the check must have let it in only just, by its meaning,
+        and no legal word may appear in either wording."""
+        return (not rewording.in_scope and query == question and not in_scope(question)
+                and not in_scope(rewording.question) and self.retriever.doubtful(question))
 
 
 def _sse(payload: dict) -> str:
@@ -112,7 +179,13 @@ def build_llm(cfg: Config):
     return LlmChain(clients, settings)
 
 
-def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None, llm=None) -> Flask:
+def build_reworder(cfg: Config) -> Reworder | None:
+    if cfg.fake_llm or not cfg.reword_routes:
+        return None
+    return Reworder([RewordClient(r) for r in cfg.reword_routes])
+
+
+def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None, llm=None, reword=None) -> Flask:
     app = Flask(__name__)
     app.json.ensure_ascii = False
     if cfg.allowed_origins:
@@ -127,6 +200,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     covers = scope_check(retriever)
     if llm is None:
         llm = build_llm(cfg)
+    chat_find = ChatSearch(retriever, evidence, cfg, reword or build_reworder(cfg))
     limiter = RateLimiter(cfg.rate_per_minute, cfg.rate_per_day)
 
     def client_key() -> str:
@@ -201,18 +275,14 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             return jsonify(error="rate_limited"), 429
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:] if cfg.max_history_turns else []
-        search = chat_search(question, history, covers)
-        if search is None:
-            return _local_answer(OUT_OF_SCOPE)
-        query, previous = search
         started = time.monotonic()
         try:
-            candidates = retriever.search_for_chat(
-                query, previous[: cfg.max_question_chars], cfg.top_k, cfg.max_chat_articles, cfg.max_chat_chars
-            )
+            query, retrieved, reworded = chat_find.find(question, history)
         except RuntimeError:
             return jsonify(error="search_unavailable", retryable=True), 503
-        retrieved = evidence.select(query, candidates)
+        search_ms = (time.monotonic() - started) * 1000
+        if retrieved is None:
+            return _local_answer(OUT_OF_SCOPE)
         if not retrieved:
             return _local_answer(NO_EVIDENCE)
         llm_messages = build_messages(history, question, retrieved, query=query)
@@ -292,10 +362,12 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             yield _sse({"type": "done"})
             # Lengths and timing only: question text is never logged.
             log.info(
-                "chat q_len=%d a_len=%d ms=%d route=%s search=%s",
+                "chat q_len=%d a_len=%d ms=%d search_ms=%d reworded=%s route=%s search=%s",
                 len(question),
                 sum(map(len, answer)),
                 (time.monotonic() - started) * 1000,
+                search_ms,
+                reworded,
                 getattr(llm, "last_label", None),
                 retriever.last_backend,
             )

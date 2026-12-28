@@ -65,6 +65,14 @@ MAX_CHAT_CHARS = 7000
 SHORT_QUESTION_WORDS = 7
 SHORT_WEIGHT = 0.5
 LONG_WEIGHT = 0.2
+# How much the reworded question counts next to the question as asked. Chosen on the
+# questions of data/eval/dev-*.json; the default, for the remote models, was not measured.
+REWORDED_WEIGHT = {EMBEDDING_MODEL: 0.65, HashEmbedder.name: 0.8}
+REWORDED_WEIGHT_DEFAULT = 0.5
+# With a reworded question, the closest articles to the question as asked that are always
+# sent, and what the articles of the law named by the AI gain.
+KEPT_FROM_QUESTION = 2
+LAW_BONUS = 0.1
 FAILED_BACKEND_REST_S = 120.0
 # Building a remote index: small batches fill the per-minute limit evenly and
 # lose little when one fails.
@@ -316,6 +324,7 @@ class Retriever:
         index_limit = min(texts_per_minute, limit - QUESTION_RESERVE)
         self._backends = [_Backend(e, TextBudget(limit, clock, sleep, index_limit), articles, split) for e in embedders]
         self.subjects = _Subjects(articles)
+        self.laws = np.array([a.get("law") for a in articles], dtype=object)
         self.examples = Examples()
         self.keywords = {}  # word statistics of every article
         self.other_keywords = {}  # and without the Commercial Code and the licences
@@ -540,13 +549,45 @@ class Retriever:
     ) -> list[tuple[dict, float]]:
         """The articles to answer from: the closest ones, then their neighbours.
         `previous` is the user's question before this one, if any."""
-        if previous and previous != question:
-            latest, combined = self._scores([question, follow_up_text(previous, question)])
-            scores = merge_follow_up(latest, combined, question)
-        else:
-            scores = self._scores([question])[0]
+        scores, _ = self._chat_scores(question, previous)
         best = self._order(question, scores)[:top_k]
         return self._pick(scores, add_neighbours(self.articles, best, max_articles, max_chars, self.repealed))
+
+    def search_reworded(
+        self, question: str, previous: str | None, reworded: str, top_k: int, law: str | None = None
+    ) -> list[tuple[dict, float]]:
+        """The articles closest to the question and to the same question in the wording
+        of the laws (rewording.py), without neighbours. `law`: the one that probably
+        answers. The closest ones to the question alone always keep a place, the last
+        ones if need be, in case the rewording is wrong."""
+        scores, asked = self._chat_scores(question, previous, reworded, law)
+        best = self._order(question, scores)
+        kept = self._order(question, asked)[:KEPT_FROM_QUESTION]
+        room = top_k
+        while room and len(set(best[:room]) | set(kept)) > top_k:
+            room -= 1
+        best = best[:room]
+        return self._pick(scores, best + [i for i in kept if i not in best])
+
+    def _chat_scores(
+        self, question: str, previous: str | None, reworded: str | None = None, law: str | None = None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """The scores to rank by, and those of the question without its rewording."""
+        follow_up = bool(previous) and previous != question
+        queries = [question]
+        if follow_up:
+            queries.append(follow_up_text(previous, question))
+        if reworded:
+            queries.append(reworded)
+        rows, backend = self._scores_by(queries, bool(reworded))
+        asked = merge_follow_up(rows[0], rows[1], question) if follow_up else rows[0]
+        if not reworded:
+            return asked, asked
+        weight = REWORDED_WEIGHT.get(backend, REWORDED_WEIGHT_DEFAULT)
+        scores = (1 - weight) * asked + weight * rows[-1]
+        if law:
+            scores[self.laws == law] += LAW_BONUS
+        return scores, asked
 
     def _order(self, query: str, scores: np.ndarray) -> list[int]:
         """Positions of the articles, best first."""
@@ -569,6 +610,11 @@ class Retriever:
 
     def _scores(self, queries: list[str]) -> np.ndarray:
         """(queries x articles) scores, all queries embedded in one request."""
+        return self._scores_by(queries)[0]
+
+    def _scores_by(self, queries: list[str], reworded: bool = False) -> tuple[np.ndarray, str]:
+        """The scores, and the name of the model that gave them. reworded: the last query
+        is the first one in legal wording, so a subject named in either is the subject."""
         last_error: Exception | None = None
         for b in self._usable():
             try:
@@ -591,9 +637,12 @@ class Retriever:
                     scores += weight * text_score(q @ matrices[name].T, b.starts[name])
             if b.weights[-1]:
                 scores += b.weights[-1] * np.stack([self._keyword_scores(b, query) for query in queries])
-            scores -= self._penalties(queries)
+            penalties = self._penalties(queries)
+            if reworded:
+                penalties = np.minimum(penalties, np.minimum(penalties[0], penalties[-1]))
+            scores -= penalties
             self.last_backend = b.embedder.name
-            return scores
+            return scores, b.embedder.name
         raise RuntimeError("no embedder could answer") from last_error
 
     def _question_vectors(self, b: _Backend, queries: list[str]) -> np.ndarray:
@@ -613,6 +662,11 @@ class Retriever:
         """Whether the question is close enough to what the laws answer to be searched."""
         judged = self._judge([question])
         return judged is not None and bool(judged.covered[0])
+
+    def doubtful(self, question: str) -> bool:
+        """Whether covers() let the question in, but only just."""
+        judged = self._judge([question])
+        return judged is not None and bool(judged.doubtful[0])
 
     def _judges(self) -> Iterator[tuple[_Backend, Limits]]:
         """The local models that can compare a question with the examples: a remote one

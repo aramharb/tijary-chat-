@@ -220,7 +220,8 @@ def test_two_questions_at_once_use_two_free_models(providers, tmp_path, extra):
     p = providers(reply)
     app, labels = app_for(p, tmp_path, {**ALL_KEYS, **extra})
     out = ask_together(app, 2)
-    assert sorted(p.calls) == sorted(labels[:2])
+    # By default the first model (Flash-Lite) takes several questions at once.
+    assert sorted(p.calls) == (sorted(labels[:2]) if extra else [labels[0]] * 2)
     assert [shown(ev) for ev in out] == ["جواب كامل"] * 2
 
 

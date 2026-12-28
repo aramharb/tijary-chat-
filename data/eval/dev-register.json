@@ -1,0 +1,348 @@
+[
+ {
+  "id": 1,
+  "question": "بدلت بلاصة المكتب متاع الشركة، لازم نعلم السجل؟",
+  "articleIds": [
+   582,
+   583
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 2,
+  "question": "Je veux ouvrir une deuxième boutique, dois-je la déclarer quelque part ?",
+  "articleIds": [
+   583
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 3,
+  "question": "شركتي رسمية من عامين وما صبيتش الموازنة، شنوة يصيرلي؟",
+  "articleIds": [
+   599,
+   600,
+   601,
+   580
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 4,
+  "question": "وقتاش آخر أجل باش نصب القوائم المالية؟",
+  "articleIds": [
+   580
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 5,
+  "question": "Jusqu'à quand puis-je déposer mes états financiers au registre ?",
+  "articleIds": [
+   580
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 6,
+  "question": "رفضولي مطلب التسجيل، لشكون نشكي وفي قداش من نهار؟",
+  "articleIds": [
+   591,
+   592
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 7,
+  "question": "Le registre a refusé mon dossier, le juge a dit non aussi, puis-je faire appel ?",
+  "articleIds": [
+   593
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 8,
+  "question": "سكرت الحانوت نهائيا، شنوة الأوراق اللي لازم نعطيها باش يتنحى اسمي؟",
+  "articleIds": [
+   585,
+   590
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 9,
+  "question": "شحال يقعدو أوراق الشركة المسكرة محفوظين عند السجل؟",
+  "articleIds": [
+   590
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 10,
+  "question": "بابا مات وهو مسجل كتاجر، شنوة نعملو بالتسجيل متاعو؟",
+  "articleIds": [
+   575,
+   574,
+   586
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 11,
+  "question": "Je veux arrêter mon activité quelques mois seulement, comment le signaler ?",
+  "articleIds": [
+   575,
+   576
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 12,
+  "question": "كتبت معلومات غالطة بالعاني في ملف التسجيل، فما حبس؟",
+  "articleIds": [
+   603,
+   602
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 13,
+  "question": "J'ai oublié de m'immatriculer depuis un an, combien vais-je payer ?",
+  "articleIds": [
+   599,
+   601
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 14,
+  "question": "نخدم من غير ما نسجل روحي، شنية الخطية؟",
+  "articleIds": [
+   601,
+   599
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 15,
+  "question": "هل أُعفى من العقوبة إذا أتممت التسجيل بعد التنبيه؟",
+  "articleIds": [
+   604
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 16,
+  "question": "شنوة لازم يتكتب على الفاتورة متاعي بعد ما نتسجل؟",
+  "articleIds": [
+   598
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 17,
+  "question": "Quelles mentions du registre dois-je mettre sur mes factures ?",
+  "articleIds": [
+   598,
+   606
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 18,
+  "question": "حطيت نومرو تسجيل غالط في الفاتورات، شنوة العقوبة؟",
+  "articleIds": [
+   606
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 19,
+  "question": "Notre société est française et ouvre une succursale à Tunis, quels papiers déposer au registre ?",
+  "articleIds": [
+   581
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 20,
+  "question": "شركة أجنبية تحب تحل فرع في تونس، يلزمها تتسجل؟",
+  "articleIds": [
+   555,
+   581
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 21,
+  "question": "هل يجب على الجمعيات أن تسجل نفسها مثل الشركات؟",
+  "articleIds": [
+   555,
+   556,
+   565
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 22,
+  "question": "أنا حرفي ونخدم في الدار، لازمني نتسجل؟",
+  "articleIds": [
+   555,
+   556
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 23,
+  "question": "Est-ce que mon numéro fiscal suffit ou j'aurai un autre identifiant pour l'entreprise ?",
+  "articleIds": [
+   562
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 24,
+  "question": "شكون يخلص مصاريف التسجيل وقداش؟",
+  "articleIds": [
+   563
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 25,
+  "question": "كم يوما يحتاج المركز للرد على مطلب التسجيل؟",
+  "articleIds": [
+   566
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 26,
+  "question": "How long does the registry take to accept or reject my application?",
+  "articleIds": [
+   566
+  ],
+  "style": "english",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 27,
+  "question": "كيفاش نحجز اسم الشركة قبل ما ياخذو حد آخر؟",
+  "articleIds": [
+   597,
+   571
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 28,
+  "question": "زدنا في رأس مال الـ SARL، شنوة نودعو في السجل؟",
+  "articleIds": [
+   577
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 29,
+  "question": "Nous avons augmenté le capital de notre SA, que faut-il déposer au registre ?",
+  "articleIds": [
+   578
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 30,
+  "question": "ما بلغتش السجل بتبديل المدير، نجم نواجه بيه الناس اللي نتعامل معاهم؟",
+  "articleIds": [
+   584
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 31,
+  "question": "هل التسجيل في السجل التجاري يثبت أنني تاجر؟",
+  "articleIds": [
+   564
+  ],
+  "style": "msa",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 32,
+  "question": "وقفت الخدمة من ثلاثة سنين وما قلت لحد، ينجمو يشطبوني وحدهم؟",
+  "articleIds": [
+   589,
+   585
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 33,
+  "question": "Qui est considéré comme le vrai propriétaire d'une société dans le registre ?",
+  "articleIds": [
+   550,
+   558
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 34,
+  "question": "واحد زور شهادة من السجل، شنوة يستناه؟",
+  "articleIds": [
+   605
+  ],
+  "style": "tunisian",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 35,
+  "question": "Où est publiée la création de ma société maintenant, au JORT ou ailleurs ?",
+  "articleIds": [
+   594,
+   595
+  ],
+  "style": "french",
+  "law": "قانون السجل الوطني للمؤسسات"
+ },
+ {
+  "id": 36,
+  "question": "What happens to my registration after the company goes bankrupt?",
+  "articleIds": [
+   587,
+   559
+  ],
+  "style": "english",
+  "law": "قانون السجل الوطني للمؤسسات"
+ }
+]

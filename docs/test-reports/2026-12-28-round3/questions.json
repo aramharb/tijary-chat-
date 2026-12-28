@@ -1,0 +1,347 @@
+{
+ "note": "30 new everyday questions written by the tester from data/laws.json, before reading the server code or any older set; then the near-copies of older questions were replaced (see commit), before any measure. right: main articles; also: other articles that help. r08 and c12: the texts do not give the answer.",
+ "questions": [
+  {
+   "id": "r01",
+   "law": "register",
+   "q": "أنا نجار ونحب نحل ورشة باسمي، شنوة لازم نحط مع مطلب التسجيل في السجل؟",
+   "right": [
+    570
+   ],
+   "also": [
+    565,
+    567
+   ]
+  },
+  {
+   "id": "r02",
+   "law": "register",
+   "q": "Combien de temps met le registre des entreprises pour répondre à ma demande d'immatriculation ?",
+   "right": [
+    566
+   ],
+   "also": [
+    569
+   ]
+  },
+  {
+   "id": "r03",
+   "law": "register",
+   "q": "بديت نخدم في حانوتي عندي شهرين وما تسجلتش في السجل، شنوة يصيرلي؟",
+   "right": [
+    601,
+    599,
+    565
+   ],
+   "also": [
+    600,
+    604,
+    564
+   ]
+  },
+  {
+   "id": "r04",
+   "law": "register",
+   "q": "بدلنا القانون الأساسي متاع الشركة، لازم نحطوه في السجل وفي قداش من وقت؟",
+   "right": [
+    573
+   ],
+   "also": [
+    574,
+    599,
+    582
+   ]
+  },
+  {
+   "id": "r05",
+   "law": "register",
+   "q": "الخدمة طايحة ونحب نسكر الحانوت مدة ونرجع، نجم نخلي تسجيلي في السجل وإلا يفسخوني؟",
+   "right": [
+    575
+   ],
+   "also": [
+    574,
+    585,
+    589
+   ]
+  },
+  {
+   "id": "r06",
+   "law": "register",
+   "q": "قبل ما نتعامل مع مزود جديد، نجم نطلب من السجل وثايق على شركتو؟ وشنوة نجم ناخو؟",
+   "right": [
+    597
+   ],
+   "also": [
+    596,
+    594
+   ]
+  },
+  {
+   "id": "r07",
+   "law": "register",
+   "q": "نجم نتسجل في السجل على الأنترنات وإلا لازم نمشي بنفسي؟ وشنوة يعطوني في اليد؟",
+   "right": [
+    565,
+    568
+   ],
+   "also": [
+    567,
+    569
+   ]
+  },
+  {
+   "id": "r08",
+   "law": "register",
+   "q": "بقداش مضمون من السجل الوطني للمؤسسات بالدينار؟",
+   "right": [],
+   "also": [
+    563,
+    597
+   ]
+  },
+  {
+   "id": "c01",
+   "law": "commercial-code",
+   "q": "باش ناخو قهوة بالكراء مع الاسم والحرفاء متاعها (gérance libre)، شنوة لازم نعمل بعد ما نصححو العقد؟",
+   "right": [
+    746
+   ],
+   "also": [
+    570,
+    747,
+    745
+   ]
+  },
+  {
+   "id": "c02",
+   "law": "commercial-code",
+   "q": "كاري أصل تجاري ونخدم فيه، يكفي اللي مولاه مسجل في السجل وإلا لازم نتسجل أنا زادة؟",
+   "right": [
+    746
+   ],
+   "also": [
+    555,
+    570,
+    565
+   ]
+  },
+  {
+   "id": "c03",
+   "law": "commercial-code",
+   "q": "لقيت في الدرج شيك من عند حريف عندو ثلاثة شهور، مازال البنك يخلصهولي؟",
+   "right": [
+    876,
+    874
+   ],
+   "also": [
+    900
+   ]
+  },
+  {
+   "id": "c04",
+   "law": "commercial-code",
+   "q": "J'ai fait un chèque de 9 000 dinars à mon fournisseur et je n'ai pas la provision, j'ai combien de jours pour régulariser et qu'est-ce que je risque ?",
+   "right": [
+    914,
+    922
+   ],
+   "also": [
+    920,
+    915,
+    918
+   ]
+  },
+  {
+   "id": "c05",
+   "law": "commercial-code",
+   "q": "جبت سمسار باش نبيع المحل وما اتفقناش على فلوسو، شكون يخلصو، أنا وإلا الشاري؟",
+   "right": [
+    1139
+   ],
+   "also": [
+    1140,
+    1136
+   ]
+  },
+  {
+   "id": "c06",
+   "law": "commercial-code",
+   "q": "Ma banque refuse de me donner un chéquier pour mon commerce, elle a le droit ?",
+   "right": [
+    911
+   ],
+   "also": [
+    912
+   ]
+  },
+  {
+   "id": "c07",
+   "law": "commercial-code",
+   "q": "شريت قهوة بأصلها التجاري وطلعت المداخيل اللي قاللي عليها البايع غالطة، عندي حق وفي قداش من وقت نشكي؟",
+   "right": [
+    731,
+    732
+   ],
+   "also": [
+    733
+   ]
+  },
+  {
+   "id": "c08",
+   "law": "commercial-code",
+   "q": "الحريف يقول عمل فيرمان والفلوس ما وصلتش لحسابي، نعتبرو خلصني؟",
+   "right": [
+    1205
+   ],
+   "also": [
+    1200,
+    1204
+   ]
+  },
+  {
+   "id": "c09",
+   "law": "commercial-code",
+   "q": "الحريف ما خلصش الكمبيالة نهار أجلها، شنوة نعمل باش ناخو فلوسي؟",
+   "right": [
+    822,
+    821
+   ],
+   "also": [
+    825,
+    823,
+    832,
+    850,
+    833
+   ]
+  },
+  {
+   "id": "c10",
+   "law": "commercial-code",
+   "q": "بعثت سلعة لحريف مع ترانسبورتور، شكون يخلص النقل، أنا وإلا هو؟",
+   "right": [
+    1151
+   ],
+   "also": [
+    1149
+   ]
+  },
+  {
+   "id": "c11",
+   "law": "commercial-code",
+   "q": "عندي حانوت صغير، لازمني نمسك محاسبة كيما الشركات الكبار؟",
+   "right": [
+    695
+   ],
+   "also": [
+    696
+   ]
+  },
+  {
+   "id": "c12",
+   "law": "commercial-code",
+   "q": "حريف شرا من عندي مريول وبعد نهارين حب يرجعو، لازم نرجعلو فلوسو؟",
+   "right": [],
+   "also": []
+  },
+  {
+   "id": "l01",
+   "law": "licences",
+   "q": "عندي كميونة ونحب نهز بيها العملة متاع الفلاحة، شنوة يطلبو مني باش ناخو الرخصة؟",
+   "right": [
+    1281
+   ],
+   "also": []
+  },
+  {
+   "id": "l02",
+   "law": "licences",
+   "q": "Je veux ouvrir une boutique sous franchise d'une marque tunisienne, il me faut une autorisation et quels documents ?",
+   "right": [
+    1325
+   ],
+   "also": []
+  },
+  {
+   "id": "l03",
+   "law": "licences",
+   "q": "نحب نحل مدرسة خاصة صغيرة، شنوة الشروط اللي لازم تكون في البناية؟",
+   "right": [
+    1318
+   ],
+   "also": []
+  },
+  {
+   "id": "l04",
+   "law": "licences",
+   "q": "نحب نبيع الفريب بالجملة، شنوة الشروط اللي يطلبوها؟",
+   "right": [
+    1330
+   ],
+   "also": []
+  },
+  {
+   "id": "l05",
+   "law": "licences",
+   "q": "Je veux ouvrir un magasin de vente d'alcool à emporter, quelles conditions et quels documents ?",
+   "right": [
+    1326
+   ],
+   "also": []
+  },
+  {
+   "id": "l06",
+   "law": "licences",
+   "q": "عندي أرض ونحب نبني فيها حانوت، شنوة الأوراق متاع رخصة البناء؟",
+   "right": [
+    1359
+   ],
+   "also": []
+  },
+  {
+   "id": "l07",
+   "law": "licences",
+   "q": "حطيت ملف رخصة وناقصتني ورقة، يرفضوني طول وإلا يعلموني باش نكملها؟",
+   "right": [
+    634
+   ],
+   "also": [
+    632,
+    635
+   ]
+  },
+  {
+   "id": "s01",
+   "law": "self-employed",
+   "q": "كان عندي باتيندة ونخدم بيها، نجم نبدل لنظام المبادر الذاتي؟",
+   "right": [
+    614
+   ],
+   "also": [
+    625
+   ]
+  },
+  {
+   "id": "s02",
+   "law": "self-employed",
+   "q": "قداش تقعد صالحة بطاقة المبادر الذاتي وتنجم تتجدد؟",
+   "right": [
+    617,
+    614
+   ],
+   "also": []
+  },
+  {
+   "id": "s03",
+   "law": "self-employed",
+   "q": "مبادر ذاتي وما دخلت حتى مليم هالثلاثة شهور، لازم نصرح وإلا لا؟",
+   "right": [
+    620,
+    622
+   ],
+   "also": [
+    618
+   ]
+  }
+ ]
+}

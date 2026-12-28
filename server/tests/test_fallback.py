@@ -11,8 +11,8 @@ from app.config import Config
 from app.data import load_articles
 from app.embedder import EmbedError, HashEmbedder, RemoteEmbedder
 from app.llm import RESET, WAITING, ChainSettings, LlmChain, LlmError, OpenAICompatClient
-from app.main import build_embedders, create_app
-from app.providers import Route, embed_order, embed_route, llm_routes, model_size_b
+from app.main import build_embedders, build_llm, create_app
+from app.providers import CATALOG, Route, embed_order, embed_route, llm_routes, model_size_b
 from app.retrieval import Retriever
 
 KEY = "sk-test-not-real-1234"
@@ -247,16 +247,17 @@ def test_routes_only_for_providers_with_keys():
     assert providers == {"openrouter", "groq"}
 
 
-def test_default_order_is_biggest_model_first_down_to_7b():
+def test_default_order_is_flash_lite_then_biggest_model_first_down_to_7b():
     env = {f"{n.upper()}_API_KEY": "k" for n in ("openrouter", "groq", "cerebras", "gemini", "mistral")}
     labels = [r.label for r in llm_routes(env)]
     assert labels == [
+        "gemini:gemini-flash-lite-latest",  # closest to the article text
+        "gemini:gemini-3.1-flash-lite",
         "openrouter:z-ai/glm-5.3:free",
         "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
         "groq:openai/gpt-oss-120b",
         "cerebras:gpt-oss-120b",
         "gemini:gemini-flash-latest",  # size not published
-        "gemini:gemini-flash-lite-latest",
         "openrouter:google/gemma-4-31b-it:free",
         "groq:qwen/qwen3.8-27b",
         "cerebras:qwen-3.8-27b",
@@ -269,6 +270,33 @@ def test_default_order_is_biggest_model_first_down_to_7b():
     assert known == sorted(known, reverse=True)
     assert min(known) >= 7
     assert "openrouter:openrouter/free" not in labels  # may pick models under 7B
+
+
+def test_without_a_gemini_key_the_biggest_model_is_first():
+    labels = [r.label for r in llm_routes({"OPENROUTER_API_KEY": "o", "GROQ_API_KEY": "g"})]
+    assert labels[:3] == [
+        "openrouter:z-ai/glm-5.3:free",
+        "openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",
+        "groq:openai/gpt-oss-120b",
+    ]
+
+
+@pytest.mark.parametrize(
+    "setting,first,gemini",
+    [
+        ({"LLM_ORDER": "size"}, "groq:openai/gpt-oss-120b", 3),
+        ({"LLM_ORDER": "providers"}, "groq:openai/gpt-oss-120b", 3),
+        ({"LLM_PROVIDERS": "gemini,groq"}, "gemini:gemini-flash-lite-latest", 3),
+        ({"LLM_PROVIDERS": "gemini,groq", "LLM_ORDER": "providers"}, "gemini:gemini-flash-latest", 3),
+        ({"GEMINI_MODELS": "gemini-flash-lite-latest"}, "gemini:gemini-flash-lite-latest", 1),
+    ],
+)
+def test_only_llm_order_replaces_flash_lite_first(setting, first, gemini):
+    env = {"GEMINI_API_KEY": "a", "GROQ_API_KEY": "b"}
+    assert llm_routes(env)[0].label == "gemini:gemini-flash-lite-latest"
+    routes = llm_routes({**env, **setting})
+    assert routes[0].label == first
+    assert sum(r.provider == "gemini" for r in routes) == gemini
 
 
 def test_minimum_size_can_be_raised():
@@ -500,6 +528,40 @@ def test_more_answers_per_model_when_allowed():
     g1, g2 = (c.stream([{"role": "user", "content": QUESTION}]) for _ in range(2))
     assert next(g1) == "A1" and next(g2) == "A2"
     assert len(b.calls) == 0
+
+
+def test_flash_lite_takes_four_questions_before_the_next_model():
+    a, b, big = (Scripted(name, *[[name, "x"]] * 9) for name in ("a", "b", "big"))
+    a.max_concurrent = b.max_concurrent = 4
+    c, _ = chain(a, b, big)
+    streams = [c.stream([{"role": "user", "content": QUESTION}]) for _ in range(12)]
+    # Then all are full: they share in proportion to their limits (4, 4 and 1).
+    assert [next(g) for g in streams] == ["a"] * 4 + ["b"] * 4 + ["big", "a", "b", "big"]
+    for g in streams:
+        list(g)
+    assert c.in_flight() == {}
+
+
+def test_only_the_flash_lite_models_take_several_questions(monkeypatch):
+    routes = llm_routes({spec.key_env: "k" for spec in CATALOG.values()})
+    clients = build_llm(Config(llm_routes=tuple(routes))).clients
+    assert {c.model: c.max_concurrent for c in clients if c.max_concurrent > 1} == {
+        "gemini-flash-lite-latest": 4, "gemini-3.1-flash-lite": 4}
+    # LLM_MAX_PER_MODEL, when set, is the number for every model.
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.delenv("FAKE_LLM", raising=False)
+    monkeypatch.delenv("LLM_MAX_PER_MODEL", raising=False)
+    assert build_llm(Config.from_env()).settings.max_concurrent_per_route is None
+    monkeypatch.setenv("LLM_MAX_PER_MODEL", "1")
+    assert build_llm(Config.from_env()).settings.max_concurrent_per_route == 1
+
+
+def test_a_set_limit_applies_to_every_model():
+    a, b = Scripted("a", ["A"]), Scripted("b", ["B"])
+    a.max_concurrent = 4
+    c, _ = chain(a, b, max_concurrent_per_route=1)
+    g1, g2 = (c.stream([{"role": "user", "content": QUESTION}]) for _ in range(2))
+    assert [next(g1), next(g2)] == ["A", "B"]
 
 
 def test_busy_model_failing_still_falls_back_to_a_free_one():
