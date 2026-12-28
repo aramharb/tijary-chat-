@@ -254,6 +254,16 @@ cheque rules to an overdrawn account. Gemma 4 26B, with the final prompt, gave 1
 13, without an invented detail; the 13th cited the article on current accounts instead of the one
 on deposits, with the same time limit. There was no comparison with the former prompt.
 
+On 28 December the answering prompt was changed again: verb, scope and starting point of a rule,
+exceptions, and a line above every shortened text. Questions 19 to 24 of `dev-answers.json` were
+added for it; `withheld` lists articles to remove from what the search sends, to see what the AI
+does with the neighbours only. With `gemini-flash-lite-latest` and the same articles, the quotes
+that were cut or over 25 words went from 11 of 18 answers to 3 of 12 with the final wording, which
+was tried on 12 of the 24 questions only. Still wrong: 21 (it applies the carrier's rule to the
+forwarding agent). 1 and 24 are refused at the first try. The matching change of the rewording
+prompt (a lease stays a lease) was not measured: the calls allowed for it
+were used up by rate limits and a script error, and no result was kept.
+
 ## Reproduction
 
 From the repository root, with the server dependencies installed, run

@@ -307,6 +307,41 @@ def test_only_a_few_calls_wait_at_once(caplog):
     assert "rewording skipped: all 8 calls are busy" in caplog.text and LOST not in caplog.text
 
 
+def refuse_threads(monkeypatch, allowed=0):
+    """Only the first `allowed` rewording threads can start."""
+    start, seen = threading.Thread.start, []
+
+    def refused(thread):
+        if thread.name == "reword":
+            seen.append(thread)
+            if len(seen) > allowed:
+                raise RuntimeError("can't start new thread")
+        start(thread)
+    monkeypatch.setattr(threading.Thread, "start", refused)
+
+
+def test_a_thread_that_cannot_start_only_skips_the_rewording(cfg, monkeypatch, caplog):
+    question = "ما هي شروط تأسيس شركة؟"
+    usual = ask(create_app(cfg, llm=CiteAll()), question)
+    ai = Fake()
+    reword = Reworder([ai, Fake(label="fake:b")])
+    app = create_app(cfg, llm=CiteAll(), reword=reword)
+    with monkeypatch.context() as m:
+        refuse_threads(m)
+        assert ask(app, question) == usual
+        for i in range(10):  # more than there are slots
+            assert reword(f"{LOST} {i}") is None
+    assert usual[1] and ai.asked == []
+    assert "no thread could start" in caplog.text and question not in caplog.text and LOST not in caplog.text
+    assert reword(LOST) is LEGAL  # every slot is free again
+
+
+def test_a_second_thread_that_cannot_start_leaves_the_first_one_answer(monkeypatch):
+    refuse_threads(monkeypatch, allowed=1)
+    second = Fake(OFF, "fake:b")
+    assert Reworder([Fake(wait=0.2), second], next_after_s=0.05)(LOST) is LEGAL and second.asked == []
+
+
 # Settings
 
 
