@@ -110,7 +110,9 @@ The launch already checks it. To do it again at any time:
     `"embedder":"sentence-transformers/paraphrase-multilingual-mpnet-base-v2"`.*
 11. **[Not tried]** In Cloud Shell: `python3 tijary-chat/tool/check_online.py https://YOUR-ADDRESS`.
     *Result: five lines that start with `OK`.* It asks one real question, which counts in the limits.
-    If the line about "changing the phone or the address" says `PROBLEM`, pause the server.
+    If the line about "changing the phone or the address" says `PROBLEM`, pause the server. `LATER` is not a
+    fault: the check could not be made now, often because a limit was already reached. Run it again in two
+    minutes or the next day.
 12. **[Not tried]** Later, with the test app: ask a question on Wi-Fi with one phone and on mobile data with
     another. *Result: both get an answer.*
 
