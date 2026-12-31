@@ -4,4 +4,5 @@ flask>=3.0,<4
 flask-cors>=5.0,<7
 numpy>=1.26,<3
 requests>=2.31,<3
+waitress>=3.0.1,<4
 sentence-transformers>=3.0,<6
