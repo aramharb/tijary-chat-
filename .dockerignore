@@ -1,0 +1,16 @@
+# Only these files can enter the server image (Dockerfile). Everything else stays out:
+# server/.env and any other key file, server/cache, the app, the tests, git.
+*
+!server/run.py
+!server/requirements-hosted.txt
+!server/app/*.py
+!data/laws.json
+!data/search-examples.json
+!tool/build_index.py
+!tool/fetch_model.py
+
+# Even if a line above is widened one day.
+**/.env*
+**/*.key
+**/__pycache__
+server/cache

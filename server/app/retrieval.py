@@ -694,10 +694,14 @@ class Retriever:
                 log.warning("examples not compared by %s (%s)", b.embedder.name, type(e).__name__)
         return None
 
+    def _examples_path(self, embedder: Embedder) -> Path | None:
+        text = json.dumps([embedder.name, self.examples.texts], ensure_ascii=False)
+        key = hashlib.sha256(text.encode()).hexdigest()[:16]
+        return self.cache_dir / f"examples-{key}.npz" if self.cache_dir else None
+
     def _example_vectors(self, embedder: Embedder) -> np.ndarray:
         texts = self.examples.texts
-        key = hashlib.sha256(json.dumps([embedder.name, texts], ensure_ascii=False).encode()).hexdigest()[:16]
-        path = self.cache_dir / f"examples-{key}.npz" if self.cache_dir else None
+        path = self._examples_path(embedder)
         try:
             if path and path.exists():
                 with np.load(path, allow_pickle=False) as z:

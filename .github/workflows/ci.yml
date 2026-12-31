@@ -65,6 +65,33 @@ jobs:
       - name: Glossary links match the article texts
         run: python ../tool/check_glossary.py
 
+  # The server image for Google Cloud Run (docs/hosting-guide.md). Built and tried here with
+  # no key, never published: the repo is public and launches are made by hand.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PLANTED: invented-key-that-must-stay-out-7f3a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, with an invented key and cache file in the folder
+        shell: bash
+        run: |
+          echo "OPENROUTER_API_KEY=$PLANTED" > server/.env
+          echo "$PLANTED" > server/cache/planted.npz
+          docker build --progress plain -t tijary-chat . 2>&1 | tee /tmp/build.log
+          ! grep -q "$PLANTED" /tmp/build.log
+      - name: No graphics card files
+        run: docker run --rm --network none tijary-chat python -c "import torch; print(torch.__version__); assert torch.version.cuda is None"
+      - name: Run it with 1 processor, 2 GiB, no network and no key
+        run: python3 tool/check_image.py tijary-chat --planted "$PLANTED"
+      - name: Same search results as before
+        run: >-
+          docker run --rm --network none
+          -v "$PWD/tool/search_reference.py:/srv/tool/search_reference.py:ro"
+          -v "$PWD/server/tests/search_reference.json:/srv/server/tests/search_reference.json:ro"
+          tijary-chat python tool/search_reference.py --check
+
   web:
     runs-on: ubuntu-latest
     defaults:
