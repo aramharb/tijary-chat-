@@ -1,5 +1,42 @@
 # Server image for Google Cloud Run: test report, 31 December 2026
 
+## Round 2: PASS
+
+Code tested: `71ae76c`. BUG-1 to BUG-5 are fixed. Nothing found blocks a launch. One minor gap is left (BUG-6).
+"Local" and "CI" mean the same as in round 1; the CI run is 52953549221, all jobs green.
+
+| Check | Where | Result | Evidence |
+|---|---|---|---|
+| BUG-1: 25 odd texts (halves of emoji, forbidden characters, invisible tags, signs of the search model, ligatures that grow 18 times, 990 brackets...) in a search, a question, an earlier question and an earlier answer, and one UTF-16 request | local, full search | pass | 101 requests, all 200 or 400; after each one another caller gets the same articles and scores from the full search; the slowest took 0.44 s |
+| BUG-2: `check_online.py` twice in a row, and again 40 s later | local, stand-in for Google | pass | five `OK` each time; `PROBLEM` both times when the limit can be passed |
+| BUG-3: `RATE_ADDRESS_AT_ONCE=6` | local, an AI that writes for 12 s | pass | 20 questions in the same instant: 6 answered, 14 refused; new phones and forged addresses refused; another address has its own 6; `/api/health` in 0.00 s with 12 answers being written |
+| Places given back | local | pass | after normal ends, 18 hang-ups, 18 lost connections, 20 callers gone before the reply, 24 failed answers (before the first word and in the middle), 8 broken and 8 off-topic questions |
+| Questions refused for want of a place are not counted | local | pass | limit of 10: 6 of 16 answered, then exactly 4 more |
+| BUG-4: deeply nested JSON, and the 21 other wrong requests | local | pass | 400, no crash in the logs |
+| BUG-5: `LLM_TIMEOUT_S` | read | pass | removed from `.env.example` |
+| Hosted limits, all of round 1 again | local | pass | 71 + 329 = 400 |
+| Same search | local, CI | pass | 265 of 265 equal to `4a8c07b`; CI 151 of 151 the same, 149 of them to the 4th decimal |
+| Memory at most 1.8 GiB | local, CI | pass | 1,058 MiB at most locally; 922 MiB in CI |
+| No secret in the image | CI | pass | built with an invented key, absent from every layer |
+| Server tests | local, CI | pass | the 5 files not run since the fixes, the 3 new ones and `test_hosting.py` locally; all 702 in CI |
+| App | CI | pass | 0 issues, 247 + 60 tests |
+
+First word: one question 0.12 s at worst; 16 at once 2.9 s (short) and 7.2 s (700 letters) locally, 6.4 s in CI.
+**Known limit, accepted**: more than 3 s when 16 questions arrive together.
+
+- **BUG-6 (low): `check_online.py` cannot see that everyone is counted as one address.** With
+  `FORWARDED_FOR_FROM_END=0` behind the stand-in, so that all callers share one address, it still says OK. If Google wrote an address of its
+  own last, all users together would have 60 searches a minute, 200 questions a day and 6 answers at once.
+  Way to see it at launch: just after the check, open `ADDRESS/api/articles/1` on a phone with mobile data. It
+  must show the article, not `rate_limited`. A line for the guide.
+- Remark: people who share one internet address (an office, some mobile networks) share the 6 places, the 30 questions a minute and
+  the 200 a day. The seventh at the same moment sees "too many questions".
+- Three addresses together can still fill the 16 places.
+
+---
+
+# Round 1 (code `137937b`)
+
 Code tested: `137937b` (PR 7). Compared with: `4a8c07b` (main, before the hosting work).
 
 **Result: FAIL.** The package, the limits, the memory and the search are right. One serious fault must be

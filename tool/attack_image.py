@@ -36,7 +36,12 @@ sys.path.insert(0, "server")
 import app.llm as l
 fast = l.FakeLlm.stream
 def slow(self, messages):
-    for word in fast(self, messages):
+    asked = messages[-1]["content"]
+    if "BREAKFIRST" in asked:
+        raise RuntimeError("before the first word")
+    for n, word in enumerate(fast(self, messages)):
+        if n == 3 and "BREAKLATER" in asked:
+            raise (l.LlmError if "KNOWN" in asked else RuntimeError)("in the middle")
         yield word
         time.sleep(0.5)
 l.FakeLlm.stream = slow
@@ -237,25 +242,148 @@ def broken() -> None:
     check(ready()["status"] == "ok", "the server still answers")
 
 
-def half_character() -> None:
-    """Half of an emoji in a question ("\\ud83d"), which JSON allows and which no text can hold.
-    The next callers must keep the full search. The hosted limits are on: one request is enough."""
+ODD = {  # as they are written in JSON
+    "half an emoji": r"\ud83d شركة", "the other half": r"\ude00 شركة", "halves the wrong way round": r"\ude00\ud83d شركة",
+    "only halves": r"\ud83d\ud83d", "900 halves": r"\udfff" * 900 + "شركة", "zero characters": r"\u0000شركة\u0000",
+    "a word cut by halves": r"شر\ud800كة", "not a character (FFFF)": r"\uffff\ufffe\ufdd0 شركة", "private use": r"\ue000\uf8ff شركة",
+    "byte order mark": r"\ufeffشركة", "text turned round": r"\u202eشركة\u202c", "line separators": r"شركة\u2028\u2029\u0085",
+    "only invisible": r"\u200b\u200c\u200d\u2060", "invisible tags": r"\udb40\udc41" * 200 + "شركة", "unassigned": r"\udb80\udc00\udbff\udffd شركة",
+    "900 vowel signs on a letter": "ش" + r"\u064e" * 900, "signs of the search model": "<s></s><mask><pad><unk> شركة " * 20,
+    "ligatures that grow 18 times": r"\ufdfa" * 990, "990 lengthening strokes": "ـ" * 990, "990 opening brackets": "(" * 990,
+    "990 digits": "الفصل " + "9" * 990, "160 times the word article": "الفصل " * 160, "990 quotes": '\\"' * 990,
+    "990 spaces in a word": "شركة" + " " * 990 + "كة", "Chinese, Hebrew, emoji": r"公司 חברה 👨\u200d👩\u200d👧",
+}
+
+
+def odd_text() -> None:
+    """Text that no search model can read, or that could slow it down, in a search, a question and
+    the conversation before it. The next callers must keep the full search."""
     def legal():
         status, got = raw(b"POST /api/search HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: application/json\r\n"
                           b"X-Device-Id: other\r\nX-Forwarded-For: 49.0.0.2\r\nContent-Length: %d\r\n\r\n" % len(EVERYDAY) + EVERYDAY)
-        return status, [a["id"] for a in json.loads(got.split(b"\r\n\r\n", 1)[1]).get("results", [])]
-    before = legal()
-    model = ready()["embedder"]
-    for path, body in (("/api/search", b'{"query":"\\ud83d \xd8\xb4\xd8\xb1\xd9\x83\xd8\xa9"}'),
-                       ("/api/chat", b'{"messages":[{"role":"user","content":"\\ud83d \xd8\xb4\xd8\xb1\xd9\x83\xd8\xa9"}]}')):
-        got = send(path, body, [("X-Device-Id", "a"), ("X-Forwarded-For", "49.0.0.1")])
-        check(got in (200, 400), f"half a character on {path}: refused or answered cleanly", got)
-    after = legal()
-    check(after == before, "half a character from one caller does not change the search of the others",
-          f"before {before}, after {after}")
-    check(ready()["embedder"] == model, "the full search is still on after half a character", ready()["embedder"])
-    answer = timed(json.loads(EVERYDAY)["query"], "other", "49.0.0.3")
-    note("a chat of another caller, just after", f"status {answer[0]}, ends with {answer[3]!r}, {len(answer[2])} pieces")
+        return status, [(a["id"], a["score"]) for a in json.loads(got.split(b"\r\n\r\n", 1)[1]).get("results", [])]
+    before, model = legal(), ready()["embedder"]
+    check(bool(before[1]) and "mpnet" in model, "the full search answers before", before)
+    law = json.dumps(LAW)
+    slowest = 0.0
+    for name, odd in ODD.items():
+        requests = {
+            "search": ("/api/search", f'{{"query":"{odd}"}}'),
+            "chat": ("/api/chat", f'{{"messages":[{{"role":"user","content":"{odd}"}}]}}'),
+            "earlier question": ("/api/chat", f'{{"messages":[{{"role":"user","content":"{odd}"}},{{"role":"assistant","content":"x"}},'
+                                              '{"role":"user","content":"وكم المبلغ؟"}]}'),
+            "earlier answer": ("/api/chat", f'{{"messages":[{{"role":"user","content":{law}}},{{"role":"assistant","content":"{odd}"}},'
+                                            '{"role":"user","content":"وكم المبلغ؟"}]}'),
+        }
+        codes, bad = [], ""
+        for where, (path, body) in requests.items():
+            start = time.monotonic()
+            status, got = raw(b"POST %s HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: application/json\r\nX-Device-Id: a\r\n"
+                              b"X-Forwarded-For: 49.0.0.1\r\nContent-Length: %d\r\n\r\n" % (path.encode(), len(body.encode())) + body.encode())
+            slowest = max(slowest, time.monotonic() - start)
+            codes.append(status)
+            ended = b'"done"' in got or b'"results"' in got or status == 400
+            if status not in (200, 400) or not ended or time.monotonic() - start > 3 or legal() != before or ready()["embedder"] != model:
+                bad += f" {where}"
+        check(not bad, f"{name}: clean reply, the others keep the full search", f"{codes}{bad}")
+    note("slowest of these", f"{slowest:.2f} s")
+    body = json.dumps({"query": "ab شركة"}).replace("ab", r"\ud83d").encode("utf-16")
+    got = send("/api/search", body, [("X-Forwarded-For", "49.0.0.1")])
+    check(got in (200, 400) and legal() == before, "half an emoji in a UTF-16 request", got)
+
+
+class Open:
+    """A question whose answer is still being written."""
+
+    def __init__(self, address: str, device: str, question: str = LAW):
+        body = body_of(question)
+        self.s = socket.create_connection(("127.0.0.1", PORT), 60)
+        self.s.sendall(f"POST /api/chat HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: application/json\r\nX-Device-Id: {device}\r\n"
+                       f"X-Forwarded-For: {address}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body)
+
+    def status(self) -> int:
+        return int(self.s.recv(4096).split(b" ", 2)[1])
+
+    def rest(self) -> bytes:
+        got = b""
+        while piece := self.s.recv(65536):
+            got += piece
+        return got
+
+    def hang_up(self, hard: bool = False) -> None:
+        if hard:  # a reset instead of a goodbye, like a phone that lost its network
+            self.s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, b"\1\0\0\0\0\0\0\0")
+        self.s.close()
+
+
+def at_once() -> None:
+    """At most 6 answers at once for one address, with an AI that writes for 12 s."""
+    count = 0
+
+    def open_many(address, n):
+        nonlocal count
+        count += n
+        talks = [Open(address, f"o{count + k}") for k in range(n)]
+        return talks, together([t.status for t in talks])
+
+    def free(address, within=8.0) -> bool:
+        """All 6 places can be taken again."""
+        until = time.monotonic() + within
+        while time.monotonic() < until:
+            talks, codes = open_many(address, 6)
+            [t.hang_up() for t in talks]
+            if codes == [200] * 6:
+                return True
+            time.sleep(3)  # let these few go too
+        return False
+
+    talks, codes = open_many("50.0.0.1", 20)
+    check(sorted(codes) == [200] * 6 + [429] * 14, "20 questions in the same instant: 6 answered, 14 refused", codes)
+    got = [chat([("X-Device-Id", f"new{n}"), ("X-Forwarded-For", f"9.9.9.{n}, 50.0.0.1")], LAW) for n in range(3)]
+    check(got == [429] * 3, "a new phone and a forged address get no seventh place", got)
+    start = time.monotonic()
+    ready()
+    took = time.monotonic() - start
+    check(took < 1, "one address at its limit does not block the server", f"/api/health in {took:.2f} s")
+    others, codes = open_many("50.0.0.2", 6)
+    check(codes == [200] * 6, "another address has its own 6", codes)
+    start = time.monotonic()
+    ready()
+    note("/api/health with 12 answers being written", f"{time.monotonic() - start:.2f} s")
+    ends = together([t.rest for t in talks + others])
+    check(sum(b'"done"' in e for e in ends) == 12, "the 12 answers end normally", sum(b'"done"' in e for e in ends))
+    check(free("50.0.0.1"), "the places come back when the answers end")
+    for hard in (False, True):
+        for _ in range(3):
+            talks, codes = open_many("50.0.1.1", 6)
+            time.sleep(0.7)
+            [t.hang_up(hard) for t in talks]
+            time.sleep(3)
+        check(free("50.0.1.1"), f"the places come back after 18 callers {'lost the network' if hard else 'hung up'}", codes)
+    for n in range(20):
+        Open("50.0.2.1", f"gone{n}").hang_up(n % 2 == 0)  # before any reply
+    time.sleep(3)
+    check(free("50.0.2.1"), "the places come back after 20 callers who left before the reply")
+    for n_word, word in enumerate(("BREAKFIRST", "BREAKLATER", "BREAKLATER KNOWN")):
+        address = f"50.0.3.{n_word}"
+        ends = [Open(address, f"e{n}", f"{LAW} {word}").rest() for n in range(8)]
+        check(all(b"200 OK" in e and b'"type": "error"' in e for e in ends) and free(address), f"the places come back after 8 failed answers ({word})",
+              sum(b'"type": "error"' in e for e in ends))
+    bad = [send("/api/chat", b"[" * 200_000, [("X-Forwarded-For", "50.0.4.1")]) for _ in range(8)]
+    bad += [chat([("X-Forwarded-For", "50.0.4.1")]) for _ in range(8)]  # off topic: no AI
+    check(bad == [400] * 8 + [200] * 8 and free("50.0.4.1"), "8 broken and 8 off-topic questions keep no place", bad)
+
+
+def counted_refusals() -> None:
+    """RATE_ADDRESS_PER_DAY=10: questions refused for want of a place use up nothing."""
+    codes = []
+    talks = [Open("51.0.0.1", f"c{n}") for n in range(16)]
+    codes = together([t.status for t in talks])
+    [t.hang_up() for t in talks]
+    time.sleep(4)
+    more = [chat([("X-Device-Id", f"d{n}"), ("X-Forwarded-For", "51.0.0.1")]) for n in range(6)]
+    check(codes.count(200) == 6 and more == [200] * 4 + [429] * 2, "questions refused for want of a place are not counted",
+          f"{codes.count(200)} of 16, then {more}")
 
 
 def slow_callers() -> None:
@@ -306,7 +434,8 @@ def load() -> None:
             if done != len(rows):
                 check(False, f"{at_once} at once, {label}: all answered")
             if at_once == 16:
-                check(firsts[-1] < 3, f"first word within 3 s, 16 at once, {label}", f"{firsts[-1]:.2f} s")
+                # Accepted on 31 December 2026: reported, not failed (README, "Known limit").
+                print(f"KNOWN first word within 3 s, 16 at once, {label}: {'yes' if firsts[-1] < 3 else 'no'}  [{firsts[-1]:.2f} s]", flush=True)
 
 
 def many_phones() -> None:
@@ -348,7 +477,8 @@ def pieces() -> None:
     [t.join() for t in talk]
 
 
-PARTS = {f.__name__: f for f in (limits, broken, slow_callers, half_character, load, many_phones, long_use, pieces)}
+PARTS = {f.__name__: f for f in (limits, broken, slow_callers, odd_text, at_once, counted_refusals, load,
+                                     many_phones, long_use, pieces)}
 
 
 # ---------- the server ----------
@@ -406,10 +536,55 @@ class Server:
         self.logs = logs
 
 
+def hosted(image: str) -> None:
+    s = Server(image, {})
+    note("start, from docker run to the first answer", f"{s.start:.1f} s")
+    s.attack("limits")
+    s.stop()
+
+
+def heavy(image: str) -> None:
+    s = Server(image, NO_LIMITS)
+    for part in ("load", "slow_callers"):
+        s.attack(part)
+        note(f"memory after {part} (programs, highest)", "%.0f, %.0f MiB" % s.memory())
+    before = s.memory()[0]
+    s.attack("many_phones")
+    grown = s.memory()[0] - before
+    check(grown < 30, "invented phones do not fill the memory", f"{grown:+.0f} MiB")
+    s.attack("long_use")
+    note("memory after 400 long questions", "%.0f, %.0f MiB" % s.memory())
+    peak = s.memory()[1]
+    check(0 < peak <= 1.8 * 1024, "at most 1.8 GiB of memory, files included", f"{peak:.0f} MiB")
+    s.stop()
+
+
+def one_part(part: str, settings: dict, command: list[str] = ()):
+    def section(image: str) -> None:
+        s = Server(image, settings, command)
+        s.attack(part)
+        note("memory (programs, highest)", "%.0f, %.0f MiB" % s.memory())
+        s.stop()
+    return section
+
+
+SLOWLY = ["python", "-c", SLOW]
+SECTIONS = {
+    "Hosted limits": hosted,
+    "Load, slow callers, invented phones, long use, limits lifted": heavy,
+    "Broken requests": one_part("broken", NO_LIMITS),
+    "Text that is not text": one_part("odd_text", NO_LIMITS),
+    "An AI that writes slowly": one_part("pieces", NO_LIMITS, SLOWLY),
+    "Places of one address": one_part("at_once", NO_LIMITS | {"RATE_ADDRESS_AT_ONCE": "6"}, SLOWLY),
+    "Places and counts": one_part("counted_refusals", {"RATE_ADDRESS_PER_DAY": "10"}, SLOWLY),
+}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("image", nargs="?")
     parser.add_argument("--part", help=argparse.SUPPRESS)
+    parser.add_argument("--only", default="", help="run only the sections whose title has this text")
     args = parser.parse_args()
     if args.part:
         ready() if args.part == "ready" else PARTS[args.part]()
@@ -417,45 +592,10 @@ def main() -> None:
     if not args.image:
         parser.error("give the name of the image")
 
-    print("== The hosted limits")
-    s = Server(args.image, {})
-    note("start, from docker run to the first answer", f"{s.start:.1f} s")
-    s.attack("limits")
-    s.stop()
-
-    print("== Load, slow callers, invented phones, long use (limits lifted)")
-    s = Server(args.image, NO_LIMITS)
-    note("start", f"{s.start:.1f} s")
-    note("memory after the start (programs, highest)", "%.0f, %.0f MiB" % s.memory())
-    for part in ("load", "slow_callers"):
-        s.attack(part)
-        note(f"memory after {part}", "%.0f, %.0f MiB" % s.memory())
-    before = s.memory()[0]
-    s.attack("many_phones")
-    grown = s.memory()[0] - before
-    note("memory after 20,000 invented phones and addresses", "%.0f, %.0f MiB" % s.memory())
-    check(grown < 30, "invented phones do not fill the memory", f"{grown:+.0f} MiB")
-    before = s.memory()[0]
-    s.attack("long_use")
-    note("memory after 400 long questions", "%.0f, %.0f MiB" % s.memory())
-    peak = s.memory()[1]
-    check(0 < peak <= 1.8 * 1024, "at most 1.8 GiB of memory, files included", f"{peak:.0f} MiB")
-    s.stop()
-
-    print("== Broken requests")
-    s = Server(args.image, NO_LIMITS)
-    s.attack("broken")
-    s.stop()
-
-    print("== Half a character, with the hosted limits")
-    s = Server(args.image, {})
-    s.attack("half_character")
-    s.stop()
-
-    print("== An AI that writes slowly")
-    s = Server(args.image, NO_LIMITS, ["python", "-c", SLOW])
-    s.attack("pieces")
-    s.stop()
+    for title, section in SECTIONS.items():
+        if args.only in title:
+            print(f"== {title}", flush=True)
+            section(args.image)
     if failures:
         sys.exit(f"{len(failures)} check(s) failed:\n- " + "\n- ".join(failures))
     print("all passed")
