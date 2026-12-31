@@ -115,6 +115,9 @@ The launch already checks it. To do it again at any time:
     minutes or the next day.
 12. **[Not tried]** Later, with the test app: ask a question on Wi-Fi with one phone and on mobile data with
     another. *Result: both get an answer.*
+    Then run step 11 again and, within the same minute, open the address with `/api/articles/1` at the end on
+    a phone that uses mobile data, not your Wi-Fi. *Result: the text of an article.* If it shows
+    `rate_limited`, Google counts all users as one: pause the server (see "Pause") and tell Claude.
 
 ## Update it
 
