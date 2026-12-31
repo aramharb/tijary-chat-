@@ -25,7 +25,8 @@ OFF = "كيف أطبخ الكسكسي؟"  # refused without AI and without a sea
 PORT = 8080
 EVERYDAY = json.dumps({"query": "نحب نحل حانوت"}).encode()  # only the full search understands it
 SIZE = ["--network", "none", "--read-only", "--tmpfs", "/tmp", "--memory", "2g", "--memory-swap", "2g", "--cpus", "1"]
-NO_LIMITS = dict.fromkeys(("RATE_PER_MINUTE", "RATE_PER_DAY", "RATE_ADDRESS_PER_MINUTE", "RATE_ADDRESS_PER_DAY",
+NO_LIMITS = dict.fromkeys(("RATE_ADDRESS_AT_ONCE", "RATE_PER_MINUTE", "RATE_PER_DAY",
+                           "RATE_ADDRESS_PER_MINUTE", "RATE_ADDRESS_PER_DAY",
                            "RATE_ALL_PER_DAY", "SEARCH_RATE_PER_MINUTE", "SEARCH_RATE_PER_DAY",
                            "SEARCH_RATE_ADDRESS_PER_MINUTE", "SEARCH_RATE_ADDRESS_PER_DAY"), "1000000")
 # The fake AI, but a word every 0.5 s like a real one.

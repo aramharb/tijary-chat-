@@ -98,6 +98,7 @@ class Config:
     rate_address_per_minute: int | None = None
     rate_address_per_day: int | None = None
     rate_all_per_day: int | None = None
+    rate_address_at_once: int | None = None  # answers being written for one address
     # /api/search and /api/articles use no AI: they share counts of their own, none for everyone.
     search_rate_per_minute: int | None = None
     search_rate_per_day: int | None = None
@@ -134,6 +135,7 @@ class Config:
             rate_address_per_minute=_limit("RATE_ADDRESS_PER_MINUTE", None),
             rate_address_per_day=_limit("RATE_ADDRESS_PER_DAY", None),
             rate_all_per_day=_limit("RATE_ALL_PER_DAY", None),
+            rate_address_at_once=_limit("RATE_ADDRESS_AT_ONCE", None),
             search_rate_per_minute=_limit("SEARCH_RATE_PER_MINUTE", None),
             search_rate_per_day=_limit("SEARCH_RATE_PER_DAY", None),
             search_rate_address_per_minute=_limit("SEARCH_RATE_ADDRESS_PER_MINUTE", None),

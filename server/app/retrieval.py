@@ -244,6 +244,10 @@ def _spawn_thread(job: Callable[[], None]) -> None:
     threading.Thread(target=job, name="build-index", daemon=True).start()
 
 
+# Encoded after a failure, to tell a broken model from a question it cannot read.
+PLAIN_TEXT = "شركة"
+
+
 class _Backend:
     def __init__(self, embedder: Embedder, budget: TextBudget, articles: list[dict], split: bool | None):
         self.embedder = embedder
@@ -411,6 +415,18 @@ class Retriever:
             if self._ensure(b, may_start=not building):
                 yield b
             building = building or b.building
+
+    def _rest_if_broken(self, b: _Backend) -> None:
+        """After a failed question. A local model rests only if it cannot encode a plain word
+        either: otherwise one odd question would take the search away from everyone."""
+        if not b.remote and b.matrices is not None:
+            try:
+                q = np.asarray(b.embedder.encode([PLAIN_TEXT]))
+                if q.shape == (1, b.matrices["text"].shape[1]) and np.isfinite(q).all():
+                    return
+            except Exception:  # noqa: BLE001
+                pass
+        b.resting_until = self._clock() + FAILED_BACKEND_REST_S
 
     def _ensure(self, b: _Backend, may_start: bool = True) -> bool:
         """Loads or builds the backend's article vectors. False if it can't
@@ -628,7 +644,7 @@ class Retriever:
                 continue
             except Exception as e:  # noqa: BLE001
                 last_error = e
-                b.resting_until = self._clock() + FAILED_BACKEND_REST_S
+                self._rest_if_broken(b)
                 log.warning("search fell back from %s (%s)", b.embedder.name, type(e).__name__)
                 continue
             scores = np.zeros((len(queries), len(self.articles)), dtype=np.float32)
@@ -690,7 +706,7 @@ class Retriever:
                 closest = text_score(q @ b.matrices["text"].T, b.starts["text"]).max(axis=1)
                 return self.examples.judge(q, b.examples, closest, limits)
             except Exception as e:  # noqa: BLE001
-                b.resting_until = self._clock() + FAILED_BACKEND_REST_S
+                self._rest_if_broken(b)
                 log.warning("examples not compared by %s (%s)", b.embedder.name, type(e).__name__)
         return None
 

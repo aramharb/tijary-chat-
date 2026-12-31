@@ -6,6 +6,7 @@ import time
 from array import array
 from bisect import bisect_left
 from collections import OrderedDict
+from collections.abc import Callable, Iterator
 
 MINUTE = 60
 DAY = 86400
@@ -84,6 +85,65 @@ class UsageLimits:
             for limiter, key in pairs:
                 limiter.count(key, now)
             return True
+
+
+class AtOnce:
+    """At most `limit` requests of one key at the same time. None: no such limit."""
+
+    def __init__(self, limit: int | None):
+        self.limit = limit
+        self._busy: dict[str, int] = {}
+        self._lock = threading.Lock()
+
+    def __len__(self) -> int:
+        """Places taken now, all keys together."""
+        return sum(self._busy.values())
+
+    def take(self, key: str) -> Callable[[], None] | None:
+        """None if every place is taken, else what gives the place back. Calling it twice
+        gives back one place only."""
+        with self._lock:
+            if self.limit is not None and self._busy.get(key, 0) >= self.limit:
+                return None
+            self._busy[key] = self._busy.get(key, 0) + 1
+        taken = [key]
+
+        def give_back() -> None:
+            with self._lock:
+                if taken:
+                    taken.clear()
+                    self._busy[key] -= 1
+                    if not self._busy[key]:
+                        del self._busy[key]
+
+        return give_back
+
+
+class Held:
+    """A streamed answer that keeps its place until it ends, fails or is closed, even before
+    its first piece."""
+
+    def __init__(self, pieces: Iterator, give_back: Callable[[], None]):
+        self._pieces = pieces
+        self._give_back = give_back
+
+    def __iter__(self) -> "Held":
+        return self
+
+    def __next__(self):
+        try:
+            return next(self._pieces)
+        except BaseException:  # the end too
+            self._give_back()
+            raise
+
+    def close(self) -> None:
+        """Called by the web server in every case, also when the caller has left."""
+        try:
+            if close := getattr(self._pieces, "close", None):
+                close()
+        finally:
+            self._give_back()
 
 
 def caller_address(remote_addr: str | None, forwarded_for: str | None, from_end: int = 0) -> str:

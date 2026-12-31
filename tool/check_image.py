@@ -24,7 +24,7 @@ AT_ONCE = 16  # THREADS in server/run.py
 ALL_PER_DAY = 110  # instead of 400, to reach it quickly
 HOSTED = {
     "EMBED_PROVIDERS": "local,hash", "PRELOAD_LOCAL": "1", "RATE_PER_MINUTE": "10", "RATE_PER_DAY": "50",
-    "RATE_ADDRESS_PER_MINUTE": "30", "RATE_ADDRESS_PER_DAY": "200", "RATE_ALL_PER_DAY": "400",
+    "RATE_ADDRESS_PER_MINUTE": "30", "RATE_ADDRESS_PER_DAY": "200", "RATE_ALL_PER_DAY": "400", "RATE_ADDRESS_AT_ONCE": "6",
     "LLM_PROVIDERS": "openrouter,groq,cerebras,gemini,mistral", "FORWARDED_FOR_FROM_END": "1",
 }
 

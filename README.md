@@ -136,8 +136,12 @@ and a typing mistake stops the server at the start.
 | `RATE_PER_MINUTE`, `RATE_PER_DAY` | 10, 200 | 10, 50 | questions of one device (`X-Device-Id`) |
 | `RATE_ADDRESS_PER_MINUTE`, `RATE_ADDRESS_PER_DAY` | none | 30, 200 | questions of one internet address |
 | `RATE_ALL_PER_DAY` | none | 400 | questions of everyone together |
+| `RATE_ADDRESS_AT_ONCE` | none | 6 | answers being written at the same time for one address |
 | `SEARCH_RATE_PER_MINUTE`, `SEARCH_RATE_PER_DAY` | none | 20, 200 | `/api/search` and `/api/articles` together, one device |
 | `SEARCH_RATE_ADDRESS_PER_MINUTE`, `SEARCH_RATE_ADDRESS_PER_DAY` | none | 60, 600 | `/api/search` and `/api/articles` together, one address |
+
+Known limit: two internet addresses that ask 200 questions each use up the 400 of the day for
+everyone. Off-topic questions count too.
 
 `FORWARDED_FOR_FROM_END` says which entry of `X-Forwarded-For` the host writes, counted from the
 end: 1 on a direct Cloud Run address, 0 (the default) to ignore the header. What a caller puts in

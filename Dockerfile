@@ -50,6 +50,8 @@ ENV EMBED_PROVIDERS=local,hash PRELOAD_LOCAL=1 \
 ENV RATE_PER_MINUTE=10 RATE_PER_DAY=50 \
     RATE_ADDRESS_PER_MINUTE=30 RATE_ADDRESS_PER_DAY=200 \
     RATE_ALL_PER_DAY=400
+# Answers being written at the same time for one address, out of the 16 (THREADS in server/run.py).
+ENV RATE_ADDRESS_AT_ONCE=6
 # Requests without AI (/api/search and /api/articles together), counted apart from questions.
 ENV SEARCH_RATE_PER_MINUTE=20 SEARCH_RATE_PER_DAY=200 \
     SEARCH_RATE_ADDRESS_PER_MINUTE=60 SEARCH_RATE_ADDRESS_PER_DAY=600
