@@ -136,12 +136,14 @@ and a typing mistake stops the server at the start.
 | `RATE_PER_MINUTE`, `RATE_PER_DAY` | 10, 200 | 10, 50 | questions of one device (`X-Device-Id`) |
 | `RATE_ADDRESS_PER_MINUTE`, `RATE_ADDRESS_PER_DAY` | none | 30, 200 | questions of one internet address |
 | `RATE_ALL_PER_DAY` | none | 400 | questions of everyone together |
-| `SEARCH_RATE_PER_MINUTE`, `SEARCH_RATE_PER_DAY` | none | 20, 200 | `/api/search`, one device |
-| `SEARCH_RATE_ADDRESS_PER_MINUTE`, `SEARCH_RATE_ADDRESS_PER_DAY` | none | 60, 600 | `/api/search`, one address |
+| `SEARCH_RATE_PER_MINUTE`, `SEARCH_RATE_PER_DAY` | none | 20, 200 | `/api/search` and `/api/articles` together, one device |
+| `SEARCH_RATE_ADDRESS_PER_MINUTE`, `SEARCH_RATE_ADDRESS_PER_DAY` | none | 60, 600 | `/api/search` and `/api/articles` together, one address |
 
 `FORWARDED_FOR_FROM_END` says which entry of `X-Forwarded-For` the host writes, counted from the
 end: 1 on a direct Cloud Run address, 0 (the default) to ignore the header. What a caller puts in
-the header stays before that entry, so it changes nothing. IPv6 addresses count by /64. Addresses
+the header stays before that entry, so it changes nothing. That Cloud Run adds the last entry was
+[seen in tests](https://discuss.google.dev/t/cloud-run-which-client-ip-can-i-safely-use-for-rate-limiting/409611)
+but is not documented by Google, so `tool/check_online.py` checks it at each launch. IPv6 addresses count by /64. Addresses
 are never logged by the server.
 
 ### Hosted server (Google Cloud Run)
@@ -152,6 +154,9 @@ are never logged by the server.
   is downloaded or built when it starts. Only the files listed in `.dockerignore` can enter it, so
   no `.env` file and not your `server/cache/`. It searches with the local model only
   (`EMBED_PROVIDERS=local,hash`) and never uses the paid AI providers (`LLM_PROVIDERS`).
+- Known limit: it answers 16 requests at once, on one processor. When 16 questions arrive in the
+  same second, the last first word came after 6.7 s, against 0.2 s for one question alone and 0.6 s
+  for 4 (measured with a fake AI in a container with 1 processor and 2 GiB, December 2026).
 - `server/requirements-hosted.txt`: its exact package versions.
 - `tool/launch_cloud_run.sh`: puts it online with 1 processor, 2 GiB and one copy at most.
 - `tool/check_image.py`: runs the image like Cloud Run, without a network or a key, checks it and

@@ -51,7 +51,7 @@ for key in "${found[@]}"; do
   gcloud secrets add-iam-policy-binding "$key" --member="serviceAccount:$runner" \
     --role=roles/secretmanager.secretAccessor --condition=None >/dev/null
 done
-# Google's builder makes the image from this folder.
+# Google's builder makes the image from this folder. This right can take a few minutes to work.
 number=$(gcloud projects describe "$project" --format='value(projectNumber)')
 gcloud projects add-iam-policy-binding "$project" --condition=None --role=roles/run.builder \
   --member="serviceAccount:$number-compute@developer.gserviceaccount.com" >/dev/null
@@ -69,7 +69,7 @@ policy=$(mktemp)
 cat >"$policy" <<'JSON'
 [
   {"name": "keep-2-latest", "action": {"type": "Keep"}, "mostRecentVersions": {"keepCount": 2}},
-  {"name": "delete-older", "action": {"type": "Delete"}, "condition": {"olderThan": "1d"}}
+  {"name": "delete-older", "action": {"type": "Delete"}, "condition": {"tagState": "any", "olderThan": "1d"}}
 ]
 JSON
 gcloud artifacts repositories set-cleanup-policies cloud-run-source-deploy \

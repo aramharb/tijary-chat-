@@ -20,15 +20,17 @@ Two rules:
 | Nobody uses it | The server sleeps: $0 for the server. Storing it costs up to about $0.35 a month (see "Old images"). |
 | Normal use, up to the limit of 400 questions a day | Estimated at $0 to $3 a month. |
 | Someone keeps it busy day and night for 30 days | **About $75** for the processor and the memory ($70 with Google's free allowance). |
-| Someone attacks it with a flood of requests | **More than that.** Google also charges $0.40 for each million requests and about $0.12 for each GiB sent. 100 requests a second for a whole month would add about $100, and downloading long law texts without a pause could add much more. |
+| Someone attacks it with a flood of requests | **More than that.** Google also charges $0.40 for each million requests and about $0.12 for each GiB sent. 100 requests a second for a whole month would add about $100, and a stronger flood several times that. The server's limits do not prevent this: a refused request is counted by Google too. |
 
 - **The $5 alert only sends an email. It does not stop the spending.** Only you can stop it: see
   "Pause" and "Turn it off". Pause the server the day you get an alert you cannot explain.
-- The server runs as one copy at most, which limits the first $75. Google may run a second copy for
-  a few minutes, for example during an update.
+- The server is set to one copy at most, which limits the first $75. Google says that it may go over
+  this number for a short time, when many requests arrive together. An update can do it too.
 - The question limits (50 a day per phone, 200 per internet address, 400 for everyone) are counted in
   the server's memory. **They start again from zero when the server sleeps, restarts or is updated.**
 - After a sleep, the first answer takes about half a minute more.
+- When 16 people ask in the same second, the last one waits about 7 seconds for the first word. Alone, it is
+  under a second, plus the time the AI takes.
 
 How the $75 is calculated: 30 days are 2,592,000 seconds. One processor at $0.000024 a second is
 $62.21, and 2 GiB of memory at $0.0000025 per GiB and second is $12.96. The free allowance of each
@@ -92,8 +94,12 @@ for them.
    *Result: the last lines are five times `OK`, then `The address of the server: https://...run.app`.*
    Copy this address and give it to Claude: it is not a secret, and the test app needs it.
 
-If it stops with an error about permissions the first time, wait two minutes and run the last line
-again. Running it again is always safe: it updates the same server.
+**If the line about "changing the phone or the address" says `PROBLEM`, pause the server at once (see
+"Pause") and tell Claude.** It means that someone could pass the limits. Google does not document how it
+gives the caller's address to the server; other users found it by testing, and this check proves it for yours.
+
+If it stops with an error about permissions the first time, wait five minutes and run the last line
+again: Google can take a few minutes to apply the rights. Running it again is always safe: it updates the same server.
 
 ## Part 5. Check that it works
 
@@ -104,6 +110,7 @@ The launch already checks it. To do it again at any time:
     `"embedder":"sentence-transformers/paraphrase-multilingual-mpnet-base-v2"`.*
 11. **[Not tried]** In Cloud Shell: `python3 tijary-chat/tool/check_online.py https://YOUR-ADDRESS`.
     *Result: five lines that start with `OK`.* It asks one real question, which counts in the limits.
+    If the line about "changing the phone or the address" says `PROBLEM`, pause the server.
 12. **[Not tried]** Later, with the test app: ask a question on Wi-Fi with one phone and on mobile data with
     another. *Result: both get an answer.*
 
@@ -169,6 +176,10 @@ is not enough.
 
 ## What Google and the server write down
 
-The server writes neither the questions nor the internet addresses of the callers. Google keeps its own list
-of requests for 30 days ("Logs" on the Cloud Run page), with the internet address of each caller but not the question.
-The privacy note of the app must say so before other people use it.
+The server writes neither the questions nor the internet addresses of the callers. Google makes its own list
+of requests by itself.
+
+20. **[Not tried] To check at launch:** on the Cloud Run page, click `tijary-chat`, then "Logs", and open one
+    request. Look whether it shows the internet address of the caller (`remoteIp`), and how long Google keeps
+    this list (probably 30 days). *Result: tell Claude what you see.* The privacy note of the app must say it before
+    other people use the app.
