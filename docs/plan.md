@@ -73,12 +73,15 @@ Stack as built: Riverpod 3 without codegen, hand-written immutable models,
 - **Real phone**: the owner installs the APK from CI.
 - **Real LLM**: not called in tests; one live check only when the owner asks and a new
   key is set on the server.
-- **Hosting**: the server runs locally and in CI; where it runs for real users is the
-  owner's choice later.
+- **Hosting**: the owner chose Google Cloud Run with the full search (December 2026). The image is
+  built and tried in CI without a key. The launch itself needs the owner's Google account and is
+  made by hand with `docs/hosting-guide.md`; nothing is online yet.
 
 ## 7. Open choices (default if no answer)
 
 - Repo name and private → default `legal-chatbot-mobile`, private.
 - App language → default Arabic only (French later).
 - Login → default none in v1.
-- Server hosting → default decide after v1 works locally.
+- Server hosting → decided by the owner: Google Cloud Run, full search, Belgium (europe-west1), one copy
+  at most, free AI providers only, launched by hand. Limits: 50 questions a day per phone, 200 per internet
+  address, 400 for everyone.
