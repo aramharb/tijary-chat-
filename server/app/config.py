@@ -33,6 +33,17 @@ def _positive_int(name: str, default: int) -> int:
     return value if value > 0 else default
 
 
+def _limit(name: str, default: int | None) -> int | None:
+    """A usage limit: the default if it is not set, and 0 refuses every request. A typing
+    mistake stops the server, so that it never removes a limit in silence."""
+    text = os.environ.get(name, "").strip()
+    if not text:
+        return default
+    if not text.isdecimal():
+        raise SystemExit(f"{name} must be a whole number, 0 or more.")
+    return int(text)
+
+
 def load_env_file(path: Path, env=None) -> None:
     """Adds the KEY=value lines of a .env file to the environment.
 
@@ -81,8 +92,19 @@ class Config:
     max_reworded_articles: int = 10  # sent when the question was reworded, without neighbours
     max_question_chars: int = 1000
     max_history_turns: int = 6
-    rate_per_minute: int = 10
-    rate_per_day: int = 200
+    # Limits, None = no limit. Chat, per device; then per internet address and for everyone.
+    rate_per_minute: int | None = 10
+    rate_per_day: int | None = 200
+    rate_address_per_minute: int | None = None
+    rate_address_per_day: int | None = None
+    rate_all_per_day: int | None = None
+    # /api/search uses no AI: it has its own counts and none for everyone.
+    search_rate_per_minute: int | None = None
+    search_rate_per_day: int | None = None
+    search_rate_address_per_minute: int | None = None
+    search_rate_address_per_day: int | None = None
+    # Which X-Forwarded-For entry the host writes, from the end; 0 = ignore the header.
+    forwarded_for_from_end: int = 0
     allowed_origins: tuple[str, ...] = field(default_factory=tuple)
 
     @staticmethod
@@ -107,8 +129,16 @@ class Config:
             fake_llm=_flag("FAKE_LLM"),
             fake_embed=_flag("FAKE_EMBED"),
             preload_local=_flag("PRELOAD_LOCAL"),
-            rate_per_minute=int(os.environ.get("RATE_PER_MINUTE", "10")),
-            rate_per_day=int(os.environ.get("RATE_PER_DAY", "200")),
+            rate_per_minute=_limit("RATE_PER_MINUTE", 10),
+            rate_per_day=_limit("RATE_PER_DAY", 200),
+            rate_address_per_minute=_limit("RATE_ADDRESS_PER_MINUTE", None),
+            rate_address_per_day=_limit("RATE_ADDRESS_PER_DAY", None),
+            rate_all_per_day=_limit("RATE_ALL_PER_DAY", None),
+            search_rate_per_minute=_limit("SEARCH_RATE_PER_MINUTE", None),
+            search_rate_per_day=_limit("SEARCH_RATE_PER_DAY", None),
+            search_rate_address_per_minute=_limit("SEARCH_RATE_ADDRESS_PER_MINUTE", None),
+            search_rate_address_per_day=_limit("SEARCH_RATE_ADDRESS_PER_DAY", None),
+            forwarded_for_from_end=_limit("FORWARDED_FOR_FROM_END", 0),
             allowed_origins=origins,
         )
         cfg.check()

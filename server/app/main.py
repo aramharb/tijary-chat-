@@ -14,7 +14,7 @@ from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransforme
 from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference, is_refusal, may_become_refusal
-from .ratelimit import RateLimiter
+from .ratelimit import RateLimiter, UsageLimits, caller_address
 from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope, is_follow_up, previous_question, ruled_out
 from .retrieval import Retriever
 from .rewording import RewordClient, Reworder, Rewording, names_article
@@ -201,11 +201,23 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     if llm is None:
         llm = build_llm(cfg)
     chat_find = ChatSearch(retriever, evidence, cfg, reword or build_reworder(cfg))
-    limiter = RateLimiter(cfg.rate_per_minute, cfg.rate_per_day)
+    chat_limits = UsageLimits(
+        RateLimiter(cfg.rate_per_minute, cfg.rate_per_day),
+        RateLimiter(cfg.rate_address_per_minute, cfg.rate_address_per_day),
+        RateLimiter(None, cfg.rate_all_per_day),
+    )
+    search_limits = UsageLimits(
+        RateLimiter(cfg.search_rate_per_minute, cfg.search_rate_per_day),
+        RateLimiter(cfg.search_rate_address_per_minute, cfg.search_rate_address_per_day),
+    )
 
-    def client_key() -> str:
+    def caller() -> tuple[str, str]:
+        """The device and the address that the limits count. Neither is ever logged."""
+        address = caller_address(
+            request.remote_addr, request.headers.get("X-Forwarded-For"), cfg.forwarded_for_from_end)
         device = (request.headers.get("X-Device-Id") or "").strip()[:64]
-        return device or (request.remote_addr or "unknown")
+        # Without an id, the callers of one address count as one device.
+        return f"id {device}" if device else f"address {address}", address
 
     @app.get("/api/health")
     def health():
@@ -242,6 +254,8 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             top_k = max(1, min(int(body.get("top_k") or cfg.top_k), 20))
         except (TypeError, ValueError, OverflowError):
             return jsonify(error="bad_top_k"), 400
+        if not search_limits.allow(*caller()):
+            return jsonify(error="rate_limited"), 429
         try:
             results = evidence.select(query, retriever.search(query, top_k)) if covers(query) else []
         except RuntimeError:
@@ -271,7 +285,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         question = turns[-1]["content"]
         if len(question) > cfg.max_question_chars:
             return jsonify(error="too_long"), 413
-        if not limiter.allow(client_key()):
+        if not chat_limits.allow(*caller(), "all"):
             return jsonify(error="rate_limited"), 429
 
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:] if cfg.max_history_turns else []
