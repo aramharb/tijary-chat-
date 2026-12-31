@@ -50,11 +50,13 @@ ENV EMBED_PROVIDERS=local,hash PRELOAD_LOCAL=1 \
 ENV RATE_PER_MINUTE=10 RATE_PER_DAY=50 \
     RATE_ADDRESS_PER_MINUTE=30 RATE_ADDRESS_PER_DAY=200 \
     RATE_ALL_PER_DAY=400
-# Searches without AI (/api/search), counted apart.
+# Requests without AI (/api/search and /api/articles together), counted apart from questions.
 ENV SEARCH_RATE_PER_MINUTE=20 SEARCH_RATE_PER_DAY=200 \
     SEARCH_RATE_ADDRESS_PER_MINUTE=60 SEARCH_RATE_ADDRESS_PER_DAY=600
-# On a direct run.app address, Google writes the caller's address in the last entry of
-# X-Forwarded-For. Set it to 0 to run this image anywhere else.
+# On a direct run.app address, the last entry of X-Forwarded-For is the caller's address, added
+# by Cloud Run. Seen in tests, not documented by Google, so tool/check_online.py checks it at
+# each launch: discuss.google.dev/t/cloud-run-which-client-ip-can-i-safely-use-for-rate-limiting/409611
+# Set it to 0 to run this image anywhere else.
 ENV FORWARDED_FOR_FROM_END=1
 
 USER server

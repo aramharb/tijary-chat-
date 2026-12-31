@@ -98,7 +98,7 @@ class Config:
     rate_address_per_minute: int | None = None
     rate_address_per_day: int | None = None
     rate_all_per_day: int | None = None
-    # /api/search uses no AI: it has its own counts and none for everyone.
+    # /api/search and /api/articles use no AI: they share counts of their own, none for everyone.
     search_rate_per_minute: int | None = None
     search_rate_per_day: int | None = None
     search_rate_address_per_minute: int | None = None

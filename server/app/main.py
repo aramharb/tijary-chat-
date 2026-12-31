@@ -238,6 +238,9 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         a = by_id.get(article_id)
         if a is None:
             return jsonify(error="not_found"), 404
+        # Long texts cost money to send: they count as searches.
+        if not search_limits.allow(*caller()):
+            return jsonify(error="rate_limited"), 429
         return jsonify(a)
 
     @app.post("/api/search")

@@ -87,6 +87,20 @@ def test_search_has_its_own_counts(cache):
     assert search(client, "a", "41.0.0.2") == 429  # still the device
 
 
+def article(client, device="d1", address="41.0.0.1", forged="", number=1):
+    return client.get(f"/api/articles/{number}", headers=headers(device, address, forged),
+                      environ_base={"REMOTE_ADDR": GOOGLE}).status_code
+
+
+def test_articles_share_the_counts_of_the_searches(cache):
+    client = server(cache, search_rate_per_minute=2, search_rate_address_per_minute=3)
+    assert article(client, number=9999) == 404  # not counted
+    assert [article(client, "a"), search(client, "a"), article(client, "a"), search(client, "a")] == [200, 200, 429, 429]
+    assert [article(client, f"new{n}", forged=f"9.9.9.{n}") for n in range(2)] == [200, 429]  # the address
+    assert client.get("/api/health").status_code == 200
+    assert chat(client, "a") == 200
+
+
 def test_bad_requests_are_not_counted(cache):
     client = server(cache, rate_all_per_day=1, search_rate_per_day=1)
     assert client.post("/api/chat", json={"messages": []}).status_code == 400
