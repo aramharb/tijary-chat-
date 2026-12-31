@@ -1,6 +1,7 @@
 """Flask app: /api/chat (streamed), /api/search, /api/articles/<id>, /api/health."""
 import json
 import logging
+import re
 import time
 from collections.abc import Callable
 from typing import NamedTuple
@@ -14,7 +15,7 @@ from .embedder import Embedder, HashEmbedder, RemoteEmbedder, SentenceTransforme
 from .keyword import fold
 from .llm import RESET, WAITING, ChainSettings, FakeLlm, LlmChain, LlmError, OpenAICompatClient
 from .prompt import NO_EVIDENCE, build_messages, citation, explicit_reference, is_refusal, may_become_refusal
-from .ratelimit import RateLimiter
+from .ratelimit import AtOnce, Held, RateLimiter, UsageLimits, caller_address
 from .relevance import EvidenceFilter, OUT_OF_SCOPE, follow_up_topic, in_scope, is_follow_up, previous_question, ruled_out
 from .retrieval import Retriever
 from .rewording import RewordClient, Reworder, Rewording, names_article
@@ -118,6 +119,24 @@ class ChatSearch:
                 and not in_scope(rewording.question) and self.retriever.doubtful(question))
 
 
+# Control characters, and halves of characters (JSON allows half an emoji) that no search model,
+# AI provider or answer can hold.
+_NO_TEXT = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ud800-\udfff]+")
+
+
+def clean_text(text: str) -> str:
+    """What a caller wrote, without what is not text. Normal text only loses its outer spaces."""
+    return _NO_TEXT.sub(" ", text).strip()
+
+
+def json_body():
+    """The JSON of the request, {} if there is none or it cannot be read."""
+    try:
+        return request.get_json(silent=True) or {}
+    except RecursionError:  # nested thousands of times
+        return {}
+
+
 def _sse(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
@@ -201,11 +220,24 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
     if llm is None:
         llm = build_llm(cfg)
     chat_find = ChatSearch(retriever, evidence, cfg, reword or build_reworder(cfg))
-    limiter = RateLimiter(cfg.rate_per_minute, cfg.rate_per_day)
+    chat_limits = UsageLimits(
+        RateLimiter(cfg.rate_per_minute, cfg.rate_per_day),
+        RateLimiter(cfg.rate_address_per_minute, cfg.rate_address_per_day),
+        RateLimiter(None, cfg.rate_all_per_day),
+    )
+    answering = AtOnce(cfg.rate_address_at_once)
+    search_limits = UsageLimits(
+        RateLimiter(cfg.search_rate_per_minute, cfg.search_rate_per_day),
+        RateLimiter(cfg.search_rate_address_per_minute, cfg.search_rate_address_per_day),
+    )
 
-    def client_key() -> str:
+    def caller() -> tuple[str, str]:
+        """The device and the address that the limits count. Neither is ever logged."""
+        address = caller_address(
+            request.remote_addr, request.headers.get("X-Forwarded-For"), cfg.forwarded_for_from_end)
         device = (request.headers.get("X-Device-Id") or "").strip()[:64]
-        return device or (request.remote_addr or "unknown")
+        # Without an id, the callers of one address count as one device.
+        return f"id {device}" if device else f"address {address}", address
 
     @app.get("/api/health")
     def health():
@@ -226,14 +258,17 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         a = by_id.get(article_id)
         if a is None:
             return jsonify(error="not_found"), 404
+        # Long texts cost money to send: they count as searches.
+        if not search_limits.allow(*caller()):
+            return jsonify(error="rate_limited"), 429
         return jsonify(a)
 
     @app.post("/api/search")
     def search():
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         if not isinstance(body, dict) or not isinstance(body.get("query", ""), str):
             return jsonify(error="bad_query"), 400
-        query = str(body.get("query") or "").strip()
+        query = clean_text(body.get("query") or "")
         if not query:
             return jsonify(error="empty_query"), 400
         if len(query) > cfg.max_question_chars:
@@ -242,6 +277,8 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             top_k = max(1, min(int(body.get("top_k") or cfg.top_k), 20))
         except (TypeError, ValueError, OverflowError):
             return jsonify(error="bad_top_k"), 400
+        if not search_limits.allow(*caller()):
+            return jsonify(error="rate_limited"), 429
         try:
             results = evidence.select(query, retriever.search(query, top_k)) if covers(query) else []
         except RuntimeError:
@@ -250,7 +287,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
 
     @app.post("/api/chat")
     def chat():
-        body = request.get_json(silent=True) or {}
+        body = json_body()
         if not isinstance(body, dict):
             return jsonify(error="no_messages"), 400
         # Any "model" field from the client is ignored on purpose.
@@ -262,7 +299,7 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
             if (not isinstance(m, dict) or m.get("role") not in ("user", "assistant")
                     or not isinstance(m.get("content", ""), str)):
                 return jsonify(error="bad_message"), 400
-            content = str(m.get("content") or "").strip()
+            content = clean_text(m.get("content") or "")
             if len(content) > cfg.max_question_chars * 4:
                 return jsonify(error="too_long"), 413
             turns.append({"role": m["role"], "content": content})
@@ -271,9 +308,25 @@ def create_app(cfg: Config, embedder: "Embedder | list[Embedder] | None" = None,
         question = turns[-1]["content"]
         if len(question) > cfg.max_question_chars:
             return jsonify(error="too_long"), 413
-        if not limiter.allow(client_key()):
+        device, address = caller()
+        give_back = answering.take(address)
+        if give_back is None:
             return jsonify(error="rate_limited"), 429
+        streams = False
+        try:
+            if not chat_limits.allow(device, address, "all"):
+                return jsonify(error="rate_limited"), 429
+            response = app.make_response(answer(question, turns))
+            if response.is_streamed:
+                response.response = Held(response.response, give_back)
+                streams = True
+            return response
+        finally:
+            if not streams:
+                give_back()
 
+    def answer(question: str, turns: list[dict]):
+        """The answer to the last of the turns, streamed if the AI writes it."""
         history = [t for t in turns[:-1] if t["content"]][-cfg.max_history_turns:] if cfg.max_history_turns else []
         started = time.monotonic()
         try:

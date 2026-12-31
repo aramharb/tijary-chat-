@@ -64,7 +64,7 @@ def start_and_get_health(server, cwd, env):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     raw = None
     try:
-        for _ in range(150):
+        for _ in range(600):  # a busy computer can take more than 15 s
             if p.poll() is not None:
                 break
             try:

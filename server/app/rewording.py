@@ -78,7 +78,7 @@ _NUMBERED = re.compile(r"(?:ال)?(?:فصل|فصول|فصلين|فصلان|ما�
                        + r"\d+\)?(?:\s*(?:مكرر|ثالثا|رابعا))?")
 _ARABIC = re.compile(r"[ء-ي]{2}")
 # Text that could end or fake a part of a later prompt has no place in a search either.
-_UNWANTED = re.compile(r"[<>{}\[\]`*_#|\\\x00-\x1f]+")
+_UNWANTED = re.compile(r"[<>{}\[\]`*_#|\\\x00-\x1f\ud800-\udfff]+")
 # "الفصل 12", "الفصل (12)", "الفصل: 12", "الفصلان 3 و4", "المواد من 3 إلى 5", "article 12", "النشاط عدد 5",
 # but not a quantity: "مادة" and "مواد" are also materials ("مواد 5 كيلو", "مواد 100 %").
 _NOT_A_QUANTITY = (r"(?!\d|[.,]\d|\s*[%٪]|\s*(?:في الميه|بالميه|[غملد]|(?:ال)?(?:كيلو|كغ|كلغ|غرام|طن|اطنان|لتر|متر|صنف|اصناف|"

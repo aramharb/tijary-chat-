@@ -15,6 +15,7 @@ from app.retrieval import FIELDS, Retriever
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline-only", action="store_true", help="only build the hash index")
+    parser.add_argument("--check", action="store_true", help="build nothing: fail if a file is missing")
     args = parser.parse_args()
     config = Config()
     articles = load_articles(config.laws_path)
@@ -22,6 +23,10 @@ def main() -> None:
     if not args.offline_only:
         models.append(SentenceTransformerEmbedder(EMBEDDING_MODEL))
     for model in models:
+        if args.check:
+            found = Retriever(articles, model, config.cache_dir, warm=False)
+            if found._load(model) is None or not found._examples_path(model).is_file():
+                raise SystemExit(f"the index of {model.name} is missing or out of date")
         index = Retriever(articles, model, config.cache_dir)
         matrices = index._load(model)
         if not matrices or model.name not in index.ready():
